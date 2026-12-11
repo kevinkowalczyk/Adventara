@@ -63,21 +63,27 @@ class NpcListenerTest {
 
     @Test
     void clickDoesNotOpenTheMenuWhenADialogueStarted() {
+        // Arrange
         givenNpc("Miner");
         when(conversations.start(any(), any(), any())).thenReturn(true);
 
+        // Act
         listener.onNpcClick(event);
 
+        // Assert
         verify(menus, never()).open(any(), any(), any());
     }
 
     @Test
     void clickOpensTheMenuWithTheDisplayNameWhenNoDialogueApplies() {
+        // Arrange
         givenNpc("Miner");
         when(conversations.start(any(), any(), any())).thenReturn(false);
 
+        // Act
         listener.onNpcClick(event);
 
+        // Assert
         verify(menus).open(playerId, NpcId.of("miner"), "Miner");
     }
 }

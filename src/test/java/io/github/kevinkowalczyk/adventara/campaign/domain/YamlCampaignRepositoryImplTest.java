@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.campaign.infrastructure.loader.Campaig
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.repository.YamlCampaignRepositoryImpl;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -16,7 +17,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.Stream;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,103 +41,109 @@ class YamlCampaignRepositoryImplTest {
     @Mock
     private QuestCatalogQuery questService;
 
-    @Test
-    void constructor_ShouldBuildCampaignAndQuestIndexes() throws IOException {
-        // Arrange
-        givenConfiguredQuests();
-        Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
-        when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE)))
-                .thenReturn(List.of(storyCampaign));
+    @Nested
+    class Constructor {
 
-        // Act
-        CampaignRepository repository = new YamlCampaignRepositoryImpl(
-                campaignLoader,
-                questService,
-                List.of(STORY_CAMPAIGN_FILE)
-        );
+        @Test
+        void buildsCampaignAndQuestIndexes() throws IOException {
+            // Arrange
+            givenConfiguredQuests();
+            Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
+            when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE)))
+                    .thenReturn(List.of(storyCampaign));
 
-        // Assert
-        assertThat(repository.findById(STORY_CAMPAIGN_ID))
-                .as("campaigns should be retrievable by their configured id")
-                .containsSame(storyCampaign);
-        assertThat(repository.findAll())
-                .as("all loaded campaign definitions should be retained")
-                .containsExactly(storyCampaign);
-        assertThat(repository.getQuestIds(STORY_CAMPAIGN_ID))
-                .as("the campaign should retain its assigned quest names")
-                .containsExactly(CAMPAIGN_QUEST_NAME);
-        assertThat(repository.findCampaignIdForQuest(CAMPAIGN_QUEST_NAME))
-                .as("a campaign quest should resolve to its owning campaign")
-                .contains(STORY_CAMPAIGN_ID);
-        assertThat(repository.getStandaloneQuestIds())
-                .as("quests not assigned to a campaign should remain standalone")
-                .containsExactly(STANDALONE_QUEST_NAME);
+            // Act
+            CampaignRepository repository = new YamlCampaignRepositoryImpl(
+                    campaignLoader,
+                    questService,
+                    List.of(STORY_CAMPAIGN_FILE)
+            );
+
+            // Assert
+            assertThat(repository.findById(STORY_CAMPAIGN_ID))
+                    .as("campaigns should be retrievable by their configured id")
+                    .containsSame(storyCampaign);
+            assertThat(repository.findAll())
+                    .as("all loaded campaign definitions should be retained")
+                    .containsExactly(storyCampaign);
+            assertThat(repository.getQuestIds(STORY_CAMPAIGN_ID))
+                    .as("the campaign should retain its assigned quest names")
+                    .containsExactly(CAMPAIGN_QUEST_NAME);
+            assertThat(repository.findCampaignIdForQuest(CAMPAIGN_QUEST_NAME))
+                    .as("a campaign quest should resolve to its owning campaign")
+                    .contains(STORY_CAMPAIGN_ID);
+            assertThat(repository.getStandaloneQuestIds())
+                    .as("quests not assigned to a campaign should remain standalone")
+                    .containsExactly(STANDALONE_QUEST_NAME);
+        }
+
+        @Test
+        void rejectsAQuestAssignedToMultipleCampaigns() throws IOException {
+            // Arrange
+            Campaign first = campaign(FIRST_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
+            Campaign second = campaign(SECOND_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
+            when(campaignLoader.loadAll(List.of(CAMPAIGNS_FILE))).thenReturn(List.of(first, second));
+
+            // Act
+            Throwable thrown = catchThrowable(() -> new YamlCampaignRepositoryImpl(
+                    campaignLoader,
+                    questService,
+                    List.of(CAMPAIGNS_FILE)
+            ));
+
+            // Assert
+            assertThat(thrown)
+                    .as("a quest must belong to at most one campaign")
+                    .isInstanceOf(CampaignException.class)
+                    .hasMessageContaining("belongs to multiple campaigns");
+        }
+
+        @Test
+        void wrapsLoaderIOExceptionWithItsOriginalCause() throws IOException {
+            // Arrange
+            IOException cause = new IOException("disk unavailable");
+            when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE))).thenThrow(cause);
+
+            // Act
+            Throwable thrown = catchThrowable(() -> new YamlCampaignRepositoryImpl(
+                    campaignLoader,
+                    questService,
+                    List.of(STORY_CAMPAIGN_FILE)
+            ));
+
+            // Assert
+            assertThat(thrown)
+                    .as("loader failures should retain their original cause")
+                    .isInstanceOf(CampaignException.class)
+                    .hasCause(cause);
+        }
     }
 
-    @Test
-    void queries_ShouldReturnEmptyResults_WhenEntriesDoNotExist() throws IOException {
-        // Arrange
-        givenConfiguredQuests();
-        when(campaignLoader.loadAll(List.of())).thenReturn(List.of());
+    @Nested
+    class Queries {
 
-        // Act
-        CampaignRepository repository = new YamlCampaignRepositoryImpl(
-                campaignLoader,
-                questService,
-                List.of()
-        );
+        @Test
+        void returnEmptyResultsWhenEntriesDoNotExist() throws IOException {
+            // Arrange
+            givenConfiguredQuests();
+            when(campaignLoader.loadAll(List.of())).thenReturn(List.of());
+            CampaignRepository repository = new YamlCampaignRepositoryImpl(
+                    campaignLoader,
+                    questService,
+                    List.of()
+            );
 
-        // Assert
-        assertThat(repository.findById(CampaignId.of(UNKNOWN_ID.value())))
-                .as("unknown campaigns should not resolve to a definition")
-                .isEmpty();
-        assertThat(repository.getQuestIds(CampaignId.of(UNKNOWN_ID.value())))
-                .as("unknown campaigns should not expose quest names")
-                .isEmpty();
-        assertThat(repository.findCampaignIdForQuest(UNKNOWN_ID))
-                .as("unknown quests should not resolve to a campaign")
-                .isEmpty();
-    }
-
-    @Test
-    void constructor_ShouldRejectQuestAssignedToMultipleCampaigns() throws IOException {
-        // Arrange
-        Campaign first = campaign(FIRST_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
-        Campaign second = campaign(SECOND_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
-        when(campaignLoader.loadAll(List.of(CAMPAIGNS_FILE))).thenReturn(List.of(first, second));
-
-        // Act
-        Throwable thrown = catchThrowable(() -> new YamlCampaignRepositoryImpl(
-                campaignLoader,
-                questService,
-                List.of(CAMPAIGNS_FILE)
-        ));
-
-        // Assert
-        assertThat(thrown)
-                .as("a quest must belong to at most one campaign")
-                .isInstanceOf(CampaignException.class)
-                .hasMessageContaining("belongs to multiple campaigns");
-    }
-
-    @Test
-    void constructor_ShouldWrapLoaderIOException() throws IOException {
-        // Arrange
-        IOException cause = new IOException("disk unavailable");
-        when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE))).thenThrow(cause);
-
-        // Act
-        Throwable thrown = catchThrowable(() -> new YamlCampaignRepositoryImpl(
-                campaignLoader,
-                questService,
-                List.of(STORY_CAMPAIGN_FILE)
-        ));
-
-        // Assert
-        assertThat(thrown)
-                .as("loader failures should retain their original cause")
-                .isInstanceOf(CampaignException.class)
-                .hasCause(cause);
+            // Act & Assert
+            assertThat(repository.findById(CampaignId.of(UNKNOWN_ID.value())))
+                    .as("unknown campaigns should not resolve to a definition")
+                    .isEmpty();
+            assertThat(repository.getQuestIds(CampaignId.of(UNKNOWN_ID.value())))
+                    .as("unknown campaigns should not expose quest names")
+                    .isEmpty();
+            assertThat(repository.findCampaignIdForQuest(UNKNOWN_ID))
+                    .as("unknown quests should not resolve to a campaign")
+                    .isEmpty();
+        }
     }
 
     private Campaign campaign(String id, QuestId... questNames) {

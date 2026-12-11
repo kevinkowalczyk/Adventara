@@ -1,17 +1,16 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
-import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import static org.mockito.Mockito.*;
-import static org.mockito.Mockito.mock;
 
-import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
-import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ExplorationQuestProgressListenerTest {
@@ -32,34 +31,42 @@ class ExplorationQuestProgressListenerTest {
         eventBus.register(listener);
     }
 
-    @Test
-    void structureDiscovered_ShouldForwardMappedTargetToProgressService() {
-        // Act
-        eventBus.post(new StructureDiscoveredEvent(
-                PLAYER_ID,
-                WORLD_ID,
-                StructureType.ANCIENT_CITY,
-                STRUCTURE_KEY
-        ));
+    @Nested
+    class StructureDiscovered {
 
-        // Assert
-        verify(progressRecorder).onStructureDiscovery(PLAYER_ID, StructureType.ANCIENT_CITY);
+        @Test
+        void forwardsTheMappedTargetToTheProgressService() {
+            // Act
+            eventBus.post(new StructureDiscoveredEvent(
+                    PLAYER_ID,
+                    WORLD_ID,
+                    StructureType.ANCIENT_CITY,
+                    STRUCTURE_KEY
+            ));
+
+            // Assert
+            verify(progressRecorder).onStructureDiscovery(PLAYER_ID, StructureType.ANCIENT_CITY);
+        }
     }
 
-    @Test
-    void destroy_ShouldStopReceivingDiscoveryEvents() {
-        // Arrange
-        eventBus.unregister(listener);
+    @Nested
+    class Destroy {
 
-        // Act
-        eventBus.post(new StructureDiscoveredEvent(
-                PLAYER_ID,
-                WORLD_ID,
-                StructureType.VILLAGE,
-                STRUCTURE_KEY
-        ));
+        @Test
+        void stopsReceivingDiscoveryEvents() {
+            // Arrange
+            eventBus.unregister(listener);
 
-        // Assert
-        verifyNoMoreInteractions(progressRecorder);
+            // Act
+            eventBus.post(new StructureDiscoveredEvent(
+                    PLAYER_ID,
+                    WORLD_ID,
+                    StructureType.VILLAGE,
+                    STRUCTURE_KEY
+            ));
+
+            // Assert
+            verifyNoMoreInteractions(progressRecorder);
+        }
     }
 }

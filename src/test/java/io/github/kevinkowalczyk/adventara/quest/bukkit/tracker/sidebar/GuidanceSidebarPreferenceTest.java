@@ -2,22 +2,39 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class GuidanceSidebarPreferenceTest {
 
-    @Test
-    void missingPreferenceDefaultsToEnabled() {
-        assertThat(GuidanceSidebarPreference.isEnabledValue(null)).isTrue();
-    }
+    @Nested
+    class IsEnabledValue {
 
-    @Test
-    void storedZeroDisablesTheSidebar() {
-        assertThat(GuidanceSidebarPreference.isEnabledValue((byte) 0)).isFalse();
-    }
+        @Test
+        void missingPreferenceDefaultsToEnabled() {
+            // Act
+            boolean enabled = GuidanceSidebarPreference.isEnabledValue(null);
 
-    @Test
-    void storedOneEnablesTheSidebar() {
-        assertThat(GuidanceSidebarPreference.isEnabledValue((byte) 1)).isTrue();
+            // Assert
+            assertThat(enabled).isTrue();
+        }
+
+        @Test
+        void storedZeroDisablesTheSidebar() {
+            // Act
+            boolean enabled = GuidanceSidebarPreference.isEnabledValue((byte) 0);
+
+            // Assert
+            assertThat(enabled).isFalse();
+        }
+
+        @Test
+        void storedOneEnablesTheSidebar() {
+            // Act
+            boolean enabled = GuidanceSidebarPreference.isEnabledValue((byte) 1);
+
+            // Assert
+            assertThat(enabled).isTrue();
+        }
     }
 }

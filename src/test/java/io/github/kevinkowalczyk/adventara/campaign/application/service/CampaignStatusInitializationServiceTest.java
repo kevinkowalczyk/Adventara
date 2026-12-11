@@ -41,11 +41,14 @@ class CampaignStatusInitializationServiceTest {
     }
 
     @Test
-    void initializeMissing_ShouldPersistAndCacheLockedStatusForUnknownCampaignsOnly() {
+    void persistsAndCachesLockedStatusForUnknownCampaignsOnly() {
+        // Arrange
         store.putAll(new PlayerCampaignStatuses(player, Map.of(STORY, CampaignStatus.COMPLETED)));
 
+        // Act
         initializer.initializeMissing(player);
 
+        // Assert
         verify(statusRepository).insertInitial(player, List.of(PLAYTEST));
         assertThat(store.getAll(player).statuses())
                 .as("existing statuses must not be overwritten")
@@ -57,20 +60,25 @@ class CampaignStatusInitializationServiceTest {
     }
 
     @Test
-    void initializeMissing_ShouldSkipRepositoryWhenEveryCampaignIsKnown() {
+    void skipsRepositoryWhenEveryCampaignIsKnown() {
+        // Arrange
         store.putAll(new PlayerCampaignStatuses(player, Map.of(
                 STORY, CampaignStatus.LOCKED, PLAYTEST, CampaignStatus.AVAILABLE)));
 
+        // Act
         initializer.initializeMissing(player);
 
+        // Assert
         verify(statusRepository, never()).insertInitial(any(), any());
     }
 
     @Test
-    void initializeMissing_ShouldPropagatePersistenceFailuresWithoutCachingStatuses() {
+    void propagatesPersistenceFailuresWithoutCachingStatuses() {
+        // Arrange
         doThrow(new IllegalStateException("database unavailable"))
                 .when(statusRepository).insertInitial(any(), any());
 
+        // Act & Assert
         assertThatThrownBy(() -> initializer.initializeMissing(player))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(store.getAll(player).statuses()).isEmpty();

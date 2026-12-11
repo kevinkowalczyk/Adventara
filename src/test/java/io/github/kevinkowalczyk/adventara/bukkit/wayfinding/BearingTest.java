@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.bukkit.wayfinding;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -14,52 +15,82 @@ class BearingTest {
     private static final double NORTH = 180;
     private static final double EAST = -90;
 
-    @Test
-    void bearing_ShouldMeasureHorizontalDistanceAndPointForward() {
-        Bearing bearing = Bearing.between(0, 0, NORTH, 0, -5);
+    @Nested
+    class Between {
 
-        assertThat(bearing.horizontalDistance()).isEqualTo(5.0);
-        assertThat(bearing.arrow()).isEqualTo("⬆");
-    }
+        @Test
+        void measuresHorizontalDistanceAndPointsForward() {
+            // Act
+            Bearing bearing = Bearing.between(0, 0, NORTH, 0, -5);
 
-    @ParameterizedTest(name = "facing north, target at ({0}, {1}) -> {2}")
-    @CsvSource({
-            "0, -10, ⬆",
-            "10, -10, ⬈",
-            "10, 0, ➡",
-            "10, 10, ⬊",
-            "0, 10, ⬇",
-            "-10, 10, ⬋",
-            "-10, 0, ⬅",
-            "-10, -10, ⬉"
-    })
-    void bearing_ShouldMapAllEightDirectionsForAPlayerFacingNorth(double x, double z, String arrow) {
-        assertThat(Bearing.between(0, 0, NORTH, x, z).arrow()).isEqualTo(arrow);
-    }
+            // Assert
+            assertThat(bearing.horizontalDistance()).isEqualTo(5.0);
+            assertThat(bearing.arrow()).isEqualTo("⬆");
+        }
 
-    @Test
-    void bearing_ShouldPutEastOnTheRightWhenFacingNorthAndOnTheLeftWhenFacingSouth() {
-        assertThat(Bearing.between(0, 0, NORTH, 10, 0).arrow()).isEqualTo("➡");
-        assertThat(Bearing.between(0, 0, SOUTH, 10, 0).arrow()).isEqualTo("⬅");
-    }
+        @ParameterizedTest(name = "facing north, target at ({0}, {1}) -> {2}")
+        @CsvSource({
+                "0, -10, ⬆",
+                "10, -10, ⬈",
+                "10, 0, ➡",
+                "10, 10, ⬊",
+                "0, 10, ⬇",
+                "-10, 10, ⬋",
+                "-10, 0, ⬅",
+                "-10, -10, ⬉"
+        })
+        void mapsAllEightDirectionsForAPlayerFacingNorth(double x, double z, String arrow) {
+            // Act
+            String actual = Bearing.between(0, 0, NORTH, x, z).arrow();
 
-    @Test
-    void bearing_ShouldTurnWithThePlayer() {
-        // A target due south while the player faces each cardinal direction.
-        assertThat(Bearing.between(0, 0, SOUTH, 0, 10).arrow()).isEqualTo("⬆");
-        assertThat(Bearing.between(0, 0, EAST, 0, 10).arrow()).isEqualTo("➡");
-        assertThat(Bearing.between(0, 0, NORTH, 0, 10).arrow()).isEqualTo("⬇");
-        assertThat(Bearing.between(0, 0, WEST, 0, 10).arrow()).isEqualTo("⬅");
-    }
+            // Assert
+            assertThat(actual).isEqualTo(arrow);
+        }
 
-    @Test
-    void bearing_ShouldUseConsistentHalfOpenBoundaries() {
-        // Facing south: -X (west) lies to the right.
-        assertThat(Bearing.between(0, 0, SOUTH, -Math.sin(Math.toRadians(22.49)),
-                Math.cos(Math.toRadians(22.49))).arrow()).isEqualTo("⬆");
-        assertThat(Bearing.between(0, 0, SOUTH, -Math.sin(Math.toRadians(22.5)),
-                Math.cos(Math.toRadians(22.5))).arrow()).isEqualTo("⬈");
-        assertThat(Bearing.between(0, 0, SOUTH, Math.sin(Math.toRadians(22.5)),
-                Math.cos(Math.toRadians(22.5))).arrow()).isEqualTo("⬆");
+        @Test
+        void putsEastOnTheRightWhenFacingNorthAndOnTheLeftWhenFacingSouth() {
+            // Act
+            String facingNorth = Bearing.between(0, 0, NORTH, 10, 0).arrow();
+            String facingSouth = Bearing.between(0, 0, SOUTH, 10, 0).arrow();
+
+            // Assert
+            assertThat(facingNorth).isEqualTo("➡");
+            assertThat(facingSouth).isEqualTo("⬅");
+        }
+
+        @Test
+        void turnsWithThePlayer() {
+            // Arrange: a target due south while the player faces each cardinal direction.
+
+            // Act
+            String facingSouth = Bearing.between(0, 0, SOUTH, 0, 10).arrow();
+            String facingEast = Bearing.between(0, 0, EAST, 0, 10).arrow();
+            String facingNorth = Bearing.between(0, 0, NORTH, 0, 10).arrow();
+            String facingWest = Bearing.between(0, 0, WEST, 0, 10).arrow();
+
+            // Assert
+            assertThat(facingSouth).isEqualTo("⬆");
+            assertThat(facingEast).isEqualTo("➡");
+            assertThat(facingNorth).isEqualTo("⬇");
+            assertThat(facingWest).isEqualTo("⬅");
+        }
+
+        @Test
+        void usesConsistentHalfOpenBoundaries() {
+            // Arrange: facing south, -X (west) lies to the right.
+
+            // Act
+            String justBelowBoundary = Bearing.between(0, 0, SOUTH, -Math.sin(Math.toRadians(22.49)),
+                    Math.cos(Math.toRadians(22.49))).arrow();
+            String atBoundary = Bearing.between(0, 0, SOUTH, -Math.sin(Math.toRadians(22.5)),
+                    Math.cos(Math.toRadians(22.5))).arrow();
+            String mirroredAtBoundary = Bearing.between(0, 0, SOUTH, Math.sin(Math.toRadians(22.5)),
+                    Math.cos(Math.toRadians(22.5))).arrow();
+
+            // Assert
+            assertThat(justBelowBoundary).isEqualTo("⬆");
+            assertThat(atBoundary).isEqualTo("⬈");
+            assertThat(mirroredAtBoundary).isEqualTo("⬆");
+        }
     }
 }

@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,88 +50,163 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DefaultQuestContentTest {
     private final BundledContent content = new BundledContent();
 
-    @Test
-    void allDefinitions_ShouldPassProductionValidation() {
-        var quests = new QuestValidatorImpl(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
-                new ObjectivesRule(), new ObjectiveAreaRule(),
-                new ObjectiveSourceRule(TestQuestSourceCatalog.vanilla()),
-                new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(),
-                new RequirementTypeRule(), new RequirementValidationRule(),
-                new UniqueNpcRequirementRule(), new RewardsRule()));
-        assertThat(quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds)).isEmpty();
-        assertThat(new CyclicDependencyValidatorImpl().validateNoCyclicDependencies(content.questConfigs)).isTrue();
-        var encounters = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
-                new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
-        assertThat(encounters.validateAll(content.encounters)).isEmpty();
-        var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
-                new DialogueConditionsRule(), new DialogueEncountersRule()));
-        assertThat(dialogues.validateAll(content.dialogueConfigs,
-                content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
-                content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()))).isEmpty();
-        var catalogue = InMemoryQuestDefinitions.catalogOf(content.quests.values());
-        var campaigns = new YamlCampaignRepositoryImpl(files -> content.campaigns, catalogue, List.of());
-        new AchievementConfigValidator(catalogue, campaigns, new FakeAchievementSources().providers(),
-                TestQuestSourceCatalog.vanilla()).validate(BundledContent.read("achievements.yml",
-                input -> new YamlAchievementParserImpl().parse(input)));
-    }
+    @Nested
+    class Definitions {
 
-    @Test
-    void linkedReferences_ShouldExistAndFinalQuestsShouldBelongToTheirCampaign() {
-        Set<CampaignId> campaignIds = content.campaigns.stream().map(Campaign::getId).collect(Collectors.toSet());
-        Set<String> owned = new HashSet<>();
-        assertThat(campaignIds).hasSize(content.campaigns.size());
-        for (Campaign campaign : content.campaigns) {
-            assertThat(campaign.getName()).isNotBlank();
-            assertThat(campaign.getDescription()).isNotBlank();
-            assertThat(campaign.getQuests()).isNotEmpty().isSubsetOf(content.quests.keySet())
-                    .contains(campaign.getCompletion().getFinalQuest());
-            campaign.getQuests().forEach(id -> assertThat(owned.add(id.value())).as("single campaign owner of %s", id).isTrue());
-            campaign.getRequirements().forEach(req -> assertThat(campaignIds).contains(req.getCampaign()));
-            assertThat(campaign.getNextCampaigns()).isSubsetOf(campaignIds);
+        @Test
+        void passesProductionValidation() {
+            // Arrange
+            var quests = new QuestValidatorImpl(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
+                    new ObjectivesRule(), new ObjectiveAreaRule(),
+                    new ObjectiveSourceRule(TestQuestSourceCatalog.vanilla()),
+                    new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(),
+                    new RequirementTypeRule(), new RequirementValidationRule(),
+                    new UniqueNpcRequirementRule(), new RewardsRule()));
+            var encounters = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
+                    new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
+            var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
+                    new DialogueConditionsRule(), new DialogueEncountersRule()));
+            var catalogue = InMemoryQuestDefinitions.catalogOf(content.quests.values());
+            var campaigns = new YamlCampaignRepositoryImpl(files -> content.campaigns, catalogue, List.of());
+            var achievements = new AchievementConfigValidator(catalogue, campaigns, new FakeAchievementSources().providers(),
+                    TestQuestSourceCatalog.vanilla());
+
+            // Act
+            var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds);
+            boolean noCycles = new CyclicDependencyValidatorImpl().validateNoCyclicDependencies(content.questConfigs);
+            var encounterErrors = encounters.validateAll(content.encounters);
+            var dialogueErrors = dialogues.validateAll(content.dialogueConfigs,
+                    content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
+                    content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()));
+            achievements.validate(BundledContent.read("achievements.yml",
+                    input -> new YamlAchievementParserImpl().parse(input)));
+
+            // Assert
+            assertThat(questErrors).isEmpty();
+            assertThat(noCycles).isTrue();
+            assertThat(encounterErrors).isEmpty();
+            assertThat(dialogueErrors).isEmpty();
         }
-        assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogueIds().stream().map(DialogueId::of).toList())
-                .isSubsetOf(content.dialogues.keySet()));
-        Set<String> npcIds = content.npcs.stream().map(npc -> npc.id().value()).collect(Collectors.toSet());
-        content.questConfigs.forEach(quest -> {
-            quest.getRequirements().stream().filter(req -> req.getType() == RequirementType.TALK_TO_NPC)
-                    .forEach(req -> assertThat(npcIds).contains(req.getNpc()));
-            quest.getObjectives().stream().filter(obj -> obj.getType() == ObjectiveType.DELIVERY)
-                    .forEach(obj -> assertThat(npcIds).contains(obj.getNpc()));
-        });
     }
 
-    @Test
-    void allDialogues_ShouldBelongToAnNpc() {
-        assertThat(content.npcs.stream().flatMap(npc -> npc.dialogueIds().stream()).map(DialogueId::of).toList())
-                .doesNotHaveDuplicates()
-                .containsExactlyInAnyOrderElementsOf(content.dialogues.keySet());
+    @Nested
+    class References {
+
+        @Test
+        void linkedReferencesExistAndFinalQuestsBelongToTheirCampaign() {
+            // Arrange
+            Set<CampaignId> campaignIds = content.campaigns.stream().map(Campaign::getId).collect(Collectors.toSet());
+            Set<String> owned = new HashSet<>();
+
+            // Assert
+            assertThat(campaignIds).hasSize(content.campaigns.size());
+            for (Campaign campaign : content.campaigns) {
+                assertThat(campaign.getName()).isNotBlank();
+                assertThat(campaign.getDescription()).isNotBlank();
+                assertThat(campaign.getQuests()).isNotEmpty().isSubsetOf(content.quests.keySet())
+                        .contains(campaign.getCompletion().getFinalQuest());
+                campaign.getQuests().forEach(id -> assertThat(owned.add(id.value())).as("single campaign owner of %s", id).isTrue());
+                campaign.getRequirements().forEach(req -> assertThat(campaignIds).contains(req.getCampaign()));
+                assertThat(campaign.getNextCampaigns()).isSubsetOf(campaignIds);
+            }
+            assertThat(content.npcs).allSatisfy(npc -> assertThat(npc.dialogueIds().stream().map(DialogueId::of).toList())
+                    .isSubsetOf(content.dialogues.keySet()));
+            Set<String> npcIds = content.npcs.stream().map(npc -> npc.id().value()).collect(Collectors.toSet());
+            content.questConfigs.forEach(quest -> {
+                quest.getRequirements().stream().filter(req -> req.getType() == RequirementType.TALK_TO_NPC)
+                        .forEach(req -> assertThat(npcIds).contains(req.getNpc()));
+                quest.getObjectives().stream().filter(obj -> obj.getType() == ObjectiveType.DELIVERY)
+                        .forEach(obj -> assertThat(npcIds).contains(obj.getNpc()));
+            });
+        }
+
+        @Test
+        void allDialoguesBelongToAnNpc() {
+            // Act
+            var dialogueIdsOfNpcs = content.npcs.stream().flatMap(npc -> npc.dialogueIds().stream()).map(DialogueId::of).toList();
+
+            // Assert
+            assertThat(dialogueIdsOfNpcs)
+                    .doesNotHaveDuplicates()
+                    .containsExactlyInAnyOrderElementsOf(content.dialogues.keySet());
+        }
     }
 
-    @Test
-    void freshPlayer_ShouldReachEveryQuestThroughProductionRules() {
-        var simulation = new StoryReachability(content);
-        assertThat(simulation.completeReachable()).containsExactlyInAnyOrderElementsOf(content.quests.keySet());
-        assertThat(simulation.completedCampaigns()).hasSize(content.campaigns.size());
+    @Nested
+    class Reachability {
+
+        @Test
+        void freshPlayerReachesEveryQuestThroughProductionRules() {
+            // Arrange
+            var simulation = new StoryReachability(content);
+
+            // Act
+            var completeReachable = simulation.completeReachable();
+            var completedCampaigns = simulation.completedCampaigns();
+
+            // Assert
+            assertThat(completeReachable).containsExactlyInAnyOrderElementsOf(content.quests.keySet());
+            assertThat(completedCampaigns).hasSize(content.campaigns.size());
+        }
     }
 
-    @Test
-    void campaignPaths_ShouldRespectPrerequisiteOrderAndBeCycleFree() {
-        Map<CampaignId, Set<CampaignId>> edges = new java.util.HashMap<>();
-        content.campaigns.forEach(campaign -> edges.put(campaign.getId(), new HashSet<>(campaign.getNextCampaigns())));
-        for (Campaign campaign : content.campaigns) {
-            campaign.getRequirements().forEach(req -> edges.get(req.getCampaign()).add(campaign.getId()));
-            assertThat(campaign.getQuests().getLast()).isEqualTo(campaign.getCompletion().getFinalQuest());
-            for (QuestId id : campaign.getQuests()) {
-                content.quests.get(id).requirements().forEach(req -> {
-                    if (req instanceof io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement previous
-                            && campaign.getQuests().contains(previous.quest())) {
-                        assertThat(campaign.getQuests().indexOf(previous.quest())).isLessThan(campaign.getQuests().indexOf(id));
-                    }
-                });
+    @Nested
+    class CampaignPaths {
+
+        @Test
+        void respectsPrerequisiteOrderAndStaysCycleFree() {
+            // Arrange
+            Map<CampaignId, Set<CampaignId>> edges = new java.util.HashMap<>();
+            content.campaigns.forEach(campaign -> edges.put(campaign.getId(), new HashSet<>(campaign.getNextCampaigns())));
+            content.campaigns.forEach(campaign -> campaign.getRequirements()
+                    .forEach(req -> edges.get(req.getCampaign()).add(campaign.getId())));
+
+            // Assert
+            for (Campaign campaign : content.campaigns) {
+                assertThat(campaign.getQuests().getLast()).isEqualTo(campaign.getCompletion().getFinalQuest());
+                for (QuestId id : campaign.getQuests()) {
+                    content.quests.get(id).requirements().forEach(req -> {
+                        if (req instanceof io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement previous
+                                && campaign.getQuests().contains(previous.quest())) {
+                            assertThat(campaign.getQuests().indexOf(previous.quest())).isLessThan(campaign.getQuests().indexOf(id));
+                        }
+                    });
+                }
+            }
+
+            // Act
+            Set<CampaignId> visited = new HashSet<>();
+            edges.keySet().forEach(id -> visit(id, edges, new HashSet<>(), visited));
+        }
+    }
+
+    @Nested
+    class EncounterWaves {
+
+        @Test
+        void matchesACompleteCombatQuestAndSpawnsInsideItsAreas() {
+            for (EncounterConfig encounter : content.encounters) {
+                // Arrange
+                Map<String, Integer> enemies = new java.util.HashMap<>();
+                encounter.getWaves().forEach(wave -> wave.getEnemies().forEach(enemy ->
+                        enemies.merge(enemy.getTarget(), enemy.getAmount(), Integer::sum)));
+
+                // Assert
+                assertThat(content.questConfigs).filteredOn(quest -> !quest.getObjectives().isEmpty()
+                        && quest.getObjectives().stream().allMatch(objective -> objective.getType() == ObjectiveType.ENTITY_KILL)
+                        && quest.getObjectives().stream().collect(Collectors.toMap(objective -> objective.getTarget(),
+                                objective -> objective.getAmount(), Integer::sum)).equals(enemies))
+                        .singleElement().satisfies(quest -> quest.getObjectives().forEach(objective -> {
+                            var area = objective.getArea();
+                            assertThat(area).as("area of %s in %s", objective.getKey(), quest.getId()).isNotNull();
+                            assertThat(area.getDisplayName()).isNotBlank();
+                            assertThat(area.getWorld()).isEqualTo(encounter.getSpawn().getWorld());
+                            double distance = Math.hypot(area.getCenter().getX() - encounter.getSpawn().getCenter().getX(),
+                                    area.getCenter().getZ() - encounter.getSpawn().getCenter().getZ());
+                            assertThat(distance + encounter.getSpawn().getRadius()).isLessThanOrEqualTo(area.getRadius());
+                        }));
             }
         }
-        Set<CampaignId> visited = new HashSet<>();
-        edges.keySet().forEach(id -> visit(id, edges, new HashSet<>(), visited));
     }
 
     private static void visit(CampaignId id, Map<CampaignId, Set<CampaignId>> edges, Set<CampaignId> path, Set<CampaignId> visited) {
@@ -139,27 +215,5 @@ class DefaultQuestContentTest {
         edges.get(id).forEach(next -> visit(next, edges, path, visited));
         path.remove(id);
         visited.add(id);
-    }
-
-    @Test
-    void encounterWaves_ShouldMatchACompleteCombatQuestAndSpawnInsideItsAreas() {
-        for (EncounterConfig encounter : content.encounters) {
-            Map<String, Integer> enemies = new java.util.HashMap<>();
-            encounter.getWaves().forEach(wave -> wave.getEnemies().forEach(enemy ->
-                    enemies.merge(enemy.getTarget(), enemy.getAmount(), Integer::sum)));
-            assertThat(content.questConfigs).filteredOn(quest -> !quest.getObjectives().isEmpty()
-                    && quest.getObjectives().stream().allMatch(objective -> objective.getType() == ObjectiveType.ENTITY_KILL)
-                    && quest.getObjectives().stream().collect(Collectors.toMap(objective -> objective.getTarget(),
-                            objective -> objective.getAmount(), Integer::sum)).equals(enemies))
-                    .singleElement().satisfies(quest -> quest.getObjectives().forEach(objective -> {
-                        var area = objective.getArea();
-                        assertThat(area).as("area of %s in %s", objective.getKey(), quest.getId()).isNotNull();
-                        assertThat(area.getDisplayName()).isNotBlank();
-                        assertThat(area.getWorld()).isEqualTo(encounter.getSpawn().getWorld());
-                        double distance = Math.hypot(area.getCenter().getX() - encounter.getSpawn().getCenter().getX(),
-                                area.getCenter().getZ() - encounter.getSpawn().getCenter().getZ());
-                        assertThat(distance + encounter.getSpawn().getRadius()).isLessThanOrEqualTo(area.getRadius());
-                    }));
-        }
     }
 }

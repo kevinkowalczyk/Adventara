@@ -1,11 +1,9 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
-import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.RequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
@@ -14,8 +12,10 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlock
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Requirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -79,289 +80,367 @@ class QuestLifecycleServiceTest {
             player -> Set.copyOf(playableQuests),
             events);
 
-    // --- journal interaction ---------------------------------------------------------------
+    @Nested
+    class Interact {
 
-    @Test
-    void interact_ShouldActivateUnlockedQuestAndStartTracking() {
-        given(QUEST, QuestStatus.UNLOCKED);
+        @Test
+        void activatesUnlockedQuestAndStartsTracking() {
+            // Arrange
+            given(QUEST, QuestStatus.UNLOCKED);
 
-        lifecycle.interact(player, QUEST);
+            // Act
+            lifecycle.interact(player, QUEST);
 
-        assertThat(statuses.get(player, QUEST)).contains(QuestStatus.ACTIVE);
-        assertThat(progress.get(player, QUEST)).isPresent();
-        assertThat(events.events()).extracting(Object::getClass)
-                .containsExactly(QuestStatusUpdatedEvent.class, QuestActivatedEvent.class);
+            // Assert
+            assertThat(statuses.get(player, QUEST)).contains(QuestStatus.ACTIVE);
+            assertThat(progress.get(player, QUEST)).isPresent();
+            assertThat(events.events()).extracting(Object::getClass)
+                    .containsExactly(QuestStatusUpdatedEvent.class, QuestActivatedEvent.class);
+        }
+
+        @Test
+        void completesReadyQuestPublishesCompletionAndUnlocksDependents() {
+            // Arrange
+            given(QUEST, QuestStatus.READY);
+            given(FOLLOW_UP, QuestStatus.LOCKED);
+
+            // Act
+            lifecycle.interact(player, QUEST);
+
+            // Assert
+            assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
+            assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
+            assertThat(events.eventsOf(QuestCompletedEvent.class)).singleElement()
+                    .satisfies(event -> assertThat(event.getQuestId()).isEqualTo(QUEST));
+            assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
+                    QuestCompletedEvent.class, QuestUnlockedEvent.class);
+        }
+
+        @Test
+        void doesNotCompleteReadyQuestOutsidePlayableCampaignScope() {
+            // Arrange
+            given(QUEST, QuestStatus.READY);
+            playableQuests.remove(QUEST);
+
+            // Act
+            lifecycle.interact(player, QUEST);
+
+            // Assert
+            assertThat(statuses.get(player, QUEST)).contains(QuestStatus.READY);
+            assertThat(events.events()).isEmpty();
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = QuestStatus.class, names = {"LOCKED", "ACTIVE", "COMPLETED"})
+        void ignoresStatusesWithoutPlayerTransition(QuestStatus status) {
+            // Arrange
+            given(QUEST, status);
+
+            // Act
+            lifecycle.interact(player, QUEST);
+
+            // Assert
+            assertThat(statuses.get(player, QUEST)).contains(status);
+            assertThat(events.events()).isEmpty();
+        }
+
+        @Test
+        void ignoresQuestWithoutStatus() {
+            // Act
+            lifecycle.interact(player, QuestId.of("missing_quest"));
+
+            // Assert
+            assertThat(statuses.getAll(player).statuses()).isEmpty();
+            assertThat(events.events()).isEmpty();
+        }
     }
 
-    @Test
-    void interact_ShouldCompleteReadyQuestPublishCompletionAndUnlockDependents() {
-        given(QUEST, QuestStatus.READY);
-        given(FOLLOW_UP, QuestStatus.LOCKED);
+    @Nested
+    class InteractAtNpc {
 
-        lifecycle.interact(player, QUEST);
+        @Test
+        void unlocksAndAcceptsLockedQuestInOneClickWhenNpcRequirementIsMet() {
+            // Arrange
+            given(NPC_QUEST, QuestStatus.LOCKED);
 
-        assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
-        assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
-        assertThat(events.eventsOf(QuestCompletedEvent.class)).singleElement()
-                .satisfies(event -> assertThat(event.getQuestId()).isEqualTo(QUEST));
-        assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
-                QuestCompletedEvent.class, QuestUnlockedEvent.class);
+            // Act
+            lifecycle.interactAtNpc(player, NPC_QUEST, NPC_ID);
+
+            // Assert
+            assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
+            assertThat(progress.get(player, NPC_QUEST)).isPresent();
+            assertThat(events.events()).extracting(Object::getClass).containsExactly(
+                    QuestStatusUpdatedEvent.class, QuestUnlockedEvent.class,
+                    QuestStatusUpdatedEvent.class, QuestActivatedEvent.class);
+        }
+
+        @Test
+        void keepsQuestLockedWhileOtherRequirementsAreMissing() {
+            // Arrange
+            Quest guarded = quest("guarded", Availability.DEFAULT, List.of(
+                    new TalkToNpcRequirement(NPC_ID), new CompletedQuestRequirement(QUEST)));
+            QuestCatalogService guardedCatalog = InMemoryQuestDefinitions.catalogOf(List.of(guarded));
+            QuestLifecycleService guardedLifecycle = new QuestLifecycleService(guardedCatalog, statuses,
+                    new QuestStatusWriter(statuses, events), new QuestProgressService(progress, guardedCatalog, events),
+                    requirementContexts, player -> Set.of(QuestId.of("guarded")), events);
+            given(QuestId.of("guarded"), QuestStatus.LOCKED);
+
+            // Act
+            guardedLifecycle.interactAtNpc(player, QuestId.of("guarded"), NPC_ID);
+
+            // Assert
+            assertThat(statuses.get(player, QuestId.of("guarded"))).contains(QuestStatus.LOCKED);
+            assertThat(events.events()).isEmpty();
+        }
+
+        @Test
+        void keepsQuestLockedForAnotherNpc() {
+            // Arrange
+            given(NPC_QUEST, QuestStatus.LOCKED);
+
+            // Act
+            lifecycle.interactAtNpc(player, NPC_QUEST, NpcId.of("farmer"));
+
+            // Assert
+            assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.LOCKED);
+            assertThat(events.events()).isEmpty();
+        }
+
+        @Test
+        void keepsQuestWithoutDefinitionLocked() {
+            // Arrange
+            given(QuestId.of("removed_quest"), QuestStatus.LOCKED);
+
+            // Act
+            lifecycle.interactAtNpc(player, QuestId.of("removed_quest"), NPC_ID);
+
+            // Assert
+            assertThat(statuses.get(player, QuestId.of("removed_quest"))).contains(QuestStatus.LOCKED);
+            assertThat(events.events()).isEmpty();
+        }
+
+        @Test
+        void acceptsUnlockedAndHandsInReadyQuests() {
+            // Arrange
+            given(NPC_QUEST, QuestStatus.UNLOCKED);
+            given(QUEST, QuestStatus.READY);
+
+            // Act
+            lifecycle.interactAtNpc(player, NPC_QUEST, NPC_ID);
+            lifecycle.interactAtNpc(player, QUEST, NPC_ID);
+
+            // Assert
+            assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
+            assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
+        }
     }
 
-    @Test
-    void interact_ShouldNotCompleteReadyQuestOutsidePlayableCampaignScope() {
-        given(QUEST, QuestStatus.READY);
-        playableQuests.remove(QUEST);
+    @Nested
+    class AcceptFromDialogue {
 
-        lifecycle.interact(player, QUEST);
+        @Test
+        void unlocksAndActivatesLockedQuestWithoutCheckingRequirements() {
+            // Arrange
+            given(FOLLOW_UP, QuestStatus.LOCKED);
 
-        assertThat(statuses.get(player, QUEST)).contains(QuestStatus.READY);
-        assertThat(events.events()).isEmpty();
+            // Act
+            AcceptanceResult result = lifecycle.acceptFromDialogue(player, FOLLOW_UP);
+
+            // Assert
+            assertThat(result).isEqualTo(AcceptanceResult.ACCEPTED);
+            assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.ACTIVE);
+            assertThat(progress.get(player, FOLLOW_UP)).isPresent();
+            assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
+                    QuestUnlockedEvent.class, QuestActivatedEvent.class);
+        }
+
+        @Test
+        void activatesUnlockedQuest() {
+            // Arrange
+            given(DIALOGUE_QUEST, QuestStatus.UNLOCKED);
+
+            // Act
+            AcceptanceResult result = lifecycle.acceptFromDialogue(player, DIALOGUE_QUEST);
+
+            // Assert
+            assertThat(result).isEqualTo(AcceptanceResult.ACCEPTED);
+            assertThat(statuses.get(player, DIALOGUE_QUEST)).contains(QuestStatus.ACTIVE);
+            assertThat(events.eventsOf(QuestUnlockedEvent.class)).isEmpty();
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+                "ACTIVE, ALREADY_ACTIVE",
+                "READY, ALREADY_READY",
+                "COMPLETED, ALREADY_COMPLETED"
+        })
+        void reportsStartedQuestsWithoutChangingThem(
+                QuestStatus status, AcceptanceResult expected) {
+            // Arrange
+            given(DIALOGUE_QUEST, status);
+
+            // Act
+            AcceptanceResult result = lifecycle.acceptFromDialogue(player, DIALOGUE_QUEST);
+
+            // Assert
+            assertThat(result).isEqualTo(expected);
+            assertThat(statuses.get(player, DIALOGUE_QUEST)).contains(status);
+            assertThat(events.events()).isEmpty();
+        }
+
+        @Test
+        void reportsUnknownQuest() {
+            // Act
+            AcceptanceResult result = lifecycle.acceptFromDialogue(player, QuestId.of("missing_quest"));
+
+            // Assert
+            assertThat(result).isEqualTo(AcceptanceResult.QUEST_NOT_FOUND);
+            assertThat(events.events()).isEmpty();
+        }
     }
 
-    @ParameterizedTest
-    @EnumSource(value = QuestStatus.class, names = {"LOCKED", "ACTIVE", "COMPLETED"})
-    void interact_ShouldIgnoreStatusesWithoutPlayerTransition(QuestStatus status) {
-        given(QUEST, status);
+    @Nested
+    class MarkReady {
 
-        lifecycle.interact(player, QUEST);
+        @Test
+        void movesActiveQuestToReadyAndDropsItsProgress() {
+            // Arrange
+            given(QUEST, QuestStatus.UNLOCKED);
+            lifecycle.interact(player, QUEST);
 
-        assertThat(statuses.get(player, QUEST)).contains(status);
-        assertThat(events.events()).isEmpty();
+            // Act
+            lifecycle.markReady(player, QUEST);
+
+            // Assert
+            assertThat(statuses.get(player, QUEST)).contains(QuestStatus.READY);
+            assertThat(progress.get(player, QUEST)).isEmpty();
+            assertThat(progress.pendingRemovals(player)).containsExactly(QUEST);
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = QuestStatus.class, names = {"LOCKED", "UNLOCKED", "READY", "COMPLETED"})
+        void ignoresQuestsThatAreNotActive(QuestStatus status) {
+            // Arrange
+            given(QUEST, status);
+
+            // Act
+            lifecycle.markReady(player, QUEST);
+
+            // Assert
+            assertThat(statuses.get(player, QUEST)).contains(status);
+            assertThat(progress.pendingRemovals(player)).isEmpty();
+        }
     }
 
-    @Test
-    void interact_ShouldIgnoreQuestWithoutStatus() {
-        lifecycle.interact(player, QuestId.of("missing_quest"));
+    @Nested
+    class UnlockEligible {
 
-        assertThat(statuses.getAll(player).statuses()).isEmpty();
-        assertThat(events.events()).isEmpty();
-    }
+        @Test
+        void unlocksLockedQuestsWhoseRequirementsAreMet() {
+            // Arrange
+            given(QUEST, QuestStatus.COMPLETED);
+            given(FOLLOW_UP, QuestStatus.LOCKED);
 
-    // --- NPC interaction --------------------------------------------------------------------
+            // Act
+            lifecycle.unlockEligible(player);
 
-    @Test
-    void interactAtNpc_ShouldUnlockAndAcceptLockedQuestInOneClickWhenNpcRequirementIsMet() {
-        given(NPC_QUEST, QuestStatus.LOCKED);
+            // Assert
+            assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
+            assertThat(events.eventsOf(QuestUnlockedEvent.class))
+                    .extracting(QuestUnlockedEvent::getQuestId)
+                    .containsExactly(FOLLOW_UP);
+        }
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, NPC_ID);
+        @Test
+        void keepsQuestLockedWhileRequirementsAreMissing() {
+            // Arrange
+            given(QUEST, QuestStatus.ACTIVE);
+            given(FOLLOW_UP, QuestStatus.LOCKED);
+            given(NPC_QUEST, QuestStatus.LOCKED);
 
-        assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
-        assertThat(progress.get(player, NPC_QUEST)).isPresent();
-        assertThat(events.events()).extracting(Object::getClass).containsExactly(
-                QuestStatusUpdatedEvent.class, QuestUnlockedEvent.class,
-                QuestStatusUpdatedEvent.class, QuestActivatedEvent.class);
-    }
+            // Act
+            lifecycle.unlockEligible(player);
 
-    @Test
-    void interactAtNpc_ShouldKeepQuestLockedWhileOtherRequirementsAreMissing() {
-        Quest guarded = quest("guarded", Availability.DEFAULT, List.of(
-                new TalkToNpcRequirement(NPC_ID), new CompletedQuestRequirement(QUEST)));
-        QuestCatalogService guardedCatalog = InMemoryQuestDefinitions.catalogOf(List.of(guarded));
-        QuestLifecycleService guardedLifecycle = new QuestLifecycleService(guardedCatalog, statuses,
-                new QuestStatusWriter(statuses, events), new QuestProgressService(progress, guardedCatalog, events),
-                requirementContexts, player -> Set.of(QuestId.of("guarded")), events);
-        given(QuestId.of("guarded"), QuestStatus.LOCKED);
+            // Assert
+            assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.LOCKED);
+            assertThat(statuses.get(player, NPC_QUEST))
+                    .as("talk-to-NPC requirements are only met during an NPC interaction")
+                    .contains(QuestStatus.LOCKED);
+            assertThat(events.events()).isEmpty();
+        }
 
-        guardedLifecycle.interactAtNpc(player, QuestId.of("guarded"), NPC_ID);
+        @ParameterizedTest(name = "{0} {1} -> unlocked: {2}")
+        @CsvSource({
+                "COMBAT, 2, false",
+                "COMBAT, 3, true",
+                "COMBAT, 5, true",
+                "MINING, 10, false"
+        })
+        void comparesSkillLevelsFromTheContextSource(
+                SkillType skill, int level, boolean unlocked) {
+            // Arrange
+            skills = List.of(new SkillSnapshot(level, 0, skill));
+            given(SKILLED_QUEST, QuestStatus.LOCKED);
 
-        assertThat(statuses.get(player, QuestId.of("guarded"))).contains(QuestStatus.LOCKED);
-        assertThat(events.events()).isEmpty();
-    }
+            // Act
+            lifecycle.unlockEligible(player);
 
-    @Test
-    void interactAtNpc_ShouldKeepQuestLockedForAnotherNpc() {
-        given(NPC_QUEST, QuestStatus.LOCKED);
+            // Assert
+            assertThat(statuses.get(player, SKILLED_QUEST))
+                    .contains(unlocked ? QuestStatus.UNLOCKED : QuestStatus.LOCKED);
+        }
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, NpcId.of("farmer"));
+        @Test
+        void neverUnlocksDialogueQuestsAutomatically() {
+            // Arrange
+            given(DIALOGUE_QUEST, QuestStatus.LOCKED);
 
-        assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.LOCKED);
-        assertThat(events.events()).isEmpty();
-    }
+            // Act
+            lifecycle.unlockEligible(player);
 
-    @Test
-    void interactAtNpc_ShouldKeepLockedQuestWithoutDefinitionLocked() {
-        given(QuestId.of("removed_quest"), QuestStatus.LOCKED);
+            // Assert
+            assertThat(statuses.get(player, DIALOGUE_QUEST)).contains(QuestStatus.LOCKED);
+        }
 
-        lifecycle.interactAtNpc(player, QuestId.of("removed_quest"), NPC_ID);
+        @Test
+        void leavesQuestsOutsidePlayableScopeUntouched() {
+            // Arrange
+            given(OUT_OF_SCOPE_QUEST, QuestStatus.LOCKED);
 
-        assertThat(statuses.get(player, QuestId.of("removed_quest"))).contains(QuestStatus.LOCKED);
-        assertThat(events.events()).isEmpty();
-    }
+            // Act
+            lifecycle.unlockEligible(player);
 
-    @Test
-    void interactAtNpc_ShouldAcceptUnlockedAndHandInReadyQuests() {
-        given(NPC_QUEST, QuestStatus.UNLOCKED);
-        given(QUEST, QuestStatus.READY);
+            // Assert
+            assertThat(statuses.get(player, OUT_OF_SCOPE_QUEST)).contains(QuestStatus.LOCKED);
+        }
 
-        lifecycle.interactAtNpc(player, NPC_QUEST, NPC_ID);
-        lifecycle.interactAtNpc(player, QUEST, NPC_ID);
+        @Test
+        void onlyChecksTheSuppliedQuestsOnce() {
+            // Arrange
+            given(QUEST, QuestStatus.LOCKED);
+            given(OUT_OF_SCOPE_QUEST, QuestStatus.LOCKED);
 
-        assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
-        assertThat(statuses.get(player, QUEST)).contains(QuestStatus.COMPLETED);
-    }
+            // Act
+            lifecycle.unlockEligible(player, List.of(QUEST, QUEST));
 
-    // --- dialogue acceptance ----------------------------------------------------------------
+            // Assert
+            assertThat(statuses.get(player, QUEST)).contains(QuestStatus.UNLOCKED);
+            assertThat(statuses.get(player, OUT_OF_SCOPE_QUEST)).contains(QuestStatus.LOCKED);
+            assertThat(events.eventsOf(QuestUnlockedEvent.class)).hasSize(1);
+        }
 
-    @Test
-    void acceptFromDialogue_ShouldUnlockAndActivateLockedQuestWithoutCheckingRequirements() {
-        given(FOLLOW_UP, QuestStatus.LOCKED);
+        @Test
+        void doesNotTouchQuestsThatAreAlreadyUnlockedOrStarted() {
+            // Arrange
+            Map.of(QUEST, QuestStatus.UNLOCKED, FOLLOW_UP, QuestStatus.ACTIVE)
+                    .forEach(QuestLifecycleServiceTest.this::given);
 
-        AcceptanceResult result = lifecycle.acceptFromDialogue(player, FOLLOW_UP);
+            // Act
+            lifecycle.unlockEligible(player);
 
-        assertThat(result).isEqualTo(AcceptanceResult.ACCEPTED);
-        assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.ACTIVE);
-        assertThat(progress.get(player, FOLLOW_UP)).isPresent();
-        assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
-                QuestUnlockedEvent.class, QuestActivatedEvent.class);
-    }
-
-    @Test
-    void acceptFromDialogue_ShouldActivateUnlockedQuest() {
-        given(DIALOGUE_QUEST, QuestStatus.UNLOCKED);
-
-        AcceptanceResult result = lifecycle.acceptFromDialogue(player, DIALOGUE_QUEST);
-
-        assertThat(result).isEqualTo(AcceptanceResult.ACCEPTED);
-        assertThat(statuses.get(player, DIALOGUE_QUEST)).contains(QuestStatus.ACTIVE);
-        assertThat(events.eventsOf(QuestUnlockedEvent.class)).isEmpty();
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "ACTIVE, ALREADY_ACTIVE",
-            "READY, ALREADY_READY",
-            "COMPLETED, ALREADY_COMPLETED"
-    })
-    void acceptFromDialogue_ShouldReportStartedQuestsWithoutChangingThem(
-            QuestStatus status, AcceptanceResult expected) {
-        given(DIALOGUE_QUEST, status);
-
-        AcceptanceResult result = lifecycle.acceptFromDialogue(player, DIALOGUE_QUEST);
-
-        assertThat(result).isEqualTo(expected);
-        assertThat(statuses.get(player, DIALOGUE_QUEST)).contains(status);
-        assertThat(events.events()).isEmpty();
-    }
-
-    @Test
-    void acceptFromDialogue_ShouldReportUnknownQuest() {
-        assertThat(lifecycle.acceptFromDialogue(player, QuestId.of("missing_quest")))
-                .isEqualTo(AcceptanceResult.QUEST_NOT_FOUND);
-        assertThat(events.events()).isEmpty();
-    }
-
-    // --- readiness --------------------------------------------------------------------------
-
-    @Test
-    void markReady_ShouldMoveActiveQuestToReadyAndDropItsProgress() {
-        given(QUEST, QuestStatus.UNLOCKED);
-        lifecycle.interact(player, QUEST);
-
-        lifecycle.markReady(player, QUEST);
-
-        assertThat(statuses.get(player, QUEST)).contains(QuestStatus.READY);
-        assertThat(progress.get(player, QUEST)).isEmpty();
-        assertThat(progress.pendingRemovals(player)).containsExactly(QUEST);
-    }
-
-    @ParameterizedTest
-    @EnumSource(value = QuestStatus.class, names = {"LOCKED", "UNLOCKED", "READY", "COMPLETED"})
-    void markReady_ShouldIgnoreQuestsThatAreNotActive(QuestStatus status) {
-        given(QUEST, status);
-
-        lifecycle.markReady(player, QUEST);
-
-        assertThat(statuses.get(player, QUEST)).contains(status);
-        assertThat(progress.pendingRemovals(player)).isEmpty();
-    }
-
-    // --- automatic unlocking ----------------------------------------------------------------
-
-    @Test
-    void unlockEligible_ShouldUnlockLockedQuestsWhoseRequirementsAreMet() {
-        given(QUEST, QuestStatus.COMPLETED);
-        given(FOLLOW_UP, QuestStatus.LOCKED);
-
-        lifecycle.unlockEligible(player);
-
-        assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.UNLOCKED);
-        assertThat(events.eventsOf(QuestUnlockedEvent.class))
-                .extracting(QuestUnlockedEvent::getQuestId)
-                .containsExactly(FOLLOW_UP);
-    }
-
-    @Test
-    void unlockEligible_ShouldKeepQuestLockedWhileRequirementsAreMissing() {
-        given(QUEST, QuestStatus.ACTIVE);
-        given(FOLLOW_UP, QuestStatus.LOCKED);
-        given(NPC_QUEST, QuestStatus.LOCKED);
-
-        lifecycle.unlockEligible(player);
-
-        assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.LOCKED);
-        assertThat(statuses.get(player, NPC_QUEST))
-                .as("talk-to-NPC requirements are only met during an NPC interaction")
-                .contains(QuestStatus.LOCKED);
-        assertThat(events.events()).isEmpty();
-    }
-
-    @ParameterizedTest(name = "{0} {1} -> unlocked: {2}")
-    @CsvSource({
-            "COMBAT, 2, false",
-            "COMBAT, 3, true",
-            "COMBAT, 5, true",
-            "MINING, 10, false"
-    })
-    void unlockEligible_ShouldCompareSkillLevelsFromTheContextSource(
-            SkillType skill, int level, boolean unlocked) {
-        skills = List.of(new SkillSnapshot(level, 0, skill));
-        given(SKILLED_QUEST, QuestStatus.LOCKED);
-
-        lifecycle.unlockEligible(player);
-
-        assertThat(statuses.get(player, SKILLED_QUEST))
-                .contains(unlocked ? QuestStatus.UNLOCKED : QuestStatus.LOCKED);
-    }
-
-    @Test
-    void unlockEligible_ShouldNeverUnlockDialogueQuestsAutomatically() {
-        given(DIALOGUE_QUEST, QuestStatus.LOCKED);
-
-        lifecycle.unlockEligible(player);
-
-        assertThat(statuses.get(player, DIALOGUE_QUEST)).contains(QuestStatus.LOCKED);
-    }
-
-    @Test
-    void unlockEligible_ShouldLeaveQuestsOutsidePlayableScopeUntouched() {
-        given(OUT_OF_SCOPE_QUEST, QuestStatus.LOCKED);
-
-        lifecycle.unlockEligible(player);
-
-        assertThat(statuses.get(player, OUT_OF_SCOPE_QUEST)).contains(QuestStatus.LOCKED);
-    }
-
-    @Test
-    void unlockEligible_ShouldOnlyCheckTheSuppliedQuestsOnce() {
-        given(QUEST, QuestStatus.LOCKED);
-        given(OUT_OF_SCOPE_QUEST, QuestStatus.LOCKED);
-
-        lifecycle.unlockEligible(player, List.of(QUEST, QUEST));
-
-        assertThat(statuses.get(player, QUEST)).contains(QuestStatus.UNLOCKED);
-        assertThat(statuses.get(player, OUT_OF_SCOPE_QUEST)).contains(QuestStatus.LOCKED);
-        assertThat(events.eventsOf(QuestUnlockedEvent.class)).hasSize(1);
-    }
-
-    @Test
-    void unlockEligible_ShouldNotTouchQuestsThatAreAlreadyUnlockedOrStarted() {
-        Map.of(QUEST, QuestStatus.UNLOCKED, FOLLOW_UP, QuestStatus.ACTIVE)
-                .forEach(this::given);
-
-        lifecycle.unlockEligible(player);
-
-        assertThat(events.events()).isEmpty();
+            // Assert
+            assertThat(events.events()).isEmpty();
+        }
     }
 
     private void given(QuestId questId, QuestStatus status) {
@@ -378,5 +457,4 @@ class QuestLifecycleServiceTest {
                         new BlockTagObjective(ObjectiveKey.of("logs"), "Collect logs", new BlockTagKey("minecraft:logs"), 3)))
                 .build();
     }
-
 }

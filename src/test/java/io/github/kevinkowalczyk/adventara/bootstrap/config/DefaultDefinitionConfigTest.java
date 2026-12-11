@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.bootstrap.config;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,53 +33,65 @@ class DefaultDefinitionConfigTest {
         config = new DefaultDefinitionConfig(plugin);
     }
 
-    @Test
-    void saveDefaultQuests_ShouldCopyEveryMissingBundledQuest() {
-        // Act
-        config.saveDefaultQuests(dataFolderPath);
+    @Nested
+    class SaveDefaultQuests {
 
-        // Assert
-        DefaultDefinitionConfig.QUEST_FILES.forEach(fileName ->
-                verify(plugin).saveResource("quests/" + fileName, false));
+        @Test
+        void copiesEveryMissingBundledQuest() {
+            // Act
+            config.saveDefaultQuests(dataFolderPath);
+
+            // Assert
+            DefaultDefinitionConfig.QUEST_FILES.forEach(fileName ->
+                    verify(plugin).saveResource("quests/" + fileName, false));
+        }
+
+        @Test
+        void preservesAnExistingDefinition() throws IOException {
+            // Arrange
+            Path existingQuest = dataFolderPath.resolve("quests").resolve(EXISTING_QUEST_FILE);
+            Files.createDirectories(existingQuest.getParent());
+            Files.writeString(existingQuest, "customized: true");
+
+            // Act
+            config.saveDefaultQuests(dataFolderPath);
+
+            // Assert
+            verify(plugin, never()).saveResource("quests/" + EXISTING_QUEST_FILE, false);
+        }
     }
 
-    @Test
-    void saveDefaultCampaigns_ShouldCopyEveryMissingBundledCampaign() {
-        // Act
-        config.saveDefaultCampaigns(dataFolderPath);
+    @Nested
+    class SaveDefaultCampaigns {
 
-        // Assert
-        DefaultDefinitionConfig.CAMPAIGN_FILES.forEach(fileName ->
-                verify(plugin).saveResource("campaigns/" + fileName, false));
+        @Test
+        void copiesEveryMissingBundledCampaign() {
+            // Act
+            config.saveDefaultCampaigns(dataFolderPath);
+
+            // Assert
+            DefaultDefinitionConfig.CAMPAIGN_FILES.forEach(fileName ->
+                    verify(plugin).saveResource("campaigns/" + fileName, false));
+        }
     }
 
-    @Test
-    void saveDefaultQuests_ShouldPreserveExistingDefinition() throws IOException {
-        // Arrange
-        Path existingQuest = dataFolderPath.resolve("quests").resolve(EXISTING_QUEST_FILE);
-        Files.createDirectories(existingQuest.getParent());
-        Files.writeString(existingQuest, "customized: true");
+    @Nested
+    class WhenDisabled {
 
-        // Act
-        config.saveDefaultQuests(dataFolderPath);
+        @Test
+        void doesNotCopyBundledDefinitions() {
+            // Arrange
+            when(fileConfiguration.getBoolean("default-content.enabled", true)).thenReturn(false);
 
-        // Assert
-        verify(plugin, never()).saveResource("quests/" + EXISTING_QUEST_FILE, false);
-    }
+            // Act
+            config.saveDefaultQuests(dataFolderPath);
+            config.saveDefaultCampaigns(dataFolderPath);
 
-    @Test
-    void saveDefaults_ShouldNotCopyBundledDefinitionsWhenDisabled() {
-        // Arrange
-        when(fileConfiguration.getBoolean("default-content.enabled", true)).thenReturn(false);
-
-        // Act
-        config.saveDefaultQuests(dataFolderPath);
-        config.saveDefaultCampaigns(dataFolderPath);
-
-        // Assert
-        DefaultDefinitionConfig.QUEST_FILES.forEach(fileName ->
-                verify(plugin, never()).saveResource("quests/" + fileName, false));
-        DefaultDefinitionConfig.CAMPAIGN_FILES.forEach(fileName ->
-                verify(plugin, never()).saveResource("campaigns/" + fileName, false));
+            // Assert
+            DefaultDefinitionConfig.QUEST_FILES.forEach(fileName ->
+                    verify(plugin, never()).saveResource("quests/" + fileName, false));
+            DefaultDefinitionConfig.CAMPAIGN_FILES.forEach(fileName ->
+                    verify(plugin, never()).saveResource("campaigns/" + fileName, false));
+        }
     }
 }

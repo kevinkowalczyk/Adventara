@@ -10,6 +10,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valida
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class RewardsRuleTest {
@@ -37,226 +38,284 @@ class RewardsRuleTest {
         quest.setRewards(List.of(testReward));
     }
 
-    @Test
-    void validate_validRewardShouldReturnNoErrors() {
-        List<ValidationResult> errors = validate();
+    @Nested
+    class Validate {
 
-        assertThat(errors)
-                .isEmpty();
+        @Test
+        void returnsNoErrorsForAValidReward() {
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void returnsNoErrorsForMultipleValidRewards() {
+            // Arrange
+            RewardConfig secondReward = new RewardConfig();
+            secondReward.setName("SKILL_XP_FARMING");
+            secondReward.setAmount(100);
+
+            quest.setRewards(List.of(
+                    testReward,
+                    secondReward
+            ));
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void returnsErrorsForEachInvalidReward() {
+            // Arrange
+            RewardConfig invalidReward = new RewardConfig();
+            invalidReward.setName(null);
+            invalidReward.setAmount(0);
+
+            quest.setRewards(List.of(
+                    testReward,
+                    invalidReward
+            ));
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(2)
+                    .extracting(ValidationResult::message)
+                    .containsExactlyInAnyOrder(
+                            RewardValidationMessages.rewardHasNoName(),
+                            RewardValidationMessages
+                                    .rewardAmountMustBeGreaterThanZero(null)
+                    );
+
+            assertThat(errors)
+                    .allSatisfy(error ->
+                            assertThat(error.questId())
+                                    .isEqualTo(QUEST_NAME)
+                    );
+        }
+
+        @Test
+        void reportsNameAndAmountErrorsTogether() {
+            // Arrange
+            testReward.setName(null);
+            testReward.setAmount(0);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(2)
+                    .extracting(ValidationResult::message)
+                    .containsExactlyInAnyOrder(
+                            RewardValidationMessages.rewardHasNoName(),
+                            RewardValidationMessages
+                                    .rewardAmountMustBeGreaterThanZero(null)
+                    );
+
+            assertThat(errors)
+                    .allSatisfy(error ->
+                            assertThat(error.questId())
+                                    .isEqualTo(QUEST_NAME)
+                    );
+        }
     }
 
-    @Test
-    void validate_ShouldAcceptBuiltInsAndDefinedItemsInAnyCase() {
-        RewardConfig item = new RewardConfig();
-        item.setName("BREAD");
-        RewardConfig xp = new RewardConfig();
-        xp.setName("skill_xp_combat");
-        quest.setRewards(List.of(testReward, item, xp));
+    @Nested
+    class Names {
 
-        assertThat(validate()).isEmpty();
-    }
+        @Test
+        void acceptsBuiltInsAndDefinedItemsInAnyCase() {
+            // Arrange
+            RewardConfig item = new RewardConfig();
+            item.setName("BREAD");
+            RewardConfig xp = new RewardConfig();
+            xp.setName("skill_xp_combat");
+            quest.setRewards(List.of(testReward, item, xp));
 
-    @Test
-    void validate_ShouldRejectRewardsThatAreNeitherBuiltInNorDefined() {
-        testReward.setName("goblin_gold");
+            // Act
+            List<ValidationResult> errors = validate();
 
-        assertThat(validate())
-                .singleElement()
-                .satisfies(error -> assertThat(error.message())
-                        .isEqualTo(RewardValidationMessages.unknownReward("goblin_gold")));
-    }
+            // Assert
+            assertThat(errors).isEmpty();
+        }
 
-    @Test
-    void validate_rewardWithoutNameShouldReturnValidationError() {
-        testReward.setName(null);
+        @Test
+        void rejectsRewardsThatAreNeitherBuiltInNorDefined() {
+            // Arrange
+            testReward.setName("goblin_gold");
 
-        List<ValidationResult> errors = validate();
+            // Act
+            List<ValidationResult> errors = validate();
 
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> assertThat(error.message())
+                            .isEqualTo(RewardValidationMessages.unknownReward("goblin_gold")));
+        }
 
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    RewardValidationMessages
-                                            .rewardHasNoName()
-                            );
-                });
-    }
+        @Test
+        void rejectsARewardWithoutName() {
+            // Arrange
+            testReward.setName(null);
 
-    @Test
-    void validate_rewardAmountZeroShouldReturnValidationError() {
-        testReward.setAmount(0);
+            // Act
+            List<ValidationResult> errors = validate();
 
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    RewardValidationMessages
-                                            .rewardAmountMustBeGreaterThanZero(
-                                                    String.valueOf(testReward.getName())
-                                            )
-                            );
-                });
-    }
-
-    @Test
-    void validate_rewardNegativeAmountShouldReturnValidationError() {
-        testReward.setAmount(-1);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    RewardValidationMessages
-                                            .rewardAmountMustBeGreaterThanZero(
-                                                    String.valueOf(testReward.getName())
-                                            )
-                            );
-                });
-    }
-
-    @Test
-    void validate_rewardAmountOneShouldReturnNoErrors() {
-        testReward.setAmount(1);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_rewardWithLargeAmountShouldReturnNoErrors() {
-        testReward.setAmount(Integer.MAX_VALUE);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_questWithoutRewardsShouldReturnValidationError() {
-        quest.setRewards(List.of());
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    RewardValidationMessages
-                                            .questHasNoRewards()
-                            );
-                });
-    }
-
-    @Test
-    void validate_questWithNullRewardsShouldReturnValidationError() {
-        quest.setRewards(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    RewardValidationMessages
-                                            .questHasNoRewards()
-                            );
-                });
-    }
-
-    @Test
-    void validate_rewardWithoutNameAndInvalidAmountShouldReturnTwoValidationErrors() {
-        testReward.setName(null);
-        testReward.setAmount(0);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .hasSize(2)
-                .extracting(ValidationResult::message)
-                .containsExactlyInAnyOrder(
-                        RewardValidationMessages.rewardHasNoName(),
-                        RewardValidationMessages
-                                .rewardAmountMustBeGreaterThanZero(null)
-                );
-
-        assertThat(errors)
-                .allSatisfy(error ->
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
                         assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME)
-                );
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        RewardValidationMessages
+                                                .rewardHasNoName()
+                                );
+                    });
+        }
     }
 
-    @Test
-    void validate_multipleValidRewardsShouldReturnNoErrors() {
-        RewardConfig secondReward = new RewardConfig();
-        secondReward.setName("SKILL_XP_FARMING");
-        secondReward.setAmount(100);
+    @Nested
+    class Amount {
 
-        quest.setRewards(List.of(
-                testReward,
-                secondReward
-        ));
+        @Test
+        void rejectsZero() {
+            // Arrange
+            testReward.setAmount(0);
 
-        List<ValidationResult> errors = validate();
+            // Act
+            List<ValidationResult> errors = validate();
 
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_multipleRewardsShouldReturnErrorsForEachInvalidReward() {
-        RewardConfig invalidReward = new RewardConfig();
-        invalidReward.setName(null);
-        invalidReward.setAmount(0);
-
-        quest.setRewards(List.of(
-                testReward,
-                invalidReward
-        ));
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .hasSize(2)
-                .extracting(ValidationResult::message)
-                .containsExactlyInAnyOrder(
-                        RewardValidationMessages.rewardHasNoName(),
-                        RewardValidationMessages
-                                .rewardAmountMustBeGreaterThanZero(null)
-                );
-
-        assertThat(errors)
-                .allSatisfy(error ->
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
                         assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME)
-                );
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        RewardValidationMessages
+                                                .rewardAmountMustBeGreaterThanZero(
+                                                        String.valueOf(testReward.getName())
+                                                )
+                                );
+                    });
+        }
+
+        @Test
+        void rejectsANegativeAmount() {
+            // Arrange
+            testReward.setAmount(-1);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        RewardValidationMessages
+                                                .rewardAmountMustBeGreaterThanZero(
+                                                        String.valueOf(testReward.getName())
+                                                )
+                                );
+                    });
+        }
+
+        @Test
+        void acceptsOne() {
+            // Arrange
+            testReward.setAmount(1);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void acceptsALargeAmount() {
+            // Arrange
+            testReward.setAmount(Integer.MAX_VALUE);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+    }
+
+    @Nested
+    class QuestRewards {
+
+        @Test
+        void rejectsAnEmptyRewardList() {
+            // Arrange
+            quest.setRewards(List.of());
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        RewardValidationMessages
+                                                .questHasNoRewards()
+                                );
+                    });
+        }
+
+        @Test
+        void rejectsANullRewardList() {
+            // Arrange
+            quest.setRewards(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        RewardValidationMessages
+                                                .questHasNoRewards()
+                                );
+                    });
+        }
     }
 
     private List<ValidationResult> validate() {

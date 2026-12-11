@@ -13,6 +13,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valida
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ObjectivesRuleTest {
@@ -43,259 +44,338 @@ class ObjectivesRuleTest {
         quest.setObjectives(List.of(testObjective));
     }
 
-    @Test
-    void validate_validObjectiveShouldReturnNoErrors() {
-        List<ValidationResult> errors = validate();
+    @Nested
+    class Validate {
 
-        assertThat(errors)
-                .isEmpty();
+        @Test
+        void returnsNoErrorsForAValidObjective() {
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void returnsNoErrorsForMultipleValidObjectives() {
+            // Arrange
+            ObjectiveConfig secondObjective = new ObjectiveConfig();
+            secondObjective.setKey("key2");
+            secondObjective.setTitle("Objective_2: Kill 5 wolves");
+            secondObjective.setType(ObjectiveType.ENTITY_KILL);
+            secondObjective.setTarget("minecraft:wolf");
+            secondObjective.setAmount(5);
+
+            quest.setObjectives(List.of(
+                    testObjective,
+                    secondObjective
+            ));
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void returnsErrorsForEachInvalidObjective() {
+            // Arrange
+            ObjectiveConfig secondObjective = new ObjectiveConfig();
+            secondObjective.setKey("key2");
+            secondObjective.setTitle("");
+            secondObjective.setType(ObjectiveType.ENTITY_KILL);
+            secondObjective.setTarget(null);
+            secondObjective.setAmount(0);
+
+            quest.setObjectives(List.of(
+                    testObjective,
+                    secondObjective
+            ));
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(3);
+
+            assertThat(errors)
+                    .allSatisfy(error ->
+                            assertThat(error.questId())
+                                    .isEqualTo(QUEST_NAME)
+                    );
+        }
     }
 
-    @Test
-    void validate_deliveryWithoutTargetShouldBeValid() {
-        testObjective.setType(ObjectiveType.DELIVERY);
-        testObjective.setTarget(null);
-        testObjective.setNpc("watchman");
-        testObjective.setItem("oak_log");
+    @Nested
+    class Delivery {
 
-        assertThat(validate()).isEmpty();
+        @Test
+        void withoutTargetIsValid() {
+            // Arrange
+            testObjective.setType(ObjectiveType.DELIVERY);
+            testObjective.setTarget(null);
+            testObjective.setNpc("watchman");
+            testObjective.setItem("oak_log");
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        @Test
+        void withoutNpcReportsNpc() {
+            // Arrange
+            testObjective.setType(ObjectiveType.DELIVERY);
+            testObjective.setTarget(null);
+            testObjective.setItem("oak_log");
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .extracting(ValidationResult::message)
+                    .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
+        }
+
+        @Test
+        void withBlankNpcReportsNpc() {
+            // Arrange
+            testObjective.setType(ObjectiveType.DELIVERY);
+            testObjective.setTarget(null);
+            testObjective.setNpc("   ");
+            testObjective.setItem("oak_log");
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .extracting(ValidationResult::message)
+                    .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
+        }
+
+        @Test
+        void withoutItemReportsItem() {
+            // Arrange
+            testObjective.setType(ObjectiveType.DELIVERY);
+            testObjective.setTarget(null);
+            testObjective.setNpc("watchman");
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .extracting(ValidationResult::message)
+                    .containsExactly(ObjectiveValidationMessages.deliveryHasNoItem(testObjective.getKey()));
+        }
     }
 
-    @Test
-    void validate_deliveryWithoutNpcShouldReportNpc() {
-        testObjective.setType(ObjectiveType.DELIVERY);
-        testObjective.setTarget(null);
-        testObjective.setItem("oak_log");
+    @Nested
+    class ObjectiveFields {
 
-        assertThat(validate())
-                .extracting(ValidationResult::message)
-                .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
-    }
+        @Test
+        void whitespaceOnlyKeyReportsTheSameErrorAsEmptyKey() {
+            // Arrange
+            testObjective.setKey("");
+            List<ValidationResult> emptyKeyErrors = validate();
 
-    @Test
-    void validate_deliveryWithBlankNpcShouldReportNpc() {
-        testObjective.setType(ObjectiveType.DELIVERY);
-        testObjective.setTarget(null);
-        testObjective.setNpc("   ");
-        testObjective.setItem("oak_log");
+            testObjective.setKey("   ");
 
-        assertThat(validate())
-                .extracting(ValidationResult::message)
-                .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
-    }
+            // Act
+            List<ValidationResult> blankKeyErrors = validate();
 
-    @Test
-    void validate_deliveryWithoutItemShouldReportItem() {
-        testObjective.setType(ObjectiveType.DELIVERY);
-        testObjective.setTarget(null);
-        testObjective.setNpc("watchman");
+            // Assert
+            assertThat(emptyKeyErrors)
+                    .singleElement()
+                    .extracting(ValidationResult::message)
+                    .isEqualTo(ObjectiveValidationMessages.objectiveHasNoKey());
+            assertThat(blankKeyErrors)
+                    .as("a whitespace-only key is no key and must be rejected like an empty one")
+                    .isEqualTo(emptyKeyErrors);
+        }
 
-        assertThat(validate())
-                .extracting(ValidationResult::message)
-                .containsExactly(ObjectiveValidationMessages.deliveryHasNoItem(testObjective.getKey()));
-    }
+        @Test
+        void emptyTitleReportsNoTitle() {
+            // Arrange
+            testObjective.setTitle("");
 
-    @Test
-    void validate_objectiveWithWhitespaceOnlyKeyShouldReportTheSameErrorAsEmptyKey() {
-        testObjective.setKey("");
-        List<ValidationResult> emptyKeyErrors = validate();
+            // Act
+            List<ValidationResult> errors = validate();
 
-        testObjective.setKey("   ");
-        List<ValidationResult> blankKeyErrors = validate();
-
-        assertThat(emptyKeyErrors)
-                .singleElement()
-                .extracting(ValidationResult::message)
-                .isEqualTo(ObjectiveValidationMessages.objectiveHasNoKey());
-        assertThat(blankKeyErrors)
-                .as("a whitespace-only key is no key and must be rejected like an empty one")
-                .isEqualTo(emptyKeyErrors);
-    }
-
-    @Test
-    void validate_objectiveWithoutTitleShouldReturnValidationError() {
-        testObjective.setTitle("");
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-                    assertThat(error.message())
-                            .isEqualTo(ObjectiveValidationMessages.objectiveHasNoTitle());
-                });
-    }
-
-    @Test
-    void validate_objectiveWithNullTitleShouldReturnValidationError() {
-        testObjective.setTitle(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-                    assertThat(error.message())
-                            .isEqualTo("Objective \"\" has no title");
-                });
-    }
-
-    @Test
-    void validate_objectiveWithoutTargetShouldReturnValidationError() {
-        testObjective.setTarget(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    "Objective \"" + testObjective.getKey() + "\" has no target"
-                            );
-                });
-    }
-
-    @Test
-    void validate_objectiveAmountZeroShouldReturnValidationError() {
-        testObjective.setAmount(0);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    "Objective \"" + testObjective.getKey()
-                                            + "\" has amount < 1"
-                            );
-                });
-    }
-
-    @Test
-    void validate_objectiveNegativeAmountShouldReturnValidationError() {
-        testObjective.setAmount(-1);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    "Objective \"" + testObjective.getKey()
-                                            + "\" has amount < 1"
-                            );
-                });
-    }
-
-    @Test
-    void validate_objectiveAmountOneShouldReturnNoErrors() {
-        testObjective.setAmount(1);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_questWithoutObjectivesShouldReturnValidationError() {
-        quest.setObjectives(List.of());
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-                    assertThat(error.message())
-                            .isEqualTo("Quest has no objectives!");
-                });
-    }
-
-    @Test
-    void validate_questWithNullObjectivesShouldReturnValidationError() {
-        quest.setObjectives(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-                    assertThat(error.message())
-                            .isEqualTo("Quest has no objectives!");
-                });
-    }
-
-    @Test
-    void validate_multipleValidObjectivesShouldReturnNoErrors() {
-        ObjectiveConfig secondObjective = new ObjectiveConfig();
-        secondObjective.setKey("key2");
-        secondObjective.setTitle("Objective_2: Kill 5 wolves");
-        secondObjective.setType(ObjectiveType.ENTITY_KILL);
-        secondObjective.setTarget("minecraft:wolf");
-        secondObjective.setAmount(5);
-
-        quest.setObjectives(List.of(
-                testObjective,
-                secondObjective
-        ));
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_multipleObjectivesShouldReturnErrorsForEachInvalidObjective() {
-        ObjectiveConfig secondObjective = new ObjectiveConfig();
-        secondObjective.setKey("key2");
-        secondObjective.setTitle("");
-        secondObjective.setType(ObjectiveType.ENTITY_KILL);
-        secondObjective.setTarget(null);
-        secondObjective.setAmount(0);
-
-        quest.setObjectives(List.of(
-                testObjective,
-                secondObjective
-        ));
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .hasSize(3);
-
-        assertThat(errors)
-                .allSatisfy(error ->
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
                         assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME)
-                );
+                                .isEqualTo(QUEST_NAME);
+                        assertThat(error.message())
+                                .isEqualTo(ObjectiveValidationMessages.objectiveHasNoTitle());
+                    });
+        }
+
+        @Test
+        void nullTitleReportsNoTitle() {
+            // Arrange
+            testObjective.setTitle(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+                        assertThat(error.message())
+                                .isEqualTo("Objective \"\" has no title");
+                    });
+        }
+
+        @Test
+        void missingTargetReportsNoTarget() {
+            // Arrange
+            testObjective.setTarget(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        "Objective \"" + testObjective.getKey() + "\" has no target"
+                                );
+                    });
+        }
     }
 
-    @Test
-    void validate_validObjectiveWithLargeAmountShouldReturnNoErrors() {
-        testObjective.setAmount(Integer.MAX_VALUE);
+    @Nested
+    class Amount {
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void zeroReportsAmountBelowOne() {
+            // Arrange
+            testObjective.setAmount(0);
 
-        assertThat(errors)
-                .isEmpty();
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        "Objective \"" + testObjective.getKey()
+                                                + "\" has amount < 1"
+                                );
+                    });
+        }
+
+        @Test
+        void negativeReportsAmountBelowOne() {
+            // Arrange
+            testObjective.setAmount(-1);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        "Objective \"" + testObjective.getKey()
+                                                + "\" has amount < 1"
+                                );
+                    });
+        }
+
+        @Test
+        void oneIsValid() {
+            // Arrange
+            testObjective.setAmount(1);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void largeAmountIsValid() {
+            // Arrange
+            testObjective.setAmount(Integer.MAX_VALUE);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+    }
+
+    @Nested
+    class QuestObjectives {
+
+        @Test
+        void emptyListReportsNoObjectives() {
+            // Arrange
+            quest.setObjectives(List.of());
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+                        assertThat(error.message())
+                                .isEqualTo("Quest has no objectives!");
+                    });
+        }
+
+        @Test
+        void nullListReportsNoObjectives() {
+            // Arrange
+            quest.setObjectives(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+                        assertThat(error.message())
+                                .isEqualTo("Quest has no objectives!");
+                    });
+        }
     }
 
     private List<ValidationResult> validate() {

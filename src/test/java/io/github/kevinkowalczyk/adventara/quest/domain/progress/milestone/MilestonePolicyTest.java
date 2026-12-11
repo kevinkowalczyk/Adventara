@@ -28,8 +28,12 @@ class MilestonePolicyTest {
             "4, 4, DONE",
             "1, 1, DONE"
     })
-    void reached_ShouldDependOnPercentageAndObjectiveLength(
+    void reachedDependsOnPercentageAndObjectiveLength(
             int current, int required, QuestProgressMileStone expected) {
-        assertThat(MilestonePolicy.reached(current, required)).isEqualTo(Optional.ofNullable(expected));
+        // Act
+        Optional<QuestProgressMileStone> reached = MilestonePolicy.reached(current, required);
+
+        // Assert
+        assertThat(reached).isEqualTo(Optional.ofNullable(expected));
     }
 }

@@ -1,74 +1,89 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.progress.model;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class QuestProgressTest {
+
     private final EntityKillObjective objective =
             new EntityKillObjective(ObjectiveKey.of("kill"), "Goblins", EnemyKey.minecraft("zombie"), 5);
 
-    @Test
-    void registerEntityKill_ShouldReportAnUnrestrictedProgressChange() {
-        // Arrange
-        var progress = tracker(0);
+    @Nested
+    class RegisterEntityKill {
 
-        // Act
-        boolean changed = progress.registerEntityKill(EnemyKey.minecraft("zombie"), List.of(objective), new WorldPosition("world", 0, 0));
+        @Test
+        void reportsAnUnrestrictedProgressChange() {
+            // Arrange
+            var progress = tracker(0);
 
-        // Assert
-        assertThat(changed).isTrue();
-        assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(1);
+            // Act
+            boolean changed = progress.registerEntityKill(
+                    EnemyKey.minecraft("zombie"), List.of(objective), new WorldPosition("world", 0, 0));
+
+            // Assert
+            assertThat(changed).isTrue();
+            assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(1);
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, -1})
-    void increaseProgress_ShouldIgnoreNonPositiveAmounts(int amount) {
-        // Arrange
-        var progress = tracker(0);
+    @Nested
+    class IncreaseProgress {
 
-        // Act
-        boolean changed = progress.increaseProgress(objective, amount);
+        @ParameterizedTest
+        @ValueSource(ints = {0, -1})
+        void ignoresNonPositiveAmounts(int amount) {
+            // Arrange
+            var progress = tracker(0);
 
-        // Assert
-        assertThat(changed).isFalse();
-        assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isZero();
+            // Act
+            boolean changed = progress.increaseProgress(objective, amount);
+
+            // Assert
+            assertThat(changed).isFalse();
+            assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isZero();
+        }
+
+        @Test
+        void keepsCompletedObjectivesUnchanged() {
+            // Arrange
+            var progress = tracker(5);
+
+            // Act
+            boolean changed = progress.increaseProgress(objective, 1);
+
+            // Assert
+            assertThat(changed).isFalse();
+            assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(5);
+        }
     }
 
-    @Test
-    void increaseProgress_ShouldKeepCompletedObjectivesUnchanged() {
-        // Arrange
-        var progress = tracker(5);
+    @Nested
+    class UpdateMilestone {
 
-        // Act
-        boolean changed = progress.increaseProgress(objective, 1);
+        @Test
+        void doesNotStoreAnUnreachedMilestone() {
+            // Arrange
+            var progress = tracker(0);
 
-        // Assert
-        assertThat(changed).isFalse();
-        assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(5);
-    }
+            // Act
+            progress.updateMilestone(ObjectiveKey.of("kill"), QuestProgressMileStone.NONE);
 
-    @Test
-    void updateMilestone_ShouldNotStoreAnUnreachedMilestone() {
-        // Arrange
-        var progress = tracker(0);
-
-        // Act
-        progress.updateMilestone(ObjectiveKey.of("kill"), QuestProgressMileStone.NONE);
-
-        // Assert
-        assertThat(progress.snapshot().milestones()).isEmpty();
-        assertThat(progress.getMilestone(ObjectiveKey.of("kill"))).isEqualTo(QuestProgressMileStone.NONE);
+            // Assert
+            assertThat(progress.snapshot().milestones()).isEmpty();
+            assertThat(progress.getMilestone(ObjectiveKey.of("kill"))).isEqualTo(QuestProgressMileStone.NONE);
+        }
     }
 
     private QuestProgress tracker(int current) {

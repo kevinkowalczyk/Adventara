@@ -1,7 +1,5 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
-
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -23,6 +21,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class EncounterSessionRuntimeTest {
@@ -36,97 +35,163 @@ class EncounterSessionRuntimeTest {
     private final UUID entityId = UUID.randomUUID();
     private final TaskHandle delayTask = mock(TaskHandle.class);
 
-    @Test
-    void lifecycle_ShouldWaitForDefeatedEnemiesBeforeAdvancingAndSpawningAgain() {
-        // Arrange
-        EncounterWaveRuntime firstWave = session.wave();
-        session.addEntity(entityId);
-        // Act / Assert
-        assertTrue(session.beginSpawning(firstWave));
-        assertTrue(session.markRunning(firstWave));
-        assertNull(session.claimNextWaveIfCleared());
-        session.removeEntity(entityId);
-        EncounterWaveRuntime nextWave = session.claimNextWaveIfCleared();
-        assertNotNull(nextWave);
-        assertEquals(EncounterSessionState.WAITING, session.snapshot().state());
-        assertFalse(session.markRunning(nextWave));
-        assertTrue(session.beginSpawning(nextWave));
-        assertEquals(EncounterSessionState.STARTING, session.snapshot().state());
-        assertTrue(session.markRunning(nextWave));
-        assertTrue(session.isCompleted());
+    @Nested
+    class Lifecycle {
+
+        @Test
+        void waitsForDefeatedEnemiesBeforeAdvancingAndSpawningAgain() {
+            // Arrange
+            EncounterWaveRuntime firstWave = session.wave();
+            session.addEntity(entityId);
+
+            // Act
+            boolean firstSpawn = session.beginSpawning(firstWave);
+            boolean firstRunning = session.markRunning(firstWave);
+            EncounterWaveRuntime blockedWave = session.claimNextWaveIfCleared();
+
+            // Assert
+            assertTrue(firstSpawn);
+            assertTrue(firstRunning);
+            assertNull(blockedWave);
+
+            // Act
+            session.removeEntity(entityId);
+            EncounterWaveRuntime nextWave = session.claimNextWaveIfCleared();
+
+            // Assert
+            assertNotNull(nextWave);
+            assertEquals(EncounterSessionState.WAITING, session.snapshot().state());
+
+            // Act
+            boolean earlyRunning = session.markRunning(nextWave);
+
+            // Assert
+            assertFalse(earlyRunning);
+
+            // Act
+            boolean nextSpawn = session.beginSpawning(nextWave);
+
+            // Assert
+            assertTrue(nextSpawn);
+            assertEquals(EncounterSessionState.STARTING, session.snapshot().state());
+
+            // Act
+            boolean nextRunning = session.markRunning(nextWave);
+
+            // Assert
+            assertTrue(nextRunning);
+            assertTrue(session.isCompleted());
+        }
     }
 
-    @Test
-    void waveCallbacks_ShouldRejectEarlierWaveWithoutChangingCurrentState() {
-        // Arrange
-        EncounterWaveRuntime earlierWave = session.wave();
-        session.markRunning(earlierWave);
-        EncounterWaveRuntime currentWave = session.claimNextWaveIfCleared();
-        // Act
-        boolean staleSpawn = session.beginSpawning(earlierWave);
-        boolean staleCompletion = session.markRunning(earlierWave);
-        boolean cancelStaleDelay = session.setDelayTask(earlierWave, delayTask);
-        // Assert
-        assertFalse(staleSpawn);
-        assertFalse(staleCompletion);
-        assertTrue(cancelStaleDelay);
-        assertSame(currentWave, session.wave());
-        assertEquals(EncounterSessionState.WAITING, session.snapshot().state());
-        assertTrue(session.beginSpawning(currentWave));
-        assertFalse(session.markRunning(earlierWave));
-        assertEquals(EncounterSessionState.STARTING, session.snapshot().state());
+    @Nested
+    class WaveCallbacks {
+
+        @Test
+        void rejectsEarlierWaveWithoutChangingCurrentState() {
+            // Arrange
+            EncounterWaveRuntime earlierWave = session.wave();
+            session.markRunning(earlierWave);
+            EncounterWaveRuntime currentWave = session.claimNextWaveIfCleared();
+
+            // Act
+            boolean staleSpawn = session.beginSpawning(earlierWave);
+            boolean staleCompletion = session.markRunning(earlierWave);
+            boolean cancelStaleDelay = session.setDelayTask(earlierWave, delayTask);
+
+            // Assert
+            assertFalse(staleSpawn);
+            assertFalse(staleCompletion);
+            assertTrue(cancelStaleDelay);
+            assertSame(currentWave, session.wave());
+            assertEquals(EncounterSessionState.WAITING, session.snapshot().state());
+
+            // Act
+            boolean currentSpawn = session.beginSpawning(currentWave);
+            boolean staleRunning = session.markRunning(earlierWave);
+
+            // Assert
+            assertTrue(currentSpawn);
+            assertFalse(staleRunning);
+            assertEquals(EncounterSessionState.STARTING, session.snapshot().state());
+        }
     }
 
-    @Test
-    void stop_ShouldPreventWaveCallbacksFromRevivingSessionAndShareCleanup() {
-        // Arrange
-        EncounterWaveRuntime wave = session.wave();
-        session.setDelayTask(wave, delayTask);
-        // Act
-        EncounterSessionRuntime.StopOperation firstStop = session.beginStop(EncounterOutcome.FAILED);
-        EncounterSessionRuntime.StopOperation repeatedStop = session.beginStop(EncounterOutcome.FAILED);
-        // Assert
-        assertTrue(firstStop.startsCleanup());
-        assertFalse(repeatedStop.startsCleanup());
-        assertSame(firstStop.completion(), repeatedStop.completion());
-        assertSame(delayTask, firstStop.delayTask());
-        assertFalse(session.beginSpawning(wave));
-        assertFalse(session.markRunning(wave));
-        assertNull(session.claimNextWaveIfCleared());
-        assertFalse(session.isCompleted());
-        assertEquals(EncounterSessionState.STOPPING, session.snapshot().state());
+    @Nested
+    class Stop {
+
+        @Test
+        void preventsWaveCallbacksFromRevivingSessionAndSharesCleanup() {
+            // Arrange
+            EncounterWaveRuntime wave = session.wave();
+            session.setDelayTask(wave, delayTask);
+
+            // Act
+            EncounterSessionRuntime.StopOperation firstStop = session.beginStop(EncounterOutcome.FAILED);
+            EncounterSessionRuntime.StopOperation repeatedStop = session.beginStop(EncounterOutcome.FAILED);
+
+            // Assert
+            assertTrue(firstStop.startsCleanup());
+            assertFalse(repeatedStop.startsCleanup());
+            assertSame(firstStop.completion(), repeatedStop.completion());
+            assertSame(delayTask, firstStop.delayTask());
+
+            // Act
+            boolean lateSpawn = session.beginSpawning(wave);
+            boolean lateRunning = session.markRunning(wave);
+            EncounterWaveRuntime claimed = session.claimNextWaveIfCleared();
+
+            // Assert
+            assertFalse(lateSpawn);
+            assertFalse(lateRunning);
+            assertNull(claimed);
+            assertFalse(session.isCompleted());
+            assertEquals(EncounterSessionState.STOPPING, session.snapshot().state());
+        }
     }
 
-    @Test
-    void runningWave_ShouldRejectRepeatedSpawnAndCompletionCallbacks() {
-        // Arrange
-        EncounterWaveRuntime wave = session.wave();
-        session.addEntity(entityId);
-        session.markRunning(wave);
-        // Act
-        boolean repeatedSpawn = session.beginSpawning(wave);
-        boolean repeatedCompletion = session.markRunning(wave);
-        // Assert
-        assertFalse(repeatedSpawn);
-        assertFalse(repeatedCompletion);
-        assertEquals(EncounterSessionState.RUNNING, session.snapshot().state());
-        assertEquals(1, session.snapshot().entityIds().size());
+    @Nested
+    class RunningWave {
+
+        @Test
+        void rejectsRepeatedSpawnAndCompletionCallbacks() {
+            // Arrange
+            EncounterWaveRuntime wave = session.wave();
+            session.addEntity(entityId);
+            session.markRunning(wave);
+
+            // Act
+            boolean repeatedSpawn = session.beginSpawning(wave);
+            boolean repeatedCompletion = session.markRunning(wave);
+
+            // Assert
+            assertFalse(repeatedSpawn);
+            assertFalse(repeatedCompletion);
+            assertEquals(EncounterSessionState.RUNNING, session.snapshot().state());
+            assertEquals(1, session.snapshot().entityIds().size());
+        }
     }
 
-    @Test
-    void lateCompletion_ShouldNotRetryFailedCleanupAfterAnAbort() {
-        // Arrange
-        session.markRunning(session.wave());
-        var aborted = session.beginStop(EncounterOutcome.FAILED);
-        session.allowCleanupRetry(aborted.completion());
-        // Act
-        var lateCompletion = session.beginStop(EncounterOutcome.COMPLETED);
-        var explicitRetry = session.beginStop(EncounterOutcome.FAILED);
-        // Assert
-        assertNull(lateCompletion);
-        assertTrue(explicitRetry.startsCleanup());
-        assertFalse(explicitRetry.firstStop());
-        assertNull(explicitRetry.outcome());
-        assertEquals(EncounterOutcome.FAILED, aborted.outcome());
+    @Nested
+    class LateCompletion {
+
+        @Test
+        void doesNotRetryFailedCleanupAfterAnAbort() {
+            // Arrange
+            session.markRunning(session.wave());
+            var aborted = session.beginStop(EncounterOutcome.FAILED);
+            session.allowCleanupRetry(aborted.completion());
+
+            // Act
+            var lateCompletion = session.beginStop(EncounterOutcome.COMPLETED);
+            var explicitRetry = session.beginStop(EncounterOutcome.FAILED);
+
+            // Assert
+            assertNull(lateCompletion);
+            assertTrue(explicitRetry.startsCleanup());
+            assertFalse(explicitRetry.firstStop());
+            assertNull(explicitRetry.outcome());
+            assertEquals(EncounterOutcome.FAILED, aborted.outcome());
+        }
     }
 }

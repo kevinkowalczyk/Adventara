@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -56,97 +57,136 @@ class EncounterSessionFeedbackTest {
         return encounter;
     }
 
-    @ParameterizedTest
-    @EnumSource(EncounterStartResult.class)
-    void requestStart_ShouldReportEachStartResult(EncounterStartResult result) {
-        doReturn(CompletableFuture.completedStage(result)).when(service).start(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+    @Nested
+    class RequestStart {
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+        @ParameterizedTest
+        @EnumSource(EncounterStartResult.class)
+        void reportsEachStartResult(EncounterStartResult result) {
+            // Arrange
+            doReturn(CompletableFuture.completedStage(result)).when(service).start(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
-        verify(feedback).send(PLAYER, result);
+            // Act
+            service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+
+            // Assert
+            verify(feedback).send(PLAYER, result);
+        }
+
+        @Test
+        void waitsForTheStartBeforeReporting() {
+            // Arrange
+            CompletableFuture<EncounterStartResult> pending = new CompletableFuture<>();
+            doReturn(pending).when(service).start(any(), any(), any());
+
+            // Act
+            service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+
+            // Assert
+            verifyNoInteractions(feedback);
+
+            // Act
+            pending.complete(EncounterStartResult.STARTED);
+
+            // Assert
+            verify(feedback).send(PLAYER, EncounterStartResult.STARTED);
+        }
+
+        @Test
+        void reportsAsynchronousFailureAsFailed() {
+            // Arrange
+            doReturn(CompletableFuture.failedStage(new IllegalStateException("cleanup failed")))
+                    .when(service).start(any(), any(), any());
+
+            // Act
+            service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+
+            // Assert
+            verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
+        }
+
+        @Test
+        void reportsSynchronousFailureAsFailed() {
+            // Arrange
+            doThrow(new IllegalStateException("shutdown")).when(service).start(any(), any(), any());
+
+            // Act
+            service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+
+            // Assert
+            verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
+        }
+
+        @Test
+        void reservesOnceAndReportsBusyToAnotherPlayer() {
+            // Arrange
+            Encounter encounter = givenRunnableEncounter();
+            CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
+            when(spawner.spawn(any(), eq(encounter.spawn()), eq(EnemyKey.minecraft("zombie"))))
+                    .thenReturn(pendingSpawn);
+            UUID otherPlayer = UUID.randomUUID();
+
+            // Act
+            service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+            service.requestStart(otherPlayer, NpcId.of("farmer"), EncounterId.of("rescue"));
+
+            // Assert
+            verify(feedback).send(otherPlayer, EncounterStartResult.ALREADY_RUNNING);
+            assertThat(service.findSession(EncounterId.of("rescue")).orElseThrow().playerId()).isEqualTo(PLAYER);
+
+            // Act
+            pendingSpawn.complete(UUID.randomUUID());
+
+            // Assert
+            verify(feedback).send(PLAYER, EncounterStartResult.STARTED);
+        }
     }
 
-    @Test
-    void requestStart_ShouldWaitForTheStartBeforeReporting() {
-        CompletableFuture<EncounterStartResult> pending = new CompletableFuture<>();
-        doReturn(pending).when(service).start(any(), any(), any());
+    @Nested
+    class EnemyRemoved {
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+        @Test
+        void stopsTheSessionAndReportsAbortedAfterCleanup() {
+            // Arrange
+            givenRunnableEncounter();
+            UUID entity = UUID.randomUUID();
+            when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
+            when(spawner.remove(entity)).thenReturn(CompletableFuture.completedStage(null));
+            service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
-        verifyNoInteractions(feedback);
-        pending.complete(EncounterStartResult.STARTED);
-        verify(feedback).send(PLAYER, EncounterStartResult.STARTED);
-    }
+            // Act
+            service.enemyRemoved(entity, "DESPAWN");
 
-    @Test
-    void requestStart_ShouldReportAsynchronousFailureAsFailed() {
-        doReturn(CompletableFuture.failedStage(new IllegalStateException("cleanup failed")))
-                .when(service).start(any(), any(), any());
+            // Assert
+            verify(spawner).remove(entity);
+            verify(feedback).send(PLAYER, EncounterStartResult.ABORTED);
+        }
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+        @Test
+        void stillReportsAbortedWhenCleanupFails() {
+            // Arrange
+            givenRunnableEncounter();
+            UUID entity = UUID.randomUUID();
+            when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
+            when(spawner.remove(entity)).thenReturn(
+                    CompletableFuture.failedStage(new IllegalStateException("cannot remove")));
+            service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
-        verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
-    }
+            // Act
+            service.enemyRemoved(entity, "UNLOAD");
 
-    @Test
-    void requestStart_ShouldReportSynchronousFailureAsFailed() {
-        doThrow(new IllegalStateException("shutdown")).when(service).start(any(), any(), any());
+            // Assert
+            verify(feedback).send(PLAYER, EncounterStartResult.ABORTED);
+        }
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+        @Test
+        void ignoresUntrackedEntities() {
+            // Act
+            service.enemyRemoved(UUID.randomUUID(), "DESPAWN");
 
-        verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
-    }
-
-    @Test
-    void requestStart_ShouldReserveOnceAndReportBusyToAnotherPlayer() {
-        Encounter encounter = givenRunnableEncounter();
-        CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
-        when(spawner.spawn(any(), eq(encounter.spawn()), eq(EnemyKey.minecraft("zombie"))))
-                .thenReturn(pendingSpawn);
-        UUID otherPlayer = UUID.randomUUID();
-
-        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
-        service.requestStart(otherPlayer, NpcId.of("farmer"), EncounterId.of("rescue"));
-
-        verify(feedback).send(otherPlayer, EncounterStartResult.ALREADY_RUNNING);
-        assertThat(service.findSession(EncounterId.of("rescue")).orElseThrow().playerId()).isEqualTo(PLAYER);
-        pendingSpawn.complete(UUID.randomUUID());
-        verify(feedback).send(PLAYER, EncounterStartResult.STARTED);
-    }
-
-    @Test
-    void enemyRemoved_ShouldStopTheSessionAndReportAbortedAfterCleanup() {
-        givenRunnableEncounter();
-        UUID entity = UUID.randomUUID();
-        when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
-        when(spawner.remove(entity)).thenReturn(CompletableFuture.completedStage(null));
-        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
-
-        service.enemyRemoved(entity, "DESPAWN");
-
-        verify(spawner).remove(entity);
-        verify(feedback).send(PLAYER, EncounterStartResult.ABORTED);
-    }
-
-    @Test
-    void enemyRemoved_ShouldStillReportAbortedWhenCleanupFails() {
-        givenRunnableEncounter();
-        UUID entity = UUID.randomUUID();
-        when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
-        when(spawner.remove(entity)).thenReturn(
-                CompletableFuture.failedStage(new IllegalStateException("cannot remove")));
-        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
-
-        service.enemyRemoved(entity, "UNLOAD");
-
-        verify(feedback).send(PLAYER, EncounterStartResult.ABORTED);
-    }
-
-    @Test
-    void enemyRemoved_ShouldIgnoreUntrackedEntities() {
-        service.enemyRemoved(UUID.randomUUID(), "DESPAWN");
-
-        verify(feedback, never()).send(any(), any());
-        verify(spawner, never()).remove(any());
+            // Assert
+            verify(feedback, never()).send(any(), any());
+            verify(spawner, never()).remove(any());
+        }
     }
 }

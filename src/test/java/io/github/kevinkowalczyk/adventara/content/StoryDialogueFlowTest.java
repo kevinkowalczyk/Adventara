@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /** Walks the real story order through selected dialogue priorities and visible choices. */
@@ -38,96 +39,129 @@ class StoryDialogueFlowTest {
     private final DialogueReachability reachability = new DialogueReachability();
     private final UUID player = UUID.randomUUID();
 
-    @Test
-    void dialogueQuests_ShouldHaveSelectedAcceptanceForFreshAndAlreadyUnlockedPlayers() {
-        Set<QuestId> completed = new HashSet<>();
-        for (var campaign : storyOrder()) {
-            for (QuestId id : campaign.getQuests()) {
-                if (content.quests.get(id).method() == Availability.DIALOGUE) {
-                    for (QuestStatus status : List.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED)) {
-                        ConditionContext context = context(completed, id.value(), status, EncounterStatus.INCOMPLETE);
-                        var offers = new DialogueQuestOfferQueryService(content.npcDialogues(), ignored -> context);
-                        assertThat(content.npcs).as("selected acceptance for %s in %s", id, status)
-                                .anySatisfy(npc -> assertThat(offers.findReachableOffers(player, npc.id()))
-                                        .anyMatch(offer -> offer.questId().equals(id)));
+    @Nested
+    class Acceptance {
+
+        @Test
+        void givesSelectedAcceptanceToFreshAndAlreadyUnlockedPlayers() {
+            Set<QuestId> completed = new HashSet<>();
+            for (var campaign : storyOrder()) {
+                for (QuestId id : campaign.getQuests()) {
+                    if (content.quests.get(id).method() == Availability.DIALOGUE) {
+                        for (QuestStatus status : List.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED)) {
+                            // Arrange
+                            ConditionContext context = context(completed, id.value(), status, EncounterStatus.INCOMPLETE);
+                            var offers = new DialogueQuestOfferQueryService(content.npcDialogues(), ignored -> context);
+
+                            // Assert
+                            assertThat(content.npcs).as("selected acceptance for %s in %s", id, status)
+                                    .anySatisfy(npc -> assertThat(offers.findReachableOffers(player, npc.id()))
+                                            .anyMatch(offer -> offer.questId().equals(id)));
+                        }
                     }
+                    completed.add(id);
                 }
-                completed.add(id);
             }
         }
     }
 
-    @Test
-    void everyStoryStage_ShouldKeepNpcMenusReachableIncludingAfterTheFinale() {
-        Set<QuestId> completed = new HashSet<>();
-        var menus = new DialogueQuestMenuQueryService(content.npcDialogues());
-        for (var campaign : storyOrder()) {
-            for (QuestId id : campaign.getQuests()) {
-                for (QuestStatus status : QuestStatus.values()) {
-                    ConditionContext context = context(completed, id.value(), status, EncounterStatus.INCOMPLETE);
-                    assertThat(content.npcs).allSatisfy(npc ->
-                            assertThat(menus.isReachable(context, npc.id()))
-                                    .as("NPC menu at %s/%s: %s", id, status, npc.id()).isTrue());
+    @Nested
+    class NpcMenus {
+
+        @Test
+        void keepsNpcMenusReachableIncludingAfterTheFinale() {
+            // Arrange
+            Set<QuestId> completed = new HashSet<>();
+            var menus = new DialogueQuestMenuQueryService(content.npcDialogues());
+            for (var campaign : storyOrder()) {
+                for (QuestId id : campaign.getQuests()) {
+                    for (QuestStatus status : QuestStatus.values()) {
+                        ConditionContext context = context(completed, id.value(), status, EncounterStatus.INCOMPLETE);
+
+                        // Assert
+                        assertThat(content.npcs).allSatisfy(npc ->
+                                assertThat(menus.isReachable(context, npc.id()))
+                                        .as("NPC menu at %s/%s: %s", id, status, npc.id()).isTrue());
+                    }
+                    completed.add(id);
                 }
-                completed.add(id);
             }
+            ConditionContext finale = context(completed, "", QuestStatus.COMPLETED, EncounterStatus.COMPLETED);
+
+            // Assert
+            assertThat(content.npcs).allSatisfy(npc -> assertThat(menus.isReachable(finale, npc.id())).isTrue());
         }
-        ConditionContext finale = context(completed, "", QuestStatus.COMPLETED, EncounterStatus.COMPLETED);
-        assertThat(content.npcs).allSatisfy(npc -> assertThat(menus.isReachable(finale, npc.id())).isTrue());
     }
 
-    @Test
-    void battles_ShouldStartAndRetryOnlyWhileTheirMatchingQuestIsActive() {
-        Map<String, String> encounters = new HashMap<>();
-        content.dialogueConfigs.forEach(dialogue -> dialogue.getNodes().values().forEach(node ->
-                node.getChoices().stream().filter(choice -> "START_ENCOUNTER".equals(choice.getAction()))
-                        .forEach(choice -> {
-                            assertThat(choice.getCondition()).isNotNull();
-                            assertThat(choice.getCondition().getQuests()).hasSize(1);
-                            var quest = choice.getCondition().getQuests().getFirst();
-                            assertThat(quest.getStatus()).isEqualTo("ACTIVE");
-                            assertThat(content.quests).containsKey(QuestId.of(quest.getId()));
-                            String old = encounters.putIfAbsent(quest.getId(), choice.getEncounter());
-                            if (old != null) { assertThat(old).isEqualTo(choice.getEncounter()); }
-                        })));
-        assertThat(encounters.values()).containsExactlyInAnyOrderElementsOf(
-                content.encounters.stream().map(encounter -> encounter.getId()).toList());
-        Set<QuestId> completed = new HashSet<>();
-        for (var campaign : storyOrder()) {
-            for (QuestId id : campaign.getQuests()) {
-                if (encounters.containsKey(id.value())) {
-                    for (EncounterStatus encounterStatus : List.of(EncounterStatus.INCOMPLETE,
-                            EncounterStatus.FAILED, EncounterStatus.COMPLETED)) {
-                        for (QuestStatus questStatus : List.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED,
-                                QuestStatus.ACTIVE, QuestStatus.READY, QuestStatus.COMPLETED)) {
-                            var context = context(completed, id.value(), questStatus, encounterStatus);
-                            var starts = content.npcs.stream().flatMap(npc -> choices(npc.id(), context).stream())
-                                    .filter(choice -> choice.action() == DialogueAction.START_ENCOUNTER)
-                                    .map(DialogueChoice::encounter).toList();
-                            if (questStatus == QuestStatus.ACTIVE) {
-                                assertThat(starts).as("battle %s after %s", id, encounterStatus)
-                                        .containsExactly(EncounterId.of(encounters.get(id.value())));
-                            } else {
-                                assertThat(starts).as("no premature/reward-ready start for %s/%s", id, questStatus).isEmpty();
+    @Nested
+    class Battles {
+
+        @Test
+        void startsAndRetriesBattlesOnlyWhileTheirMatchingQuestIsActive() {
+            // Arrange
+            Map<String, String> encounters = new HashMap<>();
+            content.dialogueConfigs.forEach(dialogue -> dialogue.getNodes().values().forEach(node ->
+                    node.getChoices().stream().filter(choice -> "START_ENCOUNTER".equals(choice.getAction()))
+                            .forEach(choice -> {
+                                assertThat(choice.getCondition()).isNotNull();
+                                assertThat(choice.getCondition().getQuests()).hasSize(1);
+                                var quest = choice.getCondition().getQuests().getFirst();
+                                assertThat(quest.getStatus()).isEqualTo("ACTIVE");
+                                assertThat(content.quests).containsKey(QuestId.of(quest.getId()));
+                                String old = encounters.putIfAbsent(quest.getId(), choice.getEncounter());
+                                if (old != null) { assertThat(old).isEqualTo(choice.getEncounter()); }
+                            })));
+
+            // Assert
+            assertThat(encounters.values()).containsExactlyInAnyOrderElementsOf(
+                    content.encounters.stream().map(encounter -> encounter.getId()).toList());
+            Set<QuestId> completed = new HashSet<>();
+            for (var campaign : storyOrder()) {
+                for (QuestId id : campaign.getQuests()) {
+                    if (encounters.containsKey(id.value())) {
+                        for (EncounterStatus encounterStatus : List.of(EncounterStatus.INCOMPLETE,
+                                EncounterStatus.FAILED, EncounterStatus.COMPLETED)) {
+                            for (QuestStatus questStatus : List.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED,
+                                    QuestStatus.ACTIVE, QuestStatus.READY, QuestStatus.COMPLETED)) {
+                                // Act
+                                var context = context(completed, id.value(), questStatus, encounterStatus);
+                                var starts = content.npcs.stream().flatMap(npc -> choices(npc.id(), context).stream())
+                                        .filter(choice -> choice.action() == DialogueAction.START_ENCOUNTER)
+                                        .map(DialogueChoice::encounter).toList();
+
+                                // Assert
+                                if (questStatus == QuestStatus.ACTIVE) {
+                                    assertThat(starts).as("battle %s after %s", id, encounterStatus)
+                                            .containsExactly(EncounterId.of(encounters.get(id.value())));
+                                } else {
+                                    assertThat(starts).as("no premature/reward-ready start for %s/%s", id, questStatus).isEmpty();
+                                }
                             }
                         }
                     }
+                    completed.add(id);
                 }
-                completed.add(id);
             }
         }
     }
 
-    @Test
-    void narrativeText_ShouldDescribeTheStoryWithoutGuiInstructions() {
-        String uiInstructions = "(?i).*(accept.{0,25}journal|click|hotbar|gui|menu|sidebar).*";
-        assertThat(content.quests.values()).allSatisfy(quest ->
-                assertThat(quest.description()).doesNotMatch(uiInstructions));
-        assertThat(content.campaigns).allSatisfy(campaign ->
-                assertThat(campaign.getDescription()).doesNotMatch(uiInstructions));
-        assertThat(content.dialogues.values()).allSatisfy(dialogue ->
-                assertThat(dialogue.nodes().values()).allSatisfy(node ->
-                        assertThat(node.text()).doesNotMatch(uiInstructions)));
+    @Nested
+    class Narrative {
+
+        @Test
+        void describeTheStoryWithoutGuiInstructions() {
+            // Arrange
+            String uiInstructions = "(?i).*(accept.{0,25}journal|click|hotbar|gui|menu|sidebar).*";
+
+            // Assert
+            assertThat(content.quests.values()).allSatisfy(quest ->
+                    assertThat(quest.description()).doesNotMatch(uiInstructions));
+            assertThat(content.campaigns).allSatisfy(campaign ->
+                    assertThat(campaign.getDescription()).doesNotMatch(uiInstructions));
+            assertThat(content.dialogues.values()).allSatisfy(dialogue ->
+                    assertThat(dialogue.nodes().values()).allSatisfy(node ->
+                            assertThat(node.text()).doesNotMatch(uiInstructions)));
+        }
     }
 
     private List<Campaign> storyOrder() {

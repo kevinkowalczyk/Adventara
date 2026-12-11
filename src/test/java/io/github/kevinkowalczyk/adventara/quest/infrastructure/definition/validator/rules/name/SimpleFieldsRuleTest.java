@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valida
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class SimpleFieldsRuleTest {
@@ -30,153 +31,192 @@ class SimpleFieldsRuleTest {
         quest.setQuestType(QuestType.FARMING);
     }
 
-    @Test
-    void validate_questWithoutNameShouldReturnValidationError() {
-        quest.setName("");
+    @Nested
+    class Name {
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void rejectsAnEmptyName() {
+            // Arrange
+            quest.setName("");
 
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo("");
+            // Act
+            List<ValidationResult> errors = validate();
 
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages.questNameIsEmpty()
-                            );
-                });
-    }
-
-    @Test
-    void validate_questWithNullNameShouldReturnValidationError() {
-        quest.setName(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isNull();
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages.questNameIsEmpty()
-                            );
-                });
-    }
-
-    @Test
-    void validate_questWithoutDescriptionShouldReturnValidationError() {
-        quest.setDescription("");
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages.questDescriptionIsEmpty()
-                            );
-                });
-    }
-
-    @Test
-    void validate_questWithNullDescriptionShouldReturnValidationError() {
-        quest.setDescription(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages.questDescriptionIsEmpty()
-                            );
-                });
-    }
-
-    @Test
-    void validate_questWithoutTypeShouldReturnValidationError() {
-        quest.setQuestType(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages.questHasNoType()
-                            );
-                });
-    }
-
-    @Test
-    void validate_validQuestShouldReturnNoErrors() {
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_questWithOnlyNameShouldReturnDescriptionAndTypeErrors() {
-        quest.setDescription("");
-        quest.setQuestType(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .hasSize(2)
-                .extracting(ValidationResult::message)
-                .containsExactlyInAnyOrder(
-                        QuestValidationMessages.questDescriptionIsEmpty(),
-                        QuestValidationMessages.questHasNoType()
-                );
-
-        assertThat(errors)
-                .allSatisfy(error ->
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
                         assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME)
-                );
+                                .isEqualTo("");
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages.questNameIsEmpty()
+                                );
+                    });
+        }
+
+        @Test
+        void rejectsANullName() {
+            // Arrange
+            quest.setName(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isNull();
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages.questNameIsEmpty()
+                                );
+                    });
+        }
     }
 
-    @Test
-    void validate_questWithoutNameDescriptionAndTypeShouldReturnAllValidationErrors() {
-        quest.setName("");
-        quest.setDescription("");
-        quest.setQuestType(null);
+    @Nested
+    class Description {
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void rejectsAnEmptyDescription() {
+            // Arrange
+            quest.setDescription("");
 
-        assertThat(errors)
-                .hasSize(3)
-                .extracting(ValidationResult::message)
-                .containsExactlyInAnyOrder(
-                        QuestValidationMessages.questNameIsEmpty(),
-                        QuestValidationMessages.questDescriptionIsEmpty(),
-                        QuestValidationMessages.questHasNoType()
-                );
+            // Act
+            List<ValidationResult> errors = validate();
 
-        assertThat(errors)
-                .allSatisfy(error ->
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
                         assertThat(error.questId())
-                                .isEqualTo("")
-                );
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages.questDescriptionIsEmpty()
+                                );
+                    });
+        }
+
+        @Test
+        void rejectsANullDescription() {
+            // Arrange
+            quest.setDescription(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages.questDescriptionIsEmpty()
+                                );
+                    });
+        }
+    }
+
+    @Nested
+    class Type {
+
+        @Test
+        void rejectsAMissingType() {
+            // Arrange
+            quest.setQuestType(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages.questHasNoType()
+                                );
+                    });
+        }
+    }
+
+    @Nested
+    class Validate {
+
+        @Test
+        void returnsNoErrorsForAValidQuest() {
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void reportsDescriptionAndTypeErrorsWhenOnlyTheNameIsValid() {
+            // Arrange
+            quest.setDescription("");
+            quest.setQuestType(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(2)
+                    .extracting(ValidationResult::message)
+                    .containsExactlyInAnyOrder(
+                            QuestValidationMessages.questDescriptionIsEmpty(),
+                            QuestValidationMessages.questHasNoType()
+                    );
+
+            assertThat(errors)
+                    .allSatisfy(error ->
+                            assertThat(error.questId())
+                                    .isEqualTo(QUEST_NAME)
+                    );
+        }
+
+        @Test
+        void reportsAllErrorsWhenNameDescriptionAndTypeAreMissing() {
+            // Arrange
+            quest.setName("");
+            quest.setDescription("");
+            quest.setQuestType(null);
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(3)
+                    .extracting(ValidationResult::message)
+                    .containsExactlyInAnyOrder(
+                            QuestValidationMessages.questNameIsEmpty(),
+                            QuestValidationMessages.questDescriptionIsEmpty(),
+                            QuestValidationMessages.questHasNoType()
+                    );
+
+            assertThat(errors)
+                    .allSatisfy(error ->
+                            assertThat(error.questId())
+                                    .isEqualTo("")
+                    );
+        }
     }
 
     private List<ValidationResult> validate() {

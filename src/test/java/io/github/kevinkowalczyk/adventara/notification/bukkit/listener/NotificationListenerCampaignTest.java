@@ -29,6 +29,7 @@ import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -72,56 +73,74 @@ class NotificationListenerCampaignTest {
         eventBus.unregister(listener);
     }
 
-    @Test
-    void playerLoaded_ShouldForwardTheSuccessfulLoginGeneration() {
-        // Arrange
-        PlayerLoadedEvent event = new PlayerLoadedEvent(PLAYER_ID, 7);
+    @Nested
+    class PlayerLoaded {
 
-        // Act
-        eventBus.post(event);
+        @Test
+        void forwardsTheSuccessfulLoginGeneration() {
+            // Arrange
+            PlayerLoadedEvent event = new PlayerLoadedEvent(PLAYER_ID, 7);
 
-        // Assert
-        verify(welcomeNotifications).welcome(PLAYER_ID, 7);
-    }
+            // Act
+            eventBus.post(event);
 
-    @ParameterizedTest
-    @EnumSource(StructureType.class)
-    void structureDiscovered_ShouldEnqueueNotificationForTheDiscoveringPlayer(
-            StructureType structureType) {
-        // Arrange
-        when(notificationFactory.structureDiscovered(structureType)).thenReturn(notification);
-
-        // Act
-        eventBus.post(new StructureDiscoveredEvent(
-                PLAYER_ID, WorldId.of(UUID.randomUUID()), structureType, 42L));
-
-        // Assert
-        verify(notificationManager).enqueue(PLAYER_ID, notification);
-    }
-
-    @Test
-    void achievementUnlocked_ShouldEnqueueTheConfiguredNameAndRankOnlyForTheTransitionEvent() {
-        String id = "quest_expert";
-        var registry = new AchievementRegistry(Map.of(
-                id, new Achievement(
-                        "Quest Expert", "Complete quests", AchievementRank.GOLD,
-                        new QuestRequirements.Completed(25))));
-        var achievementBus = new EventBus();
-        var listener = new AchievementNotificationListener(mock(DomainEventSubscriptions.class),
-                notificationManager, notificationFactory,
-                new AchievementDefinitionQueryService(registry));
-        achievementBus.register(listener);
-        try {
-            when(notificationFactory.achievementUnlocked("Quest Expert",
-                    AchievementRank.GOLD)).thenReturn(notification);
-
-            achievementBus.post(new AchievementProgressChangedEvent(PLAYER_ID, id));
-            org.mockito.Mockito.verifyNoInteractions(notificationManager);
-            achievementBus.post(new AchievementUnlockedEvent(PLAYER_ID, id, Instant.EPOCH));
-            verify(notificationManager).enqueue(PLAYER_ID, notification);
-        } finally {
-            achievementBus.unregister(listener);
+            // Assert
+            verify(welcomeNotifications).welcome(PLAYER_ID, 7);
         }
     }
 
+    @Nested
+    class StructureDiscovered {
+
+        @ParameterizedTest
+        @EnumSource(StructureType.class)
+        void enqueuesANotificationForTheDiscoveringPlayer(StructureType structureType) {
+            // Arrange
+            when(notificationFactory.structureDiscovered(structureType)).thenReturn(notification);
+
+            // Act
+            eventBus.post(new StructureDiscoveredEvent(
+                    PLAYER_ID, WorldId.of(UUID.randomUUID()), structureType, 42L));
+
+            // Assert
+            verify(notificationManager).enqueue(PLAYER_ID, notification);
+        }
+    }
+
+    @Nested
+    class AchievementUnlocked {
+
+        @Test
+        void enqueuesTheConfiguredNameAndRankOnlyForTheTransitionEvent() {
+            // Arrange
+            String id = "quest_expert";
+            var registry = new AchievementRegistry(Map.of(
+                    id, new Achievement(
+                            "Quest Expert", "Complete quests", AchievementRank.GOLD,
+                            new QuestRequirements.Completed(25))));
+            var achievementBus = new EventBus();
+            var achievementListener = new AchievementNotificationListener(mock(DomainEventSubscriptions.class),
+                    notificationManager, notificationFactory,
+                    new AchievementDefinitionQueryService(registry));
+            achievementBus.register(achievementListener);
+            try {
+                when(notificationFactory.achievementUnlocked("Quest Expert",
+                        AchievementRank.GOLD)).thenReturn(notification);
+
+                // Act
+                achievementBus.post(new AchievementProgressChangedEvent(PLAYER_ID, id));
+
+                // Assert
+                org.mockito.Mockito.verifyNoInteractions(notificationManager);
+
+                // Act
+                achievementBus.post(new AchievementUnlockedEvent(PLAYER_ID, id, Instant.EPOCH));
+
+                // Assert
+                verify(notificationManager).enqueue(PLAYER_ID, notification);
+            } finally {
+                achievementBus.unregister(achievementListener);
+            }
+        }
+    }
 }

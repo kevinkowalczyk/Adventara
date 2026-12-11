@@ -1,6 +1,5 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.card;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -11,41 +10,67 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class QuestIconsTest {
 
-    @Test
-    void iconKey_ShouldUseTheFirstObjectiveInDefinitionOrder() {
-        Quest quest = questWithObjectives(
-                new BlockTagObjective(ObjectiveKey.of("logs"), "Logs", BlockTagKey.minecraft("logs"), 1),
-                new EntityKillObjective(ObjectiveKey.of("zombie"), "Zombie", EnemyKey.minecraft("zombie"), 1));
+    @Nested
+    class IconKey {
 
-        assertThat(QuestIcons.iconKey(quest)).isEqualTo("minecraft:oak_log");
-    }
+        @Test
+        void usesTheFirstObjectiveInDefinitionOrder() {
+            // Arrange
+            Quest quest = questWithObjectives(
+                    new BlockTagObjective(ObjectiveKey.of("logs"), "Logs", BlockTagKey.minecraft("logs"), 1),
+                    new EntityKillObjective(ObjectiveKey.of("zombie"), "Zombie", EnemyKey.minecraft("zombie"), 1));
 
-    @Test
-    void iconKey_ShouldRepresentStructureDiscoveryWithAMap() {
-        Quest quest = questWithObjectives(new StructureObjective(ObjectiveKey.of("village"), "Village", StructureType.VILLAGE, 1));
+            // Act
+            String iconKey = QuestIcons.iconKey(quest);
 
-        assertThat(QuestIcons.iconKey(quest)).isEqualTo("minecraft:filled_map");
-    }
+            // Assert
+            assertThat(iconKey).isEqualTo("minecraft:oak_log");
+        }
 
-    @Test
-    void iconKey_ShouldRepresentAConcreteEnemyWithItsSpawnEgg() {
-        Quest quest = questWithObjectives(new EntityKillObjective(ObjectiveKey.of("zombie"), "Zombie", EnemyKey.minecraft("zombie"), 1));
+        @Test
+        void representsStructureDiscoveryWithAMap() {
+            // Arrange
+            Quest quest = questWithObjectives(new StructureObjective(ObjectiveKey.of("village"), "Village", StructureType.VILLAGE, 1));
 
-        assertThat(QuestIcons.iconKey(quest)).isEqualTo("minecraft:zombie_spawn_egg");
-        assertThat(QuestIcons.fallbackKey(QuestType.FIGHTING)).isEqualTo("minecraft:iron_sword");
-    }
+            // Act
+            String iconKey = QuestIcons.iconKey(quest);
 
-    @Test
-    void iconKey_ShouldUseTheTypeForQuestsWithoutObjectives() {
-        assertThat(QuestIcons.iconKey(Quest.builder().questType(QuestType.EXPLORATION).build()))
-                .isEqualTo("minecraft:compass");
-        assertThat(QuestIcons.iconKey(Quest.builder().build())).isEqualTo("minecraft:book");
+            // Assert
+            assertThat(iconKey).isEqualTo("minecraft:filled_map");
+        }
+
+        @Test
+        void representsAConcreteEnemyWithItsSpawnEgg() {
+            // Arrange
+            Quest quest = questWithObjectives(new EntityKillObjective(ObjectiveKey.of("zombie"), "Zombie", EnemyKey.minecraft("zombie"), 1));
+
+            // Act
+            String iconKey = QuestIcons.iconKey(quest);
+            String fallbackKey = QuestIcons.fallbackKey(QuestType.FIGHTING);
+
+            // Assert
+            assertThat(iconKey).isEqualTo("minecraft:zombie_spawn_egg");
+            assertThat(fallbackKey).isEqualTo("minecraft:iron_sword");
+        }
+
+        @Test
+        void usesTheTypeForQuestsWithoutObjectives() {
+            // Act
+            String explorationIcon = QuestIcons.iconKey(Quest.builder().questType(QuestType.EXPLORATION).build());
+            String defaultIcon = QuestIcons.iconKey(Quest.builder().build());
+
+            // Assert
+            assertThat(explorationIcon).isEqualTo("minecraft:compass");
+            assertThat(defaultIcon).isEqualTo("minecraft:book");
+        }
     }
 
     private static Quest questWithObjectives(Objective... objectives) {

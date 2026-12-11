@@ -8,6 +8,7 @@ import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class DeliveryReadinessQueryServiceTest {
@@ -27,18 +28,34 @@ class DeliveryReadinessQueryServiceTest {
     };
     private final DeliveryReadinessQueryService readiness = new DeliveryReadinessQueryService(gateway);
 
-    @Test
-    void carriedAmount_ShouldCountTheConfiguredItem() {
-        inventory.put(ItemKey.parse("oak_log"), 8);
+    @Nested
+    class CarriedAmount {
 
-        assertThat(readiness.carriedAmount(player, "oak_log")).isEqualTo(8);
-        assertThat(readiness.carriedAmount(player, "OAK_LOG ")).isEqualTo(8);
-        assertThat(readiness.carriedAmount(player, "cobblestone")).isZero();
-    }
+        @Test
+        void countsTheConfiguredItem() {
+            // Arrange
+            inventory.put(ItemKey.parse("oak_log"), 8);
 
-    @Test
-    void carriedAmount_ShouldTreatInvalidItemsAsNotCarried() {
-        assertThat(readiness.carriedAmount(player, "minecraft:oak_log")).isZero();
-        assertThat(readiness.carriedAmount(player, " ")).isZero();
+            // Act
+            var carried = readiness.carriedAmount(player, "oak_log");
+            var carriedWithPadding = readiness.carriedAmount(player, "OAK_LOG ");
+            var carriedOtherItem = readiness.carriedAmount(player, "cobblestone");
+
+            // Assert
+            assertThat(carried).isEqualTo(8);
+            assertThat(carriedWithPadding).isEqualTo(8);
+            assertThat(carriedOtherItem).isZero();
+        }
+
+        @Test
+        void treatsInvalidItemsAsNotCarried() {
+            // Act
+            var namespaced = readiness.carriedAmount(player, "minecraft:oak_log");
+            var blank = readiness.carriedAmount(player, " ");
+
+            // Assert
+            assertThat(namespaced).isZero();
+            assertThat(blank).isZero();
+        }
     }
 }

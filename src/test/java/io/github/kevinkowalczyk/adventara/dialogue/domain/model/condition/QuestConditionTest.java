@@ -17,16 +17,24 @@ class QuestConditionTest {
     }
 
     @Test
-    void isMet_ShouldAcceptAnyOfTheListedStatusesAndTreatMissingQuestsAsLocked() {
+    void acceptsAnyOfTheListedStatusesAndTreatsMissingQuestsAsLocked() {
+        // Arrange
         var open = new QuestCondition(QuestId.of("harvest"), Set.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED));
 
-        assertThat(open.isMet(with(Map.of()))).isTrue();
-        assertThat(open.isMet(with(Map.of(QuestId.of("harvest"), QuestStatus.UNLOCKED)))).isTrue();
-        assertThat(open.isMet(with(Map.of(QuestId.of("harvest"), QuestStatus.ACTIVE)))).isFalse();
+        // Act
+        boolean missingQuest = open.isMet(with(Map.of()));
+        boolean unlocked = open.isMet(with(Map.of(QuestId.of("harvest"), QuestStatus.UNLOCKED)));
+        boolean active = open.isMet(with(Map.of(QuestId.of("harvest"), QuestStatus.ACTIVE)));
+
+        // Assert
+        assertThat(missingQuest).isTrue();
+        assertThat(unlocked).isTrue();
+        assertThat(active).isFalse();
     }
 
     @Test
-    void constructor_ShouldRejectAnEmptyStatusList() {
+    void rejectsAnEmptyStatusList() {
+        // Act & Assert
         assertThatThrownBy(() -> new QuestCondition(QuestId.of("harvest"), Set.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }

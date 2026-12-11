@@ -14,10 +14,17 @@ class RewardItemCatalogQueryServiceTest {
             new RewardItemCatalogQueryService(() -> Map.of("bread", bread));
 
     @Test
-    void find_ShouldResolveIdsInAnyCase() {
-        assertThat(query.find("BREAD")).contains(bread);
-        assertThat(query.find(" bread ")).contains(bread);
-        assertThat(query.find("steak")).isEmpty();
-        assertThat(query.ids()).containsExactly("bread");
+    void resolvesIdsInAnyCase() {
+        // Act
+        var upper = query.find("BREAD");
+        var padded = query.find(" bread ");
+        var missing = query.find("steak");
+        var ids = query.ids();
+
+        // Assert
+        assertThat(upper).contains(bread);
+        assertThat(padded).contains(bread);
+        assertThat(missing).isEmpty();
+        assertThat(ids).containsExactly("bread");
     }
 }

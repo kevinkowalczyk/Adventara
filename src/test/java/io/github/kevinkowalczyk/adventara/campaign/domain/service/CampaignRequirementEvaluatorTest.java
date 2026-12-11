@@ -12,39 +12,63 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CampaignRequirementEvaluatorTest {
 
-    @Test
-    void campaignWithoutRequirements_ShouldAlwaysBeMet() {
-        Campaign campaign = campaign();
-        campaign.setRequirements(null);
+    @Nested
+    class WithoutRequirements {
 
-        assertThat(CampaignRequirementEvaluator.areMet(campaign, Map.of())).isTrue();
-        campaign.setRequirements(List.of());
-        assertThat(CampaignRequirementEvaluator.unmet(campaign, Map.of())).isEmpty();
+        @Test
+        void isAlwaysMet() {
+            // Arrange
+            Campaign campaign = campaign();
+            campaign.setRequirements(null);
+
+            // Act
+            boolean metWithNullRequirements = CampaignRequirementEvaluator.areMet(campaign, Map.of());
+            campaign.setRequirements(List.of());
+
+            // Assert
+            assertThat(metWithNullRequirements).isTrue();
+            assertThat(CampaignRequirementEvaluator.unmet(campaign, Map.of())).isEmpty();
+        }
     }
 
-    @Test
-    void completedRequirement_ShouldBeMetOnlyByACompletedCampaign() {
-        CampaignRequirement first = completed("first");
-        CampaignRequirement second = completed("second");
-        Campaign campaign = campaign(first, second);
+    @Nested
+    class CompletedRequirement {
 
-        var statuses = Map.of(CampaignId.of("first"), CampaignStatus.COMPLETED, CampaignId.of("second"), CampaignStatus.IN_PROGRESS);
+        @Test
+        void isMetOnlyByACompletedCampaign() {
+            // Arrange
+            CampaignRequirement first = completed("first");
+            CampaignRequirement second = completed("second");
+            Campaign campaign = campaign(first, second);
+            var statuses = Map.of(CampaignId.of("first"), CampaignStatus.COMPLETED, CampaignId.of("second"), CampaignStatus.IN_PROGRESS);
 
-        assertThat(CampaignRequirementEvaluator.areMet(campaign, statuses)).isFalse();
-        assertThat(CampaignRequirementEvaluator.unmet(campaign, statuses)).containsExactly(second);
-    }
+            // Act
+            boolean met = CampaignRequirementEvaluator.areMet(campaign, statuses);
 
-    @ParameterizedTest
-    @EnumSource(value = CampaignStatus.class, names = "COMPLETED", mode = EnumSource.Mode.EXCLUDE)
-    void completedRequirement_ShouldNotBeMetByOtherStatuses(CampaignStatus status) {
-        Campaign campaign = campaign(completed("first"));
+            // Assert
+            assertThat(met).isFalse();
+            assertThat(CampaignRequirementEvaluator.unmet(campaign, statuses)).containsExactly(second);
+        }
 
-        assertThat(CampaignRequirementEvaluator.areMet(campaign, Map.of(CampaignId.of("first"), status))).isFalse();
-        assertThat(CampaignRequirementEvaluator.areMet(campaign, Map.of())).isFalse();
+        @ParameterizedTest
+        @EnumSource(value = CampaignStatus.class, names = "COMPLETED", mode = EnumSource.Mode.EXCLUDE)
+        void isNotMetByOtherStatuses(CampaignStatus status) {
+            // Arrange
+            Campaign campaign = campaign(completed("first"));
+
+            // Act
+            boolean metByStatus = CampaignRequirementEvaluator.areMet(campaign, Map.of(CampaignId.of("first"), status));
+            boolean metWithoutStatus = CampaignRequirementEvaluator.areMet(campaign, Map.of());
+
+            // Assert
+            assertThat(metByStatus).isFalse();
+            assertThat(metWithoutStatus).isFalse();
+        }
     }
 
     private static Campaign campaign(CampaignRequirement... requirements) {

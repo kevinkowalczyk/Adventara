@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class UniqueNameRuleTest {
@@ -28,168 +29,205 @@ class UniqueNameRuleTest {
         allQuests = List.of(quest);
     }
 
-    @Test
-    void validate_uniqueQuestNameShouldReturnNoErrors() {
-        List<ValidationResult> errors = validate();
+    @Nested
+    class Uniqueness {
 
-        assertThat(errors)
-                .isEmpty();
+        @Test
+        void returnsNoErrorsForAUniqueName() {
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void reportsADuplicateName() {
+            // Arrange
+            QuestConfig duplicateQuest = createQuest(QUEST_NAME);
+
+            allQuests = List.of(
+                    quest,
+                    duplicateQuest
+            );
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages
+                                                .questHasNoUniqueName()
+                                );
+                    });
+        }
+
+        @Test
+        void reportsThreeQuestsWithTheSameName() {
+            // Arrange
+            QuestConfig duplicateQuest = createQuest(QUEST_NAME);
+            QuestConfig anotherDuplicateQuest = createQuest(QUEST_NAME);
+
+            allQuests = List.of(
+                    quest,
+                    duplicateQuest,
+                    anotherDuplicateQuest
+            );
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .singleElement()
+                    .satisfies(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages
+                                                .questHasNoUniqueName()
+                                );
+                    });
+        }
+
+        @Test
+        void comparesNamesCaseSensitively() {
+            // Arrange
+            QuestConfig otherQuest = createQuest("testquest");
+
+            allQuests = List.of(
+                    quest,
+                    otherQuest
+            );
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void ignoresADifferentName() {
+            // Arrange
+            QuestConfig otherQuest = createQuest(OTHER_QUEST_NAME);
+
+            allQuests = List.of(
+                    quest,
+                    otherQuest
+            );
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void reportsOnlyTheValidatedQuestForADuplicateName() {
+            // Arrange
+            QuestConfig duplicateQuest = createQuest(QUEST_NAME);
+            QuestConfig otherQuest = createQuest(OTHER_QUEST_NAME);
+
+            allQuests = List.of(
+                    quest,
+                    duplicateQuest,
+                    otherQuest
+            );
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(1)
+                    .allSatisfy(error -> {
+                        assertThat(error.questId())
+                                .isEqualTo(QUEST_NAME);
+
+                        assertThat(error.message())
+                                .isEqualTo(
+                                        QuestValidationMessages
+                                                .questHasNoUniqueName()
+                                );
+                    });
+        }
+
+        @Test
+        void acceptsANameUniqueAmongMultipleQuests() {
+            // Arrange
+            QuestConfig questB = createQuest("QuestB");
+            QuestConfig questC = createQuest("QuestC");
+
+            allQuests = List.of(
+                    quest,
+                    questB,
+                    questC
+            );
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
     }
 
-    @Test
-    void validate_duplicateQuestNameShouldReturnValidationError() {
-        QuestConfig duplicateQuest = createQuest(QUEST_NAME);
+    @Nested
+    class NullAndBlankNames {
 
-        allQuests = List.of(
-                quest,
-                duplicateQuest
-        );
+        @Test
+        void ignoresANullName() {
+            // Arrange
+            quest.setName(null);
 
-        List<ValidationResult> errors = validate();
+            // Act
+            List<ValidationResult> errors = validate();
 
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
 
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages
-                                            .questHasNoUniqueName()
-                            );
-                });
-    }
+        @Test
+        void ignoresAnEmptyName() {
+            // Arrange
+            quest.setName("");
 
-    @Test
-    void validate_threeQuestsWithSameNameShouldReturnValidationError() {
-        QuestConfig duplicateQuest = createQuest(QUEST_NAME);
-        QuestConfig anotherDuplicateQuest = createQuest(QUEST_NAME);
+            // Act
+            List<ValidationResult> errors = validate();
 
-        allQuests = List.of(
-                quest,
-                duplicateQuest,
-                anotherDuplicateQuest
-        );
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void considersAWhitespaceNameAValidName() {
+            // Arrange
+            quest.setName(" ");
 
-        assertThat(errors)
-                .singleElement()
-                .satisfies(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
+            // Act
+            List<ValidationResult> errors = validate();
 
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages
-                                            .questHasNoUniqueName()
-                            );
-                });
-    }
-
-    @Test
-    void validate_nullQuestNameShouldReturnNoErrors() {
-        quest.setName(null);
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_emptyQuestNameShouldReturnNoErrors() {
-        quest.setName("");
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_whitespaceQuestNameShouldBeConsideredAValidName() {
-        quest.setName(" ");
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_sameNameWithDifferentCaseShouldReturnNoErrors() {
-        QuestConfig otherQuest = createQuest("testquest");
-
-        allQuests = List.of(
-                quest,
-                otherQuest
-        );
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_differentQuestNameShouldNotCauseValidationError() {
-        QuestConfig otherQuest = createQuest(OTHER_QUEST_NAME);
-
-        allQuests = List.of(
-                quest,
-                otherQuest
-        );
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_duplicateNameShouldOnlyReturnErrorForValidatedQuest() {
-        QuestConfig duplicateQuest = createQuest(QUEST_NAME);
-        QuestConfig otherQuest = createQuest(OTHER_QUEST_NAME);
-
-        allQuests = List.of(
-                quest,
-                duplicateQuest,
-                otherQuest
-        );
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .hasSize(1)
-                .allSatisfy(error -> {
-                    assertThat(error.questId())
-                            .isEqualTo(QUEST_NAME);
-
-                    assertThat(error.message())
-                            .isEqualTo(
-                                    QuestValidationMessages
-                                            .questHasNoUniqueName()
-                            );
-                });
-    }
-
-    @Test
-    void validate_nameUniqueAmongMultipleQuestsShouldReturnNoErrors() {
-        QuestConfig questB = createQuest("QuestB");
-        QuestConfig questC = createQuest("QuestC");
-
-        allQuests = List.of(
-                quest,
-                questB,
-                questC
-        );
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
     }
 
     private List<ValidationResult> validate() {

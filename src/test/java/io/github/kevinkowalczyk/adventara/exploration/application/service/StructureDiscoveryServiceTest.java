@@ -13,6 +13,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublis
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class StructureDiscoveryServiceTest {
@@ -29,79 +30,111 @@ class StructureDiscoveryServiceTest {
     private final StructureDiscoveryService service =
             new StructureDiscoveryService(structures, discoveries, events);
 
-    @Test
-    void recordPosition_ShouldAddMarkDirtyAndPublishInThatOrder() {
-        structures.putStructures(WORLD, 0, 0, Set.of(CITY));
+    @Nested
+    class Discovery {
 
-        service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
+        @Test
+        void addsMarksDirtyAndPublishesInThatOrder() {
+            // Arrange
+            structures.putStructures(WORLD, 0, 0, Set.of(CITY));
 
-        assertThat(discoveries.operations()).containsExactly("add", "markDirty");
-        assertThat(events.eventsOf(StructureDiscoveredEvent.class)).containsExactly(
-                new StructureDiscoveredEvent(PLAYER, WORLD, StructureType.ANCIENT_CITY, 987_654L));
+            // Act
+            service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
+
+            // Assert
+            assertThat(discoveries.operations()).containsExactly("add", "markDirty");
+            assertThat(events.eventsOf(StructureDiscoveredEvent.class)).containsExactly(
+                    new StructureDiscoveredEvent(PLAYER, WORLD, StructureType.ANCIENT_CITY, 987_654L));
+        }
+
+        @Test
+        void doesNotRepeatAKnownDiscovery() {
+            // Arrange
+            structures.putStructures(WORLD, 0, 0, Set.of(CITY));
+            service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
+
+            // Act
+            service.recordPosition(PLAYER, WORLD, 0, 0, 6, 5, 5);
+
+            // Assert
+            assertThat(discoveries.operations()).containsExactly("add", "markDirty", "add");
+            assertThat(events.events()).hasSize(1);
+        }
+
+        @Test
+        void treatsTheSameKeyInAnotherWorldAsNew() {
+            // Arrange
+            structures.putStructures(WORLD, 0, 0, Set.of(CITY));
+            structures.putStructures(OTHER_WORLD, 0, 0, Set.of(CITY));
+
+            // Act
+            service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
+            service.recordPosition(PLAYER, OTHER_WORLD, 0, 0, 5, 5, 5);
+
+            // Assert
+            assertThat(events.eventsOf(StructureDiscoveredEvent.class))
+                    .extracting(StructureDiscoveredEvent::world).containsExactly(WORLD, OTHER_WORLD);
+        }
+
+        @Test
+        void doesNothingWithoutStructuresInTheChunk() {
+            // Act
+            service.recordPosition(PLAYER, WORLD, 3, 4, 5, 5, 5);
+
+            // Assert
+            assertThat(discoveries.operations()).isEmpty();
+            assertThat(events.events()).isEmpty();
+        }
+
+        @Test
+        void reportsEveryOverlappingStructure() {
+            // Arrange
+            StructureLocation village = new StructureLocation(StructureType.VILLAGE, 42L,
+                    List.of(new StructurePieceBounds(2, 2, 2, 8, 8, 8)));
+            structures.putStructures(WORLD, 0, 0, Set.of(CITY, village));
+
+            // Act
+            service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
+
+            // Assert
+            assertThat(events.eventsOf(StructureDiscoveredEvent.class))
+                    .extracting(StructureDiscoveredEvent::type)
+                    .containsExactlyInAnyOrder(StructureType.ANCIENT_CITY, StructureType.VILLAGE);
+            assertThat(discoveries.getAll(PLAYER).byWorld().get(WORLD)).hasSize(2);
+        }
     }
 
-    @Test
-    void recordPosition_ShouldNotRepeatAKnownDiscovery() {
-        structures.putStructures(WORLD, 0, 0, Set.of(CITY));
-        service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
+    @Nested
+    class Bounds {
 
-        service.recordPosition(PLAYER, WORLD, 0, 0, 6, 5, 5);
+        @Test
+        void ignoresPositionsOutsideAllPieces() {
+            // Arrange
+            structures.putStructures(WORLD, 0, 0, Set.of(CITY));
 
-        assertThat(discoveries.operations()).containsExactly("add", "markDirty", "add");
-        assertThat(events.events()).hasSize(1);
-    }
+            // Act
+            service.recordPosition(PLAYER, WORLD, 0, 0, 50, 5, 5);
 
-    @Test
-    void recordPosition_ShouldTreatTheSameKeyInAnotherWorldAsNew() {
-        structures.putStructures(WORLD, 0, 0, Set.of(CITY));
-        structures.putStructures(OTHER_WORLD, 0, 0, Set.of(CITY));
+            // Assert
+            assertThat(events.events()).isEmpty();
+        }
 
-        service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
-        service.recordPosition(PLAYER, OTHER_WORLD, 0, 0, 5, 5, 5);
+        @Test
+        void includesTheMinimumAndExcludesTheMaximum() {
+            // Arrange
+            structures.putStructures(WORLD, 0, 0, Set.of(CITY));
 
-        assertThat(events.eventsOf(StructureDiscoveredEvent.class))
-                .extracting(StructureDiscoveredEvent::world).containsExactly(WORLD, OTHER_WORLD);
-    }
+            // Act
+            service.recordPosition(PLAYER, WORLD, 0, 0, 10, 5, 5);
 
-    @Test
-    void recordPosition_ShouldDoNothingWithoutStructuresInTheChunk() {
-        service.recordPosition(PLAYER, WORLD, 3, 4, 5, 5, 5);
+            // Assert
+            assertThat(events.events()).isEmpty();
 
-        assertThat(discoveries.operations()).isEmpty();
-        assertThat(events.events()).isEmpty();
-    }
+            // Act
+            service.recordPosition(PLAYER, WORLD, 0, 0, 0, 0, 0);
 
-    @Test
-    void recordPosition_ShouldIgnorePositionsOutsideAllPieces() {
-        structures.putStructures(WORLD, 0, 0, Set.of(CITY));
-
-        service.recordPosition(PLAYER, WORLD, 0, 0, 50, 5, 5);
-
-        assertThat(events.events()).isEmpty();
-    }
-
-    @Test
-    void recordPosition_ShouldIncludeMinimumAndExcludeMaximumBounds() {
-        structures.putStructures(WORLD, 0, 0, Set.of(CITY));
-
-        service.recordPosition(PLAYER, WORLD, 0, 0, 10, 5, 5);
-        assertThat(events.events()).isEmpty();
-
-        service.recordPosition(PLAYER, WORLD, 0, 0, 0, 0, 0);
-        assertThat(events.events()).hasSize(1);
-    }
-
-    @Test
-    void recordPosition_ShouldReportEveryOverlappingStructure() {
-        StructureLocation village = new StructureLocation(StructureType.VILLAGE, 42L,
-                List.of(new StructurePieceBounds(2, 2, 2, 8, 8, 8)));
-        structures.putStructures(WORLD, 0, 0, Set.of(CITY, village));
-
-        service.recordPosition(PLAYER, WORLD, 0, 0, 5, 5, 5);
-
-        assertThat(events.eventsOf(StructureDiscoveredEvent.class))
-                .extracting(StructureDiscoveredEvent::type)
-                .containsExactlyInAnyOrder(StructureType.ANCIENT_CITY, StructureType.VILLAGE);
-        assertThat(discoveries.getAll(PLAYER).byWorld().get(WORLD)).hasSize(2);
+            // Assert
+            assertThat(events.events()).hasSize(1);
+        }
     }
 }

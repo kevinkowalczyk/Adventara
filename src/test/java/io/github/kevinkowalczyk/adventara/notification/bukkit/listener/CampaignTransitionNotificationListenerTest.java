@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -41,34 +42,42 @@ class CampaignTransitionNotificationListenerTest {
     private final CampaignTransitionNotificationListener listener =
             new CampaignTransitionNotificationListener(subscriptions, coordinator);
 
-    @ParameterizedTest
-    @MethodSource("transitions")
-    void lifecycleEvent_ShouldForwardOnlyTheRecipientAndTransition(Object event, Kind kind) {
-        // Arrange
-        listener.registerEventHandlers();
-        try {
-            // Act
-            eventBus.post(event);
+    @Nested
+    class Forwarding {
 
-            // Assert
-            verify(coordinator).record(PLAYER, new CampaignTransition(kind, SUBJECT.value()));
-        } finally {
-            listener.unregisterEventHandlers();
+        @ParameterizedTest
+        @MethodSource("io.github.kevinkowalczyk.adventara.notification.bukkit.listener.CampaignTransitionNotificationListenerTest#transitions")
+        void forwardsOnlyTheRecipientAndTransition(Object event, Kind kind) {
+            // Arrange
+            listener.registerEventHandlers();
+            try {
+                // Act
+                eventBus.post(event);
+
+                // Assert
+                verify(coordinator).record(PLAYER, new CampaignTransition(kind, SUBJECT.value()));
+            } finally {
+                listener.unregisterEventHandlers();
+            }
         }
     }
 
-    @Test
-    void playerLeft_ShouldDiscardPendingGuidance() {
-        // Arrange
-        listener.registerEventHandlers();
-        try {
-            // Act
-            eventBus.post(new PlayerLeftEvent(PLAYER));
+    @Nested
+    class PlayerLeft {
 
-            // Assert
-            verify(coordinator).logout(PLAYER);
-        } finally {
-            listener.unregisterEventHandlers();
+        @Test
+        void discardsPendingGuidance() {
+            // Arrange
+            listener.registerEventHandlers();
+            try {
+                // Act
+                eventBus.post(new PlayerLeftEvent(PLAYER));
+
+                // Assert
+                verify(coordinator).logout(PLAYER);
+            } finally {
+                listener.unregisterEventHandlers();
+            }
         }
     }
 

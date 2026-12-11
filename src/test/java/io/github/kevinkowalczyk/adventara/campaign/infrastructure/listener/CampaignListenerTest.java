@@ -16,6 +16,7 @@ import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CampaignListenerTest {
@@ -41,26 +42,44 @@ class CampaignListenerTest {
         eventBus.unregister(listener);
     }
 
-    @Test
-    void campaignInteraction_ShouldDelegateToTheLifecycle() {
-        eventBus.post(new CampaignInteractionEvent(PLAYER_ID, CAMPAIGN_ID));
+    @Nested
+    class CampaignInteraction {
 
-        verify(interactions).interact(PLAYER_ID, CAMPAIGN_ID);
+        @Test
+        void delegatesToTheLifecycle() {
+            // Act
+            eventBus.post(new CampaignInteractionEvent(PLAYER_ID, CAMPAIGN_ID));
+
+            // Assert
+            verify(interactions).interact(PLAYER_ID, CAMPAIGN_ID);
+        }
     }
 
-    @Test
-    void completedQuest_ShouldLetTheLifecycleCheckForAFinalCampaignQuest() {
-        eventBus.post(new QuestCompletedEvent(PLAYER_ID, QUEST));
+    @Nested
+    class QuestCompleted {
 
-        verify(completions).completeCampaignForFinalQuest(PLAYER_ID, QUEST);
+        @Test
+        void letsTheLifecycleCheckForAFinalCampaignQuest() {
+            // Act
+            eventBus.post(new QuestCompletedEvent(PLAYER_ID, QUEST));
+
+            // Assert
+            verify(completions).completeCampaignForFinalQuest(PLAYER_ID, QUEST);
+        }
     }
 
-    @Test
-    void lifecycleHooks_ShouldRegisterAndUnregisterTheListener() {
-        listener.registerEventHandlers();
-        listener.unregisterEventHandlers();
+    @Nested
+    class LifecycleHooks {
 
-        verify(subscriptions).register(listener);
-        verify(subscriptions).unregister(listener);
+        @Test
+        void registersAndUnregistersTheListener() {
+            // Act
+            listener.registerEventHandlers();
+            listener.unregisterEventHandlers();
+
+            // Assert
+            verify(subscriptions).register(listener);
+            verify(subscriptions).unregister(listener);
+        }
     }
 }

@@ -20,6 +20,7 @@ class DamageFeedbackServiceMockBukkitTest extends MockBukkitTestBase {
     @Test
     @Disabled("MockBukkit: DisplayMock.setBillboard() is not implemented.")
     void damageIndicatorUsesSeededOffsetsAndIsRemovedAfterTwentyTicks() {
+        // Arrange
         var world = server.addSimpleWorld("feedback-world");
         world.loadChunk(0, 0);
         var attacker = server.addPlayer("Attacker");
@@ -35,8 +36,10 @@ class DamageFeedbackServiceMockBukkitTest extends MockBukkitTestBase {
         DamageFeedbackService feedback = new DamageFeedbackService(
                 plugin, (origin, bound) -> random.nextDouble(origin, bound));
 
+        // Act
         feedback.damage(context);
 
+        // Assert
         var indicators = world.getEntities().stream()
                 .filter(TextDisplay.class::isInstance).map(TextDisplay.class::cast).toList();
         assertThat(indicators).hasSize(1);
@@ -50,9 +53,16 @@ class DamageFeedbackServiceMockBukkitTest extends MockBukkitTestBase {
         assertThat(indicator.getLocation().getZ())
                 .isCloseTo(targetLocation.getZ() + offsetZ, within(1.0e-9));
 
+        // Act
         server.getScheduler().performTicks(19);
+
+        // Assert
         assertThat(world.getEntities()).contains(indicator);
+
+        // Act
         server.getScheduler().performTicks(1);
+
+        // Assert
         assertThat(world.getEntities()).doesNotContain(indicator);
     }
 }

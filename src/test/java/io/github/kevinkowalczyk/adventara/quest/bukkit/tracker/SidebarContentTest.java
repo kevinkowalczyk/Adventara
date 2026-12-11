@@ -1,9 +1,9 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.tracker;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.bukkit.tracker.sidebar.QuestSidebarLayout;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -21,26 +21,33 @@ class SidebarContentTest {
     }
 
     @Test
-    void view_ShouldOnlyReplaceTheRouteLineWhenTheRouteChanges() {
+    void onlyReplacesTheRouteLineWhenTheRouteChanges() {
+        // Arrange
         var content = new SidebarContent(true, Optional.of("The Ashwood Alarm"),
                 Optional.of("Talk to Farmer Elin"), List.of(TIMBER), List.of());
 
+        // Act
         List<String> near = plain(content.view(Optional.of("⬈ 12 m")));
         List<String> far = plain(content.view(Optional.of("⬆ 40 m")));
+        var withoutRoute = content.view(Optional.empty()).lines();
 
+        // Assert
         assertThat(near).hasSameSizeAs(far);
         List<Integer> changed = IntStream.range(0, near.size())
                 .filter(index -> !near.get(index).equals(far.get(index))).boxed().toList();
         assertThat(changed).singleElement().satisfies(index -> assertThat(far.get(index)).contains("40 m"));
-        assertThat(content.view(Optional.empty()).lines()).hasSize(near.size() - 1);
+        assertThat(withoutRoute).hasSize(near.size() - 1);
     }
 
     @Test
-    void view_ShouldIgnoreTheRouteAndStoryWhileGuidanceIsSwitchedOff() {
+    void ignoresTheRouteAndStoryWhileGuidanceIsSwitchedOff() {
+        // Arrange
         var content = new SidebarContent(false, Optional.empty(), Optional.empty(), List.of(), List.of(TIMBER));
 
+        // Act
         var view = content.view(Optional.of("⬈ 12 m"));
 
+        // Assert
         assertThat(plain(view)).noneMatch(line -> line.contains("12 m"));
         assertThat(PlainTextComponentSerializer.plainText().serialize(view.title())).contains("Tracked quests");
         assertThat(view.lines()).doesNotContain(Component.empty()).isNotEmpty();

@@ -4,42 +4,79 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class NpcIdTest {
 
-    @Test
-    void of_ShouldKeepTheRawValue() {
-        assertThat(NpcId.of("farmer").value()).isEqualTo("farmer");
+    @Nested
+    class Of {
+
+        @Test
+        void keepsTheRawValue() {
+            // Act
+            String value = NpcId.of("farmer").value();
+
+            // Assert
+            assertThat(value).isEqualTo("farmer");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"", " ", "\t"})
+        void rejectsABlankValue(String blank) {
+            // Act & Assert
+            assertThatThrownBy(() -> NpcId.of(blank)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void rejectsNull() {
+            // Act & Assert
+            assertThatThrownBy(() -> NpcId.of(null)).isInstanceOf(NullPointerException.class);
+        }
     }
 
-    @Test
-    void equalIds_ShouldBeInterchangeableAsMapKeys() {
-        assertThat(NpcId.of("a")).isEqualTo(NpcId.of("a")).hasSameHashCodeAs(NpcId.of("a"));
+    @Nested
+    class Equality {
+
+        @Test
+        void equalIdsAreInterchangeableAsMapKeys() {
+            // Act
+            NpcId first = NpcId.of("a");
+            NpcId second = NpcId.of("a");
+
+            // Assert
+            assertThat(first).isEqualTo(second).hasSameHashCodeAs(second);
+        }
     }
 
-    @Test
-    void toString_ShouldBeTheRawValue_SoMessagesStayReadable() {
-        assertThat("npc=%s".formatted(NpcId.of("a"))).isEqualTo("npc=a");
+    @Nested
+    class ToString {
+
+        @Test
+        void isTheRawValueSoMessagesStayReadable() {
+            // Act
+            String message = "npc=%s".formatted(NpcId.of("a"));
+
+            // Assert
+            assertThat(message).isEqualTo("npc=a");
+        }
     }
 
-    @Test
-    void compareTo_ShouldOrderByValue() {
-        List<NpcId> sorted = List.of(NpcId.of("b"), NpcId.of("a")).stream().sorted().toList();
+    @Nested
+    class Ordering {
 
-        assertThat(sorted).containsExactly(NpcId.of("a"), NpcId.of("b"));
-    }
+        @Test
+        void sortsByValue() {
+            // Arrange
+            List<NpcId> ids = List.of(NpcId.of("b"), NpcId.of("a"));
 
-    @ParameterizedTest
-    @ValueSource(strings = {"", " ", "\t"})
-    void of_ShouldReject_ABlankValue(String blank) {
-        assertThatThrownBy(() -> NpcId.of(blank)).isInstanceOf(IllegalArgumentException.class);
-    }
+            // Act
+            List<NpcId> sorted = ids.stream().sorted().toList();
 
-    @Test
-    void of_ShouldReject_Null() {
-        assertThatThrownBy(() -> NpcId.of(null)).isInstanceOf(NullPointerException.class);
+            // Assert
+            assertThat(sorted).containsExactly(NpcId.of("a"), NpcId.of("b"));
+        }
     }
 }

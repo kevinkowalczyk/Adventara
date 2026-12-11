@@ -36,11 +36,14 @@ class CampaignPathQueryServiceTest {
 
     @Test
     void preservesConfiguredOrderAndCopiesPlayerStatuses() {
+        // Arrange
         statuses.put(player, QuestId.of("timber"), QuestStatus.COMPLETED);
         statuses.put(player, QuestId.of("defend"), QuestStatus.ACTIVE);
 
+        // Act
         CampaignPath path = query.pathOf(player, CampaignId.of("alarm")).orElseThrow();
 
+        // Assert
         assertThat(path.campaignId()).isEqualTo(CampaignId.of("alarm"));
         assertThat(path.name()).isEqualTo("The Ashwood Alarm");
         assertThat(path.nodes()).extracting(
@@ -50,25 +53,41 @@ class CampaignPathQueryServiceTest {
                         tuple(QuestId.of("timber"), "Timber", QuestStatus.COMPLETED),
                         tuple(QuestId.of("missing"), "missing", QuestStatus.LOCKED),
                         tuple(QuestId.of("nameless"), "nameless", QuestStatus.LOCKED));
+
+        // Act
         statuses.put(player, QuestId.of("defend"), QuestStatus.COMPLETED);
         campaign.getQuests().clear();
+
+        // Assert
         assertThat(path.nodes()).hasSize(4);
         assertThat(path.nodes().getFirst().status()).isEqualTo(QuestStatus.ACTIVE);
     }
 
     @Test
     void missingDefinitionStaysLockedEvenWithStalePlayerStatus() {
+        // Arrange
         statuses.put(player, QuestId.of("missing"), QuestStatus.ACTIVE);
 
-        assertThat(query.pathOf(player, CampaignId.of("alarm")).orElseThrow().nodes().get(2).status())
-                .isEqualTo(QuestStatus.LOCKED);
+        // Act
+        CampaignPath path = query.pathOf(player, CampaignId.of("alarm")).orElseThrow();
+
+        // Assert
+        assertThat(path.nodes().get(2).status()).isEqualTo(QuestStatus.LOCKED);
     }
 
     @Test
     void unknownCampaignHasNoPathAndMissingNameUsesId() {
+        // Act & Assert
         assertThat(query.pathOf(player, CampaignId.of("unknown"))).isEmpty();
+
+        // Arrange
         campaign.setName(null);
-        assertThat(query.pathOf(player, CampaignId.of("alarm")).orElseThrow().name()).isEqualTo("alarm");
+
+        // Act
+        CampaignPath path = query.pathOf(player, CampaignId.of("alarm")).orElseThrow();
+
+        // Assert
+        assertThat(path.name()).isEqualTo("alarm");
     }
 
     private static Campaign campaign() {

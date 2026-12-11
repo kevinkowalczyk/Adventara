@@ -22,6 +22,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryDialogueDefinition
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -33,76 +34,117 @@ class DialogueQuestMenuQueryServiceTest {
     private final InMemoryDialogueDefinitions definitions = new InMemoryDialogueDefinitions();
     private final DialogueQuestMenuQueryService query = new DialogueQuestMenuQueryService(definitions);
 
-    @Test
-    void isReachable_ShouldFindVisibleMenuThroughNavigationAndCycles() {
-        definitions.put(NPC, dialogue("farmer_help", 0, Map.of(
-                "start", node(choice("details", null)),
-                "details", node(choice("start", null), choice(null, DialogueAction.OPEN_QUESTS)))));
+    @Nested
+    class IsReachable {
 
-        assertThat(query.isReachable(EMPTY, NPC)).isTrue();
-        assertThat(query.isReachable(EMPTY, NpcId.of("other_npc"))).isFalse();
-    }
+        @Test
+        void findsVisibleMenuThroughNavigationAndCycles() {
+            // Arrange
+            definitions.put(NPC, dialogue("farmer_help", 0, Map.of(
+                    "start", node(choice("details", null)),
+                    "details", node(choice("start", null), choice(null, DialogueAction.OPEN_QUESTS)))));
 
-    @Test
-    void isReachable_ShouldUseOnlyPriorityWinningEligibleDialogue() {
-        Dialogue fallback = dialogue("fallback", 0, Map.of(
-                "start", node(choice(null, DialogueAction.OPEN_QUESTS))));
-        Dialogue selected = dialogue("selected", 10, Map.of(
-                "start", node(choice(null, DialogueAction.CLOSE))));
-        definitions.put(NPC, fallback, selected);
+            // Act
+            boolean reachable = query.isReachable(EMPTY, NPC);
+            boolean otherNpcReachable = query.isReachable(EMPTY, NpcId.of("other_npc"));
 
-        assertThat(query.isReachable(EMPTY, NPC)).isFalse();
-    }
+            // Assert
+            assertThat(reachable).isTrue();
+            assertThat(otherNpcReachable).isFalse();
+        }
 
-    @Test
-    void isReachable_ShouldRespectDialogueConditions() {
-        definitions.put(NPC, new Dialogue(DialogueId.of("restricted"), "start", Map.of(
-                "start", node(choice(null, DialogueAction.OPEN_QUESTS))),
-                List.of(new QuestCondition(QuestId.of("timber"), QuestStatus.COMPLETED)), 0));
+        @Test
+        void usesOnlyPriorityWinningEligibleDialogue() {
+            // Arrange
+            Dialogue fallback = dialogue("fallback", 0, Map.of(
+                    "start", node(choice(null, DialogueAction.OPEN_QUESTS))));
+            Dialogue selected = dialogue("selected", 10, Map.of(
+                    "start", node(choice(null, DialogueAction.CLOSE))));
+            definitions.put(NPC, fallback, selected);
 
-        assertThat(query.isReachable(EMPTY, NPC)).isFalse();
-        var completed = new ConditionContext(
-                Map.of(QuestId.of("timber"), QuestStatus.COMPLETED), List.of(), Map.of());
-        assertThat(query.isReachable(completed, NPC)).isTrue();
-    }
+            // Act
+            boolean reachable = query.isReachable(EMPTY, NPC);
 
-    @ParameterizedTest
-    @MethodSource("unmetConditions")
-    void isReachable_ShouldRespectConditionsOnNavigationAndMenuChoice(Condition condition) {
-        definitions.put(NPC, dialogue("hidden", 0, Map.of(
-                "start", node(new DialogueChoice("Hidden branch", "details", null, null,
-                        null, List.of(condition)), new DialogueChoice("Hidden menu", null,
-                        null, null, DialogueAction.OPEN_QUESTS, List.of(condition))),
-                "details", node(choice(null, DialogueAction.OPEN_QUESTS)))));
+            // Assert
+            assertThat(reachable).isFalse();
+        }
 
-        assertThat(query.isReachable(EMPTY, NPC)).isFalse();
-    }
+        @Test
+        void respectsDialogueConditions() {
+            // Arrange
+            definitions.put(NPC, new Dialogue(DialogueId.of("restricted"), "start", Map.of(
+                    "start", node(choice(null, DialogueAction.OPEN_QUESTS))),
+                    List.of(new QuestCondition(QuestId.of("timber"), QuestStatus.COMPLETED)), 0));
+            var completed = new ConditionContext(
+                    Map.of(QuestId.of("timber"), QuestStatus.COMPLETED), List.of(), Map.of());
 
-    @Test
-    void isReachable_ShouldIgnoreDisconnectedNodesAndMissingNavigationTargets() {
-        definitions.put(NPC, dialogue("broken", 0, Map.of(
-                "start", node(choice("missing", null)),
-                "disconnected", node(choice(null, DialogueAction.OPEN_QUESTS)))));
+            // Act
+            boolean reachableWithoutCondition = query.isReachable(EMPTY, NPC);
+            boolean reachableWhenCompleted = query.isReachable(completed, NPC);
 
-        assertThat(query.isReachable(EMPTY, NPC)).isFalse();
-    }
+            // Assert
+            assertThat(reachableWithoutCondition).isFalse();
+            assertThat(reachableWhenCompleted).isTrue();
+        }
 
-    @ParameterizedTest
-    @MethodSource("actions")
-    void isReachable_ShouldNotCrossActionsOrTreatNextAsExecutedMenuAction(DialogueAction action) {
-        definitions.put(NPC, dialogue("actions", 0, Map.of(
-                "start", node(choice("details", action)),
-                "details", node(choice(null, DialogueAction.OPEN_QUESTS)))));
+        @ParameterizedTest
+        @MethodSource("io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryServiceTest#unmetConditions")
+        void respectsConditionsOnNavigationAndMenuChoice(Condition condition) {
+            // Arrange
+            definitions.put(NPC, dialogue("hidden", 0, Map.of(
+                    "start", node(new DialogueChoice("Hidden branch", "details", null, null,
+                            null, List.of(condition)), new DialogueChoice("Hidden menu", null,
+                            null, null, DialogueAction.OPEN_QUESTS, List.of(condition))),
+                    "details", node(choice(null, DialogueAction.OPEN_QUESTS)))));
 
-        assertThat(query.isReachable(EMPTY, NPC)).isFalse();
-    }
+            // Act
+            boolean reachable = query.isReachable(EMPTY, NPC);
 
-    @Test
-    void isReachable_ShouldRejectMissingStartNode() {
-        definitions.put(NPC, dialogue("broken", 0, Map.of(
-                "other", node(choice(null, DialogueAction.OPEN_QUESTS)))));
+            // Assert
+            assertThat(reachable).isFalse();
+        }
 
-        assertThat(query.isReachable(EMPTY, NPC)).isFalse();
+        @Test
+        void ignoresDisconnectedNodesAndMissingNavigationTargets() {
+            // Arrange
+            definitions.put(NPC, dialogue("broken", 0, Map.of(
+                    "start", node(choice("missing", null)),
+                    "disconnected", node(choice(null, DialogueAction.OPEN_QUESTS)))));
+
+            // Act
+            boolean reachable = query.isReachable(EMPTY, NPC);
+
+            // Assert
+            assertThat(reachable).isFalse();
+        }
+
+        @ParameterizedTest
+        @MethodSource("io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryServiceTest#actions")
+        void doesNotCrossActionsOrTreatNextAsExecutedMenuAction(DialogueAction action) {
+            // Arrange
+            definitions.put(NPC, dialogue("actions", 0, Map.of(
+                    "start", node(choice("details", action)),
+                    "details", node(choice(null, DialogueAction.OPEN_QUESTS)))));
+
+            // Act
+            boolean reachable = query.isReachable(EMPTY, NPC);
+
+            // Assert
+            assertThat(reachable).isFalse();
+        }
+
+        @Test
+        void rejectsAMissingStartNode() {
+            // Arrange
+            definitions.put(NPC, dialogue("broken", 0, Map.of(
+                    "other", node(choice(null, DialogueAction.OPEN_QUESTS)))));
+
+            // Act
+            boolean reachable = query.isReachable(EMPTY, NPC);
+
+            // Assert
+            assertThat(reachable).isFalse();
+        }
     }
 
     private static Stream<Condition> unmetConditions() {

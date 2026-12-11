@@ -22,13 +22,19 @@ class AchievementMenuMockBukkitTest extends MockBukkitMenuTestBase {
 
     @Test
     void overviewRendersCategoryStatusAndPagedCardsThroughInventoryClicks() {
+        // Arrange
         var player = server.addPlayer("AchievementViewer");
         RecordingAchievementMenuController controller = new RecordingAchievementMenuController();
         AchievementMenu menu = new AchievementMenu(player, MenuTestSupport.navigator(), controller,
                 ZoneId.of("UTC"));
+
+        // Act
         menu.open(player);
+
+        // Assert
         assertThat(plainName(openTop(player).getItem(22))).contains(AchievementMenuTexts.LOADING);
 
+        // Arrange
         List<AchievementEntry> entries = java.util.stream.IntStream.rangeClosed(1, 30)
                 .mapToObj(index -> {
                     String category = index <= 25 ? "General" : "Story";
@@ -40,33 +46,70 @@ class AchievementMenuMockBukkitTest extends MockBukkitMenuTestBase {
                     return new AchievementEntry("achievement_" + index, definition, index,
                             prerequisitesMet, unlocked ? Instant.EPOCH : null);
                 }).toList();
+
+        // Act
         menu.update(new AchievementOverview(true, entries));
 
+        // Assert
         assertThat(plainName(openTop(player).getItem(1))).contains("All");
         assertThat(plainName(openTop(player).getItem(2))).contains("General");
         assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 1");
+
+        // Act
         click(player, 3, ClickType.LEFT);
+
+        // Assert
         assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 26");
+
+        // Act
         click(player, 2, ClickType.LEFT);
+
+        // Assert
         assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 1");
+
+        // Act
         click(player, 1, ClickType.LEFT);
+
+        // Assert
         assertThat(openTop(player).getItem(50).getType())
                 .isEqualTo(org.bukkit.Material.SPECTRAL_ARROW);
 
+        // Act
         click(player, 50, ClickType.LEFT);
+
+        // Assert
         assertThat(plainName(openTop(player).getItem(49))).contains("Page 2 / 2");
         assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 22");
+
+        // Act
         click(player, 46, ClickType.LEFT);
+
+        // Assert
         assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 1");
         assertThat(plainName(openTop(player).getItem(20))).doesNotContain("Achievement 2");
+
+        // Act
         click(player, 46, ClickType.LEFT);
-        assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 2");
-        click(player, 46, ClickType.LEFT);
-        assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 3");
-        click(player, 46, ClickType.RIGHT);
+
+        // Assert
         assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 2");
 
+        // Act
+        click(player, 46, ClickType.LEFT);
+
+        // Assert
+        assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 3");
+
+        // Act
+        click(player, 46, ClickType.RIGHT);
+
+        // Assert
+        assertThat(plainName(openTop(player).getItem(19))).contains("Achievement 2");
+
+        // Act
         player.closeInventory();
+
+        // Assert
         assertThat(controller.actions()).containsExactly("close:" + player.getUniqueId());
     }
 }

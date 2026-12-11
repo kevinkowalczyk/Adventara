@@ -1,24 +1,25 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
-import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.BuiltInReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.ItemReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.SkillLevelRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RequirementConfig;
+import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,8 @@ class QuestMapperTest {
     private static final int REQUIRED_AMOUNT = 8;
 
     @Test
-    void map_ShouldCreateTypedRuntimeObjectsWithoutChangingYamlMeaning() {
+    void mapCreatesTypedRuntimeObjectsWithoutChangingYamlMeaning() {
+        // Arrange
         String yaml = """
                 id: %s
                 name: Supply Run
@@ -69,14 +71,18 @@ class QuestMapperTest {
                 """.formatted(QUEST_KEY, PROGRESS_KEY, REQUIRED_AMOUNT,
                 DELIVERY_KEY, NpcId.of(NPC_ID), ITEM_KEY, REQUIRED_AMOUNT, NPC_ID);
 
+        // Act
         QuestConfig config = new YamlQuestParserImpl().parse(
                 new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
 
+        // Assert
         assertThat(config.getObjectives()).allMatch(ObjectiveConfig.class::isInstance);
         assertThat(config.getRequirements()).allMatch(RequirementConfig.class::isInstance);
 
+        // Act
         Quest quest = new QuestMapper(new ObjectiveFactory(), new RequirementFactory()).map(config);
 
+        // Assert
         assertThat(quest.objectives()).containsExactly(
                 new BlockTagObjective(PROGRESS_KEY, "Gather logs", new BlockTagKey("minecraft:logs"), REQUIRED_AMOUNT),
                 new DeliveryObjective(DELIVERY_KEY, "Deliver logs", NpcId.of(NPC_ID), ITEM_KEY, REQUIRED_AMOUNT));
@@ -85,7 +91,7 @@ class QuestMapperTest {
                 .containsExactly(ObjectiveKey.of("gather_wood"), ObjectiveKey.of("deliver_wood"));
         assertThat(quest.requirements()).containsExactly(
                 new CompletedQuestRequirement(QuestId.of("earlier_quest")),
-                new SkillLevelRequirement(io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType.WOODCUTTING, 2),
+                new SkillLevelRequirement(SkillType.WOODCUTTING, 2),
                 new TalkToNpcRequirement(NpcId.of(NPC_ID)));
         assertThat(quest.rewards()).containsExactly(
                 new BuiltInReward(RewardType.MONEY, 10),

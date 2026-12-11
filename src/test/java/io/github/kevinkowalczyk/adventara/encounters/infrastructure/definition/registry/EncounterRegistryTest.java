@@ -17,6 +17,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.testsupport.EncounterConfigFixture;
 import java.io.IOException;
 import java.util.List;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class EncounterRegistryTest {
@@ -26,65 +27,69 @@ class EncounterRegistryTest {
     private final EncounterValidatorImpl validator = new EncounterValidatorImpl(List.of(
             new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
 
-    @Test
-    void load_ShouldIndexValidatedDomainDefinitionsById() throws IOException {
-        // Arrange
-        var config = EncounterConfigFixture.valid();
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+    @Nested
+    class Load {
 
-        // Act
-        var registry = new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES);
+        @Test
+        void indexesValidatedDomainDefinitionsById() throws IOException {
+            // Arrange
+            var config = EncounterConfigFixture.valid();
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
-        // Assert
-        assertThat(registry.getAll()).containsOnlyKeys(EncounterId.of(config.getId()));
-        assertThat(registry.getAll().get(EncounterId.of(config.getId()))).isEqualTo(mapper.apply(config));
-        Throwable mutation = catchThrowable(() -> registry.getAll().clear());
-        assertThat(mutation).isInstanceOf(UnsupportedOperationException.class);
-    }
+            // Act
+            var registry = new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES);
+            Throwable mutation = catchThrowable(() -> registry.getAll().clear());
 
-    @Test
-    void load_ShouldRejectInvalidDefinitionsBeforeMapping() throws IOException {
-        // Arrange
-        var config = EncounterConfigFixture.valid();
-        config.getWaves().getFirst().getEnemies().getFirst().setAmount(0);
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+            // Assert
+            assertThat(registry.getAll()).containsOnlyKeys(EncounterId.of(config.getId()));
+            assertThat(registry.getAll().get(EncounterId.of(config.getId()))).isEqualTo(mapper.apply(config));
+            assertThat(mutation).isInstanceOf(UnsupportedOperationException.class);
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(() ->
-                new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
+        @Test
+        void rejectsInvalidDefinitionsBeforeMapping() throws IOException {
+            // Arrange
+            var config = EncounterConfigFixture.valid();
+            config.getWaves().getFirst().getEnemies().getFirst().setAmount(0);
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
-        // Assert
-        assertThat(thrown).isInstanceOf(EncounterException.class)
-                .hasMessageContaining("Encounter validation failed")
-                .hasMessageContaining("amount");
-    }
+            // Act
+            Throwable thrown = catchThrowable(() ->
+                    new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
 
-    @Test
-    void load_ShouldRejectDuplicateIds() throws IOException {
-        // Arrange
-        var config = EncounterConfigFixture.valid();
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config, config));
+            // Assert
+            assertThat(thrown).isInstanceOf(EncounterException.class)
+                    .hasMessageContaining("Encounter validation failed")
+                    .hasMessageContaining("amount");
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(() ->
-                new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
+        @Test
+        void rejectsDuplicateIds() throws IOException {
+            // Arrange
+            var config = EncounterConfigFixture.valid();
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config, config));
 
-        // Assert
-        assertThat(thrown).isInstanceOf(EncounterException.class)
-                .hasMessageContaining("Encounter validation failed");
-    }
+            // Act
+            Throwable thrown = catchThrowable(() ->
+                    new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
 
-    @Test
-    void load_ShouldWrapFileErrors() throws IOException {
-        // Arrange
-        var cause = new IOException("read failed");
-        when(loader.loadAll(RESOURCE_NAMES)).thenThrow(cause);
+            // Assert
+            assertThat(thrown).isInstanceOf(EncounterException.class)
+                    .hasMessageContaining("Encounter validation failed");
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(() ->
-                new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
+        @Test
+        void wrapsFileErrors() throws IOException {
+            // Arrange
+            var cause = new IOException("read failed");
+            when(loader.loadAll(RESOURCE_NAMES)).thenThrow(cause);
 
-        // Assert
-        assertThat(thrown).isInstanceOf(EncounterException.class).hasCause(cause);
+            // Act
+            Throwable thrown = catchThrowable(() ->
+                    new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
+
+            // Assert
+            assertThat(thrown).isInstanceOf(EncounterException.class).hasCause(cause);
+        }
     }
 }

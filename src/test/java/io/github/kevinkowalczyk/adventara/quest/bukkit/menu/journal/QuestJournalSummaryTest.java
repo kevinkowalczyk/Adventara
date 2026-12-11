@@ -9,16 +9,22 @@ import org.junit.jupiter.api.Test;
 class QuestJournalSummaryTest {
 
     @Test
-    void of_ShouldCountReadyAndActiveQuests() {
-        assertThat(QuestJournalSummary.of(List.of(
+    void countsReadyAndActiveQuests() {
+        // Act
+        var summary = QuestJournalSummary.of(List.of(
                 QuestStatus.READY, QuestStatus.ACTIVE, QuestStatus.ACTIVE,
-                QuestStatus.COMPLETED, QuestStatus.LOCKED, QuestStatus.UNLOCKED)).plainLines())
-                .containsExactly("1 ready to claim · 2 active");
+                QuestStatus.COMPLETED, QuestStatus.LOCKED, QuestStatus.UNLOCKED)).plainLines();
+
+        // Assert
+        assertThat(summary).containsExactly("1 ready to claim · 2 active");
     }
 
     @Test
-    void of_ShouldSaySoWhenNothingIsInProgress() {
-        assertThat(QuestJournalSummary.of(List.of(QuestStatus.COMPLETED)).plainLines())
-                .containsExactly(QuestJournalSummary.NOTHING_ACTIVE);
+    void saysSoWhenNothingIsInProgress() {
+        // Act
+        var summary = QuestJournalSummary.of(List.of(QuestStatus.COMPLETED)).plainLines();
+
+        // Assert
+        assertThat(summary).containsExactly(QuestJournalSummary.NOTHING_ACTIVE);
     }
 }

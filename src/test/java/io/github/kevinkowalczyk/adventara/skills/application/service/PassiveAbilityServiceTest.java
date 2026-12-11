@@ -19,178 +19,195 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PassiveAbilityServiceTest {
 
     private static final UUID PLAYER = UUID.fromString("c6b7629d-ced9-4a63-8b7a-e52019aa15f0");
 
-    @Test
-    void applyEffects_ShouldSubmitTheHighestReachedThresholdForEachAbility() {
-        // Arrange
-        RecordingEffectPort port = new RecordingEffectPort();
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.MINING, AbilityType.MAX_HEALTH,
-                        levels(1, 1.0, 5, 1.2, 10, 1.5)),
-                definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE,
-                        levels(3, 1.1, 8, 1.4)),
-                definition(SkillType.WOODCUTTING, AbilityType.AUTO_PLANT_SAPLING,
-                        levels(1, 0.25))),
-                port);
+    @Nested
+    class ThresholdSelection {
 
-        // Act
-        Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
-                service.applyEffects(PLAYER, SkillType.MINING, 7);
+        @Test
+        void submitsTheHighestReachedThresholdForEachAbility() {
+            // Arrange
+            RecordingEffectPort port = new RecordingEffectPort();
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.MINING, AbilityType.MAX_HEALTH,
+                            levels(1, 1.0, 5, 1.2, 10, 1.5)),
+                    definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE,
+                            levels(3, 1.1, 8, 1.4)),
+                    definition(SkillType.WOODCUTTING, AbilityType.AUTO_PLANT_SAPLING,
+                            levels(1, 0.25))),
+                    port);
 
-        // Assert
-        assertThat(port.calls).containsExactly(
-                new EffectAssignment(PLAYER, AbilityType.MAX_HEALTH, new AbilityValue(1.2)),
-                new EffectAssignment(PLAYER, AbilityType.ATTACK_DAMAGE, new AbilityValue(1.1)));
-        assertThatThrownBy(() -> outcomes.put(AbilityType.XP_MULTIPLIER, null))
-                .isInstanceOf(UnsupportedOperationException.class);
+            // Act
+            Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
+                    service.applyEffects(PLAYER, SkillType.MINING, 7);
+
+            // Assert
+            assertThat(port.calls).containsExactly(
+                    new EffectAssignment(PLAYER, AbilityType.MAX_HEALTH, new AbilityValue(1.2)),
+                    new EffectAssignment(PLAYER, AbilityType.ATTACK_DAMAGE, new AbilityValue(1.1)));
+            assertThatThrownBy(() -> outcomes.put(AbilityType.XP_MULTIPLIER, null))
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void submitsNothingWhenNoAbilityThresholdApplies() {
+            // Arrange
+            RecordingEffectPort port = new RecordingEffectPort();
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.2))), port);
+
+            // Act
+            var belowFirstThreshold = service.applyEffects(PLAYER, SkillType.MINING, 0);
+            var undefinedSkill = service.applyEffects(PLAYER, SkillType.COMBAT, 20);
+
+            // Assert
+            assertThat(belowFirstThreshold).isEmpty();
+            assertThat(undefinedSkill).isEmpty();
+            assertThat(port.calls).isEmpty();
+        }
+
+        @Test
+        void usesTheReachedThresholdEvenWhenTheNewValueIsLower() {
+            // Arrange
+            RecordingEffectPort port = new RecordingEffectPort();
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.WOODCUTTING, AbilityType.TREE_FELLER,
+                            levels(1, 60.0, 5, 30.0, 10, 20.0))), port);
+
+            // Act
+            service.applyEffects(PLAYER, SkillType.WOODCUTTING, 7);
+
+            // Assert
+            assertThat(port.calls).containsExactly(
+                    new EffectAssignment(PLAYER, AbilityType.TREE_FELLER, new AbilityValue(30.0)));
+        }
     }
 
-    @Test
-    void applyEffects_ShouldSubmitNothingWhenNoAbilityThresholdApplies() {
-        // Arrange
-        RecordingEffectPort port = new RecordingEffectPort();
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.2))), port);
+    @Nested
+    class Outcomes {
 
-        // Act
-        var belowFirstThreshold = service.applyEffects(PLAYER, SkillType.MINING, 0);
-        var undefinedSkill = service.applyEffects(PLAYER, SkillType.COMBAT, 20);
+        @Test
+        void waitsForTheActualPortOutcomeInsteadOfAssumingScheduledWorkSucceeded() {
+            // Arrange
+            CompletableFuture<PassiveEffectResult> pending = new CompletableFuture<>();
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.COMBAT, AbilityType.MAX_HEALTH, levels(1, 1.25))),
+                    (playerId, ability, value) -> pending);
 
-        // Assert
-        assertThat(belowFirstThreshold).isEmpty();
-        assertThat(undefinedSkill).isEmpty();
-        assertThat(port.calls).isEmpty();
+            // Act
+            CompletionStage<PassiveEffectResult> outcome = service
+                    .applyEffects(PLAYER, SkillType.COMBAT, 5).get(AbilityType.MAX_HEALTH);
+
+            // Assert
+            assertThat(outcome.toCompletableFuture().isDone()).isFalse();
+            pending.complete(PassiveEffectResult.playerUnavailable());
+            assertThat(outcome.toCompletableFuture().join().status())
+                    .isEqualTo(PassiveEffectStatus.PLAYER_UNAVAILABLE);
+        }
+
+        @Test
+        void submitsEverySelectedAbilityAndReturnsImmutableOutcomes() {
+            // Arrange
+            RecordingEffectPort port = new RecordingEffectPort();
+            port.resultFor(AbilityType.ATTACK_DAMAGE, PassiveEffectResult.unsupported());
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.25)),
+                    definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE, levels(1, 1.5))), port);
+
+            // Act
+            Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
+                    service.applyEffects(PLAYER, SkillType.MINING, 5);
+
+            // Assert
+            assertThat(port.calls).containsExactly(
+                    new EffectAssignment(PLAYER, AbilityType.MAX_HEALTH, new AbilityValue(1.25)),
+                    new EffectAssignment(PLAYER, AbilityType.ATTACK_DAMAGE, new AbilityValue(1.5)));
+            assertThat(outcomes.keySet()).containsExactly(
+                    AbilityType.MAX_HEALTH, AbilityType.ATTACK_DAMAGE);
+            assertThat(outcomes.get(AbilityType.MAX_HEALTH).toCompletableFuture().join().status())
+                    .isEqualTo(PassiveEffectStatus.APPLIED);
+            assertThat(outcomes.get(AbilityType.ATTACK_DAMAGE).toCompletableFuture().join().status())
+                    .isEqualTo(PassiveEffectStatus.UNSUPPORTED);
+            assertThatThrownBy(() -> outcomes.clear())
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
     }
 
-    @Test
-    void applyEffects_ShouldUseTheReachedThresholdEvenWhenTheNewValueIsLower() {
-        // Arrange
-        RecordingEffectPort port = new RecordingEffectPort();
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.WOODCUTTING, AbilityType.TREE_FELLER,
-                        levels(1, 60.0, 5, 30.0, 10, 20.0))), port);
+    @Nested
+    class Failures {
 
-        // Act
-        service.applyEffects(PLAYER, SkillType.WOODCUTTING, 7);
+        @Test
+        void reportsPortErrorsPerAbilityAndContinues() {
+            // Arrange
+            RecordingEffectPort port = new RecordingEffectPort();
+            port.throwFor(AbilityType.MAX_HEALTH, new IllegalStateException("scheduler rejected"));
+            port.failFor(AbilityType.ATTACK_DAMAGE, new IllegalArgumentException("player retired"));
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.1)),
+                    definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE, levels(1, 1.2)),
+                    definition(SkillType.MINING, AbilityType.XP_MULTIPLIER, levels(1, 2.0))), port);
 
-        // Assert
-        assertThat(port.calls).containsExactly(
-                new EffectAssignment(PLAYER, AbilityType.TREE_FELLER, new AbilityValue(30.0)));
+            // Act
+            Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
+                    service.applyEffects(PLAYER, SkillType.MINING, 1);
+
+            // Assert
+            assertThat(port.calls).hasSize(3);
+            assertThat(result(outcomes, AbilityType.MAX_HEALTH))
+                    .isEqualTo(PassiveEffectResult.failed("scheduler rejected"));
+            assertThat(result(outcomes, AbilityType.ATTACK_DAMAGE))
+                    .isEqualTo(PassiveEffectResult.failed("player retired"));
+            assertThat(result(outcomes, AbilityType.XP_MULTIPLIER).status())
+                    .isEqualTo(PassiveEffectStatus.APPLIED);
+        }
+
+        @Test
+        void reportsNullPortStageAndResultAsFailures() {
+            // Arrange
+            RecordingEffectPort port = new RecordingEffectPort();
+            port.returnNullFor(AbilityType.MAX_HEALTH);
+            port.returnNullResultFor(AbilityType.ATTACK_DAMAGE);
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.1)),
+                    definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE, levels(1, 1.2))), port);
+
+            // Act
+            Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
+                    service.applyEffects(PLAYER, SkillType.MINING, 1);
+
+            // Assert
+            assertThat(result(outcomes, AbilityType.MAX_HEALTH).status())
+                    .isEqualTo(PassiveEffectStatus.FAILED);
+            assertThat(result(outcomes, AbilityType.ATTACK_DAMAGE).status())
+                    .isEqualTo(PassiveEffectStatus.FAILED);
+        }
     }
 
-    @Test
-    void applyEffects_ShouldWaitForTheActualPortOutcomeInsteadOfAssumingScheduledWorkSucceeded() {
-        // Arrange
-        CompletableFuture<PassiveEffectResult> pending = new CompletableFuture<>();
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.COMBAT, AbilityType.MAX_HEALTH, levels(1, 1.25))),
-                (playerId, ability, value) -> pending);
+    @Nested
+    class DesiredState {
 
-        // Act
-        CompletionStage<PassiveEffectResult> outcome = service
-                .applyEffects(PLAYER, SkillType.COMBAT, 5).get(AbilityType.MAX_HEALTH);
+        @Test
+        void replacesDesiredStateWhenTheSameValueIsAppliedAgain() {
+            // Arrange
+            RecordingEffectPort port = new RecordingEffectPort();
+            PassiveAbilityService service = new PassiveAbilityService(List.of(
+                    definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.25))), port);
 
-        // Assert
-        assertThat(outcome.toCompletableFuture().isDone()).isFalse();
-        pending.complete(PassiveEffectResult.playerUnavailable());
-        assertThat(outcome.toCompletableFuture().join().status())
-                .isEqualTo(PassiveEffectStatus.PLAYER_UNAVAILABLE);
-    }
+            // Act
+            service.applyEffects(PLAYER, SkillType.MINING, 8);
+            Map<AbilityType, AbilityValue> firstState = Map.copyOf(port.desiredState);
+            service.applyEffects(PLAYER, SkillType.MINING, 8);
 
-    @Test
-    void applyEffects_ShouldSubmitEverySelectedAbilityAndReturnImmutableOutcomes() {
-        // Arrange
-        RecordingEffectPort port = new RecordingEffectPort();
-        port.resultFor(AbilityType.ATTACK_DAMAGE, PassiveEffectResult.unsupported());
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.25)),
-                definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE, levels(1, 1.5))), port);
-
-        // Act
-        Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
-                service.applyEffects(PLAYER, SkillType.MINING, 5);
-
-        // Assert
-        assertThat(port.calls).containsExactly(
-                new EffectAssignment(PLAYER, AbilityType.MAX_HEALTH, new AbilityValue(1.25)),
-                new EffectAssignment(PLAYER, AbilityType.ATTACK_DAMAGE, new AbilityValue(1.5)));
-        assertThat(outcomes.keySet()).containsExactly(
-                AbilityType.MAX_HEALTH, AbilityType.ATTACK_DAMAGE);
-        assertThat(outcomes.get(AbilityType.MAX_HEALTH).toCompletableFuture().join().status())
-                .isEqualTo(PassiveEffectStatus.APPLIED);
-        assertThat(outcomes.get(AbilityType.ATTACK_DAMAGE).toCompletableFuture().join().status())
-                .isEqualTo(PassiveEffectStatus.UNSUPPORTED);
-        assertThatThrownBy(() -> outcomes.clear())
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
-
-    @Test
-    void applyEffects_ShouldReportPortErrorsPerAbilityAndContinue() {
-        // Arrange
-        RecordingEffectPort port = new RecordingEffectPort();
-        port.throwFor(AbilityType.MAX_HEALTH, new IllegalStateException("scheduler rejected"));
-        port.failFor(AbilityType.ATTACK_DAMAGE, new IllegalArgumentException("player retired"));
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.1)),
-                definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE, levels(1, 1.2)),
-                definition(SkillType.MINING, AbilityType.XP_MULTIPLIER, levels(1, 2.0))), port);
-
-        // Act
-        Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
-                service.applyEffects(PLAYER, SkillType.MINING, 1);
-
-        // Assert
-        assertThat(port.calls).hasSize(3);
-        assertThat(result(outcomes, AbilityType.MAX_HEALTH))
-                .isEqualTo(PassiveEffectResult.failed("scheduler rejected"));
-        assertThat(result(outcomes, AbilityType.ATTACK_DAMAGE))
-                .isEqualTo(PassiveEffectResult.failed("player retired"));
-        assertThat(result(outcomes, AbilityType.XP_MULTIPLIER).status())
-                .isEqualTo(PassiveEffectStatus.APPLIED);
-    }
-
-    @Test
-    void applyEffects_ShouldReportNullPortStageAndResultAsFailures() {
-        // Arrange
-        RecordingEffectPort port = new RecordingEffectPort();
-        port.returnNullFor(AbilityType.MAX_HEALTH);
-        port.returnNullResultFor(AbilityType.ATTACK_DAMAGE);
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.1)),
-                definition(SkillType.MINING, AbilityType.ATTACK_DAMAGE, levels(1, 1.2))), port);
-
-        // Act
-        Map<AbilityType, CompletionStage<PassiveEffectResult>> outcomes =
-                service.applyEffects(PLAYER, SkillType.MINING, 1);
-
-        // Assert
-        assertThat(result(outcomes, AbilityType.MAX_HEALTH).status())
-                .isEqualTo(PassiveEffectStatus.FAILED);
-        assertThat(result(outcomes, AbilityType.ATTACK_DAMAGE).status())
-                .isEqualTo(PassiveEffectStatus.FAILED);
-    }
-
-    @Test
-    void applyEffects_ShouldReplaceDesiredStateWhenTheSameValueIsAppliedAgain() {
-        // Arrange
-        RecordingEffectPort port = new RecordingEffectPort();
-        PassiveAbilityService service = new PassiveAbilityService(List.of(
-                definition(SkillType.MINING, AbilityType.MAX_HEALTH, levels(1, 1.25))), port);
-
-        // Act
-        service.applyEffects(PLAYER, SkillType.MINING, 8);
-        Map<AbilityType, AbilityValue> firstState = Map.copyOf(port.desiredState);
-        service.applyEffects(PLAYER, SkillType.MINING, 8);
-
-        // Assert
-        assertThat(port.desiredState).isEqualTo(firstState);
-        assertThat(port.desiredState).containsEntry(AbilityType.MAX_HEALTH, new AbilityValue(1.25));
-        assertThat(port.calls).hasSize(2);
+            // Assert
+            assertThat(port.desiredState).isEqualTo(firstState);
+            assertThat(port.desiredState).containsEntry(AbilityType.MAX_HEALTH, new AbilityValue(1.25));
+            assertThat(port.calls).hasSize(2);
+        }
     }
 
     private static PassiveEffectResult result(

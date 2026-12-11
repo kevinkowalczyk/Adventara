@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,141 +26,149 @@ class QuestAreaDefinitionTest {
     private final ObjectiveAreaRule areaRule = new ObjectiveAreaRule();
     private final ObjectivesUniqueTargetRule uniqueTargetRule = new ObjectivesUniqueTargetRule();
 
-    @Test
-    void map_ShouldReadTheStandaloneRadiusTestQuest() throws Exception {
-        // Arrange
-        try (var input = getClass().getResourceAsStream("/quests/area_test.yml")) {
-            QuestConfig config = parser.parse(input);
+    @Nested
+    class MapArea {
+
+        @Test
+        void readsTheStandaloneRadiusTestQuest() throws Exception {
+            // Arrange
+            try (var input = getClass().getResourceAsStream("/quests/area_test.yml")) {
+                QuestConfig config = parser.parse(input);
+
+                // Act
+                var errors = areaRule.validate(context(config));
+                var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
+
+                // Assert
+                assertThat(errors).isEmpty();
+                assertThat(objective.area()).contains(
+                        new QuestArea(
+                                "world",
+                                120,
+                                -340,
+                                20,
+                                Optional.of("Oakwood Village")
+                        )
+                );
+                assertThat(objective.amount()).isEqualTo(3);
+            }
+        }
+
+        @Test
+        void readsCenterAndRadiusAndAllowsSameTargetWithIndependentAreas() {
+            // Arrange
+            QuestConfig config = parse("""
+                    id: village_watch
+                    name: Village Watch
+                    objectives:
+                      - key: village
+                        title: Defend the village
+                        type: ENTITY_KILL
+                        target: minecraft:zombie
+                        amount: 20
+                        area:
+                          world: world
+                          center:
+                            x: 10
+                            z: -10
+                          radius: 20
+                      - key: outside
+                        title: Defeat goblins anywhere
+                        type: ENTITY_KILL
+                        target: minecraft:zombie
+                    """);
+            var context = context(config);
 
             // Act
-            var errors = areaRule.validate(context(config));
+            var errors = areaRule.validate(context);
+            var targetErrors = uniqueTargetRule.validate(context);
             var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
 
             // Assert
             assertThat(errors).isEmpty();
-            assertThat(objective.area()).contains(
-                    new QuestArea(
-                            "world",
-                            120,
-                            -340,
-                            20,
-                            Optional.of("Oakwood Village")
-                    )
-            );
-            assertThat(objective.amount()).isEqualTo(3);
+            assertThat(targetErrors).isEmpty();
+            assertThat(objective.area()).contains(new QuestArea("world", 10, -10, 20));
+            assertThat(objective.area().orElseThrow().contains(new WorldPosition("world", 30, -10)))
+                    .isTrue();
         }
     }
 
-    @Test
-    void map_ShouldReadCenterAndRadiusAndAllowSameTargetWithIndependentAreas() {
-        // Arrange
-        QuestConfig config = parse("""
-                id: village_watch
-                name: Village Watch
-                objectives:
-                  - key: village
-                    title: Defend the village
-                    type: ENTITY_KILL
-                    target: minecraft:zombie
-                    amount: 20
-                    area:
-                      world: world
-                      center:
-                        x: 10
-                        z: -10
-                      radius: 20
-                  - key: outside
-                    title: Defeat goblins anywhere
-                    type: ENTITY_KILL
-                    target: minecraft:zombie
-                """);
-        var context = context(config);
+    @Nested
+    class Validate {
 
-        // Act
-        var errors = areaRule.validate(context);
-        var targetErrors = uniqueTargetRule.validate(context);
-        var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
+        @ParameterizedTest
+        @CsvSource({
+                "'{}', area.world",
+                "'world: world', area.center",
+                "'world: world, center: {x: 0}, radius: 10', area.center.z",
+                "'world: world, center: {x: .nan, z: 0}, radius: 10', area.center.x",
+                "'world: world, center: {x: 0, z: .inf}, radius: 10', area.center.z",
+                "'world: world, center: {x: 0, z: 0}', area.radius",
+                "'world: world, center: {x: 0, z: 0}, radius: 0', area.radius",
+                "'world: world, center: {x: 0, z: 0}, radius: -10', area.radius",
+                "'world: world, center: {x: 0, z: 0}, radius: .nan', area.radius",
+                "'world: world, center: {x: 0, z: 0}, radius: .inf', area.radius"
+        })
+        void reportsIncompleteAndNonFiniteAreaData(String area, String field) {
+            // Arrange
+            QuestConfig config = parse("""
+                    name: Village Watch
+                    objectives:
+                      - key: village
+                        type: ENTITY_KILL
+                        target: minecraft:zombie
+                        area: {%s}
+                    """.formatted(area.equals("{}") ? "" : area));
 
-        // Assert
-        assertThat(errors).isEmpty();
-        assertThat(targetErrors).isEmpty();
-        assertThat(objective.area()).contains(new QuestArea("world", 10, -10, 20));
-        assertThat(objective.area().orElseThrow().contains(new WorldPosition("world", 30, -10)))
-                .isTrue();
-    }
+            // Act
+            var errors = areaRule.validate(context(config));
 
-    @ParameterizedTest
-    @CsvSource({
-            "'{}', area.world",
-            "'world: world', area.center",
-            "'world: world, center: {x: 0}, radius: 10', area.center.z",
-            "'world: world, center: {x: .nan, z: 0}, radius: 10', area.center.x",
-            "'world: world, center: {x: 0, z: .inf}, radius: 10', area.center.z",
-            "'world: world, center: {x: 0, z: 0}', area.radius",
-            "'world: world, center: {x: 0, z: 0}, radius: 0', area.radius",
-            "'world: world, center: {x: 0, z: 0}, radius: -10', area.radius",
-            "'world: world, center: {x: 0, z: 0}, radius: .nan', area.radius",
-            "'world: world, center: {x: 0, z: 0}, radius: .inf', area.radius"
-    })
-    void validate_ShouldReportIncompleteAndNonFiniteAreaData(String area, String field) {
-        // Arrange
-        QuestConfig config = parse("""
-                name: Village Watch
-                objectives:
-                  - key: village
-                    type: ENTITY_KILL
-                    target: minecraft:zombie
-                    area: {%s}
-                """.formatted(area.equals("{}") ? "" : area));
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .anyMatch(message -> message.contains(field));
+        }
 
-        // Act
-        var errors = areaRule.validate(context(config));
+        @ParameterizedTest
+        @CsvSource({"BLOCK_BREAK, minecraft:oak_log", "DISCOVER_STRUCTURE, VILLAGE", "DELIVERY, minecraft:zombie"})
+        void rejectsAreasForNonKillObjectives(String type, String target) {
+            // Arrange
+            QuestConfig config = parse("""
+                    name: Invalid objective
+                    objectives:
+                      - key: invalid
+                        type: %s
+                        target: %s
+                        area:
+                          world: world
+                          center:
+                            x: 0
+                            z: 0
+                          radius: 10
+                    """.formatted(type, target));
 
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .anyMatch(message -> message.contains(field));
-    }
+            // Act
+            var errors = areaRule.validate(context(config));
 
-    @ParameterizedTest
-    @CsvSource({"BLOCK_BREAK, minecraft:oak_log", "DISCOVER_STRUCTURE, VILLAGE", "DELIVERY, minecraft:zombie"})
-    void validate_ShouldRejectAreasForNonKillObjectives(String type, String target) {
-        // Arrange
-        QuestConfig config = parse("""
-                name: Invalid objective
-                objectives:
-                  - key: invalid
-                    type: %s
-                    target: %s
-                    area:
-                      world: world
-                      center:
-                        x: 0
-                        z: 0
-                      radius: 10
-                """.formatted(type, target));
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective 'invalid': area is only supported for entity kill targets");
+        }
 
-        // Act
-        var errors = areaRule.validate(context(config));
+        @Test
+        void ignoresMissingObjectivesAndObjectivesWithoutAreas() {
+            // Arrange
+            QuestConfig missingObjectives = new QuestConfig();
+            missingObjectives.setObjectives(null);
+            QuestConfig unscoped = parse("objectives:\n  - type: ENTITY_KILL\n    target: minecraft:zombie\n  - null");
 
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective 'invalid': area is only supported for entity kill targets");
-    }
+            // Act
+            var missingErrors = areaRule.validate(context(missingObjectives));
+            var unscopedErrors = areaRule.validate(context(unscoped));
 
-    @Test
-    void validate_ShouldIgnoreMissingObjectivesAndObjectivesWithoutAreas() {
-        // Arrange
-        QuestConfig missingObjectives = new QuestConfig();
-        missingObjectives.setObjectives(null);
-        QuestConfig unscoped = parse("objectives:\n  - type: ENTITY_KILL\n    target: minecraft:zombie\n  - null");
-
-        // Act
-        var missingErrors = areaRule.validate(context(missingObjectives));
-        var unscopedErrors = areaRule.validate(context(unscoped));
-
-        // Assert
-        assertThat(missingErrors).isEmpty();
-        assertThat(unscopedErrors).isEmpty();
+            // Assert
+            assertThat(missingErrors).isEmpty();
+            assertThat(unscopedErrors).isEmpty();
+        }
     }
 
     private QuestConfig parse(String yaml) {

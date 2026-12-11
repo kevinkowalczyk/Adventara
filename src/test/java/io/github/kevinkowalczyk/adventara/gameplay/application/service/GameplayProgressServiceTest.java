@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -48,102 +49,118 @@ class GameplayProgressServiceTest {
                 return enemyReward;
             }, skills);
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void recordBlockBreak_ShouldResolveQuestAndXpIndependently(boolean xp) {
-        // Arrange
-        blockReward = xp ? Optional.of(new SkillExperienceReward(SkillType.WOODCUTTING, 5))
-                : Optional.empty();
+    @Nested
+    class RecordBlockBreak {
 
-        // Act
-        service.recordBlockBreak(PLAYER, BLOCK);
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void resolvesQuestAndXpIndependently(boolean xp) {
+            // Arrange
+            blockReward = xp ? Optional.of(new SkillExperienceReward(SkillType.WOODCUTTING, 5))
+                    : Optional.empty();
 
-        // Assert
-        assertThat(rewardedBlock).isSameAs(BLOCK);
-        assertThat(actions.blocks).hasSize(1);
-        assertThat(actions.blocks.getFirst().getSource()).isSameAs(BLOCK);
-        assertThat(actions.blocks.getFirst().getPlayer()).isEqualTo(PLAYER);
-        assertThat(actions.kills).isEmpty();
-        assertThat(skills.awards).hasSize(xp ? 1 : 0);
-        if (xp) {
-            assertThat(skills.awards).containsExactly(
-                    new Award(PLAYER, 5, SkillType.WOODCUTTING, XpSource.BLOCK_BREAK));
+            // Act
+            service.recordBlockBreak(PLAYER, BLOCK);
+
+            // Assert
+            assertThat(rewardedBlock).isSameAs(BLOCK);
+            assertThat(actions.blocks).hasSize(1);
+            assertThat(actions.blocks.getFirst().getSource()).isSameAs(BLOCK);
+            assertThat(actions.blocks.getFirst().getPlayer()).isEqualTo(PLAYER);
+            assertThat(actions.kills).isEmpty();
+            assertThat(skills.awards).hasSize(xp ? 1 : 0);
+            if (xp) {
+                assertThat(skills.awards).containsExactly(
+                        new Award(PLAYER, 5, SkillType.WOODCUTTING, XpSource.BLOCK_BREAK));
+            }
         }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void recordEntityKill_ShouldRetainDeathPositionAndAwardXpOnce(boolean xp) {
-        // Arrange
-        enemyReward = xp ? Optional.of(new SkillExperienceReward(SkillType.COMBAT, 2))
-                : Optional.empty();
+    @Nested
+    class RecordEntityKill {
 
-        // Act
-        service.recordEntityKill(PLAYER, ENEMY, DEATH);
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void retainsDeathPositionAndAwardsXpOnce(boolean xp) {
+            // Arrange
+            enemyReward = xp ? Optional.of(new SkillExperienceReward(SkillType.COMBAT, 2))
+                    : Optional.empty();
 
-        // Assert
-        assertThat(rewardedEnemy).isSameAs(ENEMY);
-        assertThat(actions.kills).hasSize(1);
-        assertThat(actions.kills.getFirst().getSource()).isSameAs(ENEMY);
-        assertThat(actions.kills.getFirst().getPlayer()).isEqualTo(PLAYER);
-        assertThat(actions.kills.getFirst().getPosition()).isSameAs(DEATH);
-        assertThat(actions.blocks).isEmpty();
-        assertThat(skills.awards).hasSize(xp ? 1 : 0);
-        if (xp) {
+            // Act
+            service.recordEntityKill(PLAYER, ENEMY, DEATH);
+
+            // Assert
+            assertThat(rewardedEnemy).isSameAs(ENEMY);
+            assertThat(actions.kills).hasSize(1);
+            assertThat(actions.kills.getFirst().getSource()).isSameAs(ENEMY);
+            assertThat(actions.kills.getFirst().getPlayer()).isEqualTo(PLAYER);
+            assertThat(actions.kills.getFirst().getPosition()).isSameAs(DEATH);
+            assertThat(actions.blocks).isEmpty();
+            assertThat(skills.awards).hasSize(xp ? 1 : 0);
+            if (xp) {
+                assertThat(skills.awards).containsExactly(
+                        new Award(PLAYER, 2, SkillType.COMBAT, XpSource.ENTITY_KILL));
+            }
+        }
+    }
+
+    @Nested
+    class RecordActions {
+
+        @Test
+        void doesNotAddAnEventSubscriberThatAwardsXpAgain() {
+            // Arrange
+            blockReward = Optional.of(new SkillExperienceReward(SkillType.WOODCUTTING, 5));
+            enemyReward = Optional.of(new SkillExperienceReward(SkillType.COMBAT, 2));
+
+            // Act
+            service.recordBlockBreak(PLAYER, BLOCK);
+            service.recordEntityKill(PLAYER, ENEMY, DEATH);
+            actions.publish(actions.blocks.getFirst());
+            actions.publish(actions.kills.getFirst());
+
+            // Assert
             assertThat(skills.awards).containsExactly(
+                    new Award(PLAYER, 5, SkillType.WOODCUTTING, XpSource.BLOCK_BREAK),
                     new Award(PLAYER, 2, SkillType.COMBAT, XpSource.ENTITY_KILL));
         }
-    }
 
-    @Test
-    void recordActions_ShouldNotAddAnEventSubscriberThatAwardsXpAgain() {
-        // Arrange
-        blockReward = Optional.of(new SkillExperienceReward(SkillType.WOODCUTTING, 5));
-        enemyReward = Optional.of(new SkillExperienceReward(SkillType.COMBAT, 2));
+        @Test
+        void preservesSubscriberFailureIsolationForSyntheticBreaks() {
+            // Arrange
+            blockReward = Optional.of(new SkillExperienceReward(SkillType.WOODCUTTING, 5));
+            enemyReward = Optional.of(new SkillExperienceReward(SkillType.COMBAT, 2));
+            skills.failure = new IllegalStateException("XP service unavailable");
 
-        // Act
-        service.recordBlockBreak(PLAYER, BLOCK);
-        service.recordEntityKill(PLAYER, ENEMY, DEATH);
-        actions.publish(actions.blocks.getFirst());
-        actions.publish(actions.kills.getFirst());
+            // Act & Assert
+            assertThatCode(() -> service.recordBlockBreak(PLAYER, BLOCK)).doesNotThrowAnyException();
+            assertThatCode(() -> service.recordEntityKill(PLAYER, ENEMY, DEATH)).doesNotThrowAnyException();
 
-        // Assert
-        assertThat(skills.awards).containsExactly(
-                new Award(PLAYER, 5, SkillType.WOODCUTTING, XpSource.BLOCK_BREAK),
-                new Award(PLAYER, 2, SkillType.COMBAT, XpSource.ENTITY_KILL));
-    }
+            // Assert
+            assertThat(actions.blocks).hasSize(1);
+            assertThat(actions.kills).hasSize(1);
+            assertThat(skills.attempts).isEqualTo(2);
+        }
 
-    @Test
-    void recordActions_ShouldPreserveSubscriberFailureIsolationForSyntheticBreaks() {
-        // Arrange
-        blockReward = Optional.of(new SkillExperienceReward(SkillType.WOODCUTTING, 5));
-        enemyReward = Optional.of(new SkillExperienceReward(SkillType.COMBAT, 2));
-        skills.failure = new IllegalStateException("XP service unavailable");
+        @Test
+        void rejectsMissingIdentityOrSnapshotsBeforePublication() {
+            // Act & Assert
+            assertThatThrownBy(() -> service.recordBlockBreak(null, BLOCK))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> service.recordBlockBreak(PLAYER, null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> service.recordEntityKill(null, ENEMY, DEATH))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> service.recordEntityKill(PLAYER, null, DEATH))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> service.recordEntityKill(PLAYER, ENEMY, null))
+                    .isInstanceOf(NullPointerException.class);
 
-        // Act / Assert
-        assertThatCode(() -> service.recordBlockBreak(PLAYER, BLOCK)).doesNotThrowAnyException();
-        assertThatCode(() -> service.recordEntityKill(PLAYER, ENEMY, DEATH)).doesNotThrowAnyException();
-        assertThat(actions.blocks).hasSize(1);
-        assertThat(actions.kills).hasSize(1);
-        assertThat(skills.attempts).isEqualTo(2);
-    }
-
-    @Test
-    void recordActions_ShouldRejectMissingIdentityOrSnapshotsBeforePublication() {
-        // Act / Assert
-        assertThatThrownBy(() -> service.recordBlockBreak(null, BLOCK))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> service.recordBlockBreak(PLAYER, null))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> service.recordEntityKill(null, ENEMY, DEATH))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> service.recordEntityKill(PLAYER, null, DEATH))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> service.recordEntityKill(PLAYER, ENEMY, null))
-                .isInstanceOf(NullPointerException.class);
-        assertThat(skills.awards).isEmpty();
-        assertThat(actions.blocks).isEmpty();
-        assertThat(actions.kills).isEmpty();
+            // Assert
+            assertThat(skills.awards).isEmpty();
+            assertThat(actions.blocks).isEmpty();
+            assertThat(actions.kills).isEmpty();
+        }
     }
 
     private static final class CapturedActions implements DomainEventPublisher {
@@ -176,7 +193,5 @@ class GameplayProgressServiceTest {
             }
             awards.add(new Award(player, amount, skillType, source));
         }
-
-
     }
 }

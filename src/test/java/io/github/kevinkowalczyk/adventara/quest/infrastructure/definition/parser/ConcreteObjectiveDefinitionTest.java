@@ -1,6 +1,5 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -10,8 +9,10 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
@@ -27,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -55,402 +57,419 @@ class ConcreteObjectiveDefinitionTest {
         }
     });
 
-    @Test
-    void parse_ShouldRetainRawKeysAndMapExactBlockAndEnemyObjectives() {
-        // Arrange
-        QuestConfig config = parse("""
-                name: Stone and zombies
-                objectives:
-                  - key: stone
-                    title: Mine stone
-                    type: BLOCK_BREAK
-                    target: minecraft:stone
-                    amount: 8
-                  - key: zombies
-                    title: Defend Oakwood
-                    type: ENTITY_KILL
-                    target: minecraft:zombie
-                    amount: 3
-                    area:
-                      world: world
-                      center:
-                        x: 10
-                        z: 20
-                      radius: 5
-                """);
+    @Nested
+    class Parse {
 
-        // Act
-        var sourceErrors = sourceRule.validate(context(config));
-        var areaErrors = areaRule.validate(context(config));
-        var block = (BlockObjective) factory.create(config.getObjectives().getFirst());
-        var enemy = (EntityKillObjective) factory.create(config.getObjectives().getLast());
+        @Test
+        void retainsRawKeysAndMapsExactBlockAndEnemyObjectives() {
+            // Arrange
+            QuestConfig config = parse("""
+                    name: Stone and zombies
+                    objectives:
+                      - key: stone
+                        title: Mine stone
+                        type: BLOCK_BREAK
+                        target: minecraft:stone
+                        amount: 8
+                      - key: zombies
+                        title: Defend Oakwood
+                        type: ENTITY_KILL
+                        target: minecraft:zombie
+                        amount: 3
+                        area:
+                          world: world
+                          center:
+                            x: 10
+                            z: 20
+                          radius: 5
+                    """);
 
-        // Assert
-        assertThat(sourceErrors).isEmpty();
-        assertThat(areaErrors).isEmpty();
-        assertThat(config.getObjectives().getFirst().getTarget()).isEqualTo("minecraft:stone");
-        assertThat(block.target()).isEqualTo(BlockKey.minecraft("stone"));
-        assertThat(block.amount()).isEqualTo(8);
-        assertThat(enemy.target()).isEqualTo(EnemyKey.minecraft("zombie"));
-        assertThat(enemy.matches(EnemyKey.minecraft("zombie"), new WorldPosition("world", 15, 20)))
-                .isTrue();
-    }
+            // Act
+            var sourceErrors = sourceRule.validate(context(config));
+            var areaErrors = areaRule.validate(context(config));
+            var block = (BlockObjective) factory.create(config.getObjectives().getFirst());
+            var enemy = (EntityKillObjective) factory.create(config.getObjectives().getLast());
 
-    @ParameterizedTest
-    @CsvSource({
-            "BLOCK_BREAK, minecraft:missing, unsupported block",
-            "BLOCK_BREAK, minecraft:zombie, unsupported block",
-            "ENTITY_KILL, minecraft:stone, unsupported enemy",
-            "ENTITY_KILL, custom:missing, unsupported enemy",
-            "BLOCK_BREAK, stone, invalid target",
-            "ENTITY_KILL, Minecraft:Zombie, invalid target",
-            "DISCOVER_STRUCTURE, minecraft:stone, unknown structure target",
-            "DISCOVER_STRUCTURE, NOT_A_STRUCTURE, unknown structure target"
-    })
-    void validate_ShouldRejectUnknownMalformedAndWrongKindTargets(
-            String type, String target, String message) {
-        // Arrange
-        QuestConfig config = parse("""
-                name: Invalid source
-                objectives:
-                  - key: invalid
-                    type: %s
-                    target: %s
-                """.formatted(type, target));
-
-        // Act
-        var errors = sourceRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .singleElement().asString().contains("invalid", target, message);
-    }
-
-    @Test
-    void parse_ShouldCreateAnExplicitBlockTagObjective() {
-        // Arrange
-        QuestConfig config = parse("""
-                name: Logs
-                objectives:
-                  - key: logs
-                    title: Gather logs
-                    type: BLOCK_BREAK
-                    tag: minecraft:logs
-                """);
-
-        // Act
-        var errors = sourceRule.validate(context(config));
-        var objective = factory.create(config.getObjectives().getFirst());
-
-        // Assert
-        assertThat(errors).isEmpty();
-        assertThat(objective).isEqualTo(new BlockTagObjective(
-                ObjectiveKey.of("logs"), "Gather logs", new BlockTagKey("minecraft:logs"), 1));
-    }
-
-    @Test
-    void parse_ShouldMapTheExistingStructureVocabularyDirectly() {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: village
-                    title: Find a village
-                    type: DISCOVER_STRUCTURE
-                    target: VILLAGE
-                """);
-
-        // Act
-        var errors = sourceRule.validate(context(config));
-        var objective = factory.create(config.getObjectives().getFirst());
-
-        // Assert
-        assertThat(errors).isEmpty();
-        assertThat(objective).isEqualTo(new StructureObjective(
-                ObjectiveKey.of("village"), "Find a village", StructureType.VILLAGE, 1));
-    }
-
-    @ParameterizedTest
-    @CsvSource({"minecraft:missing, unsupported block tag", "logs, invalid tag"})
-    void validate_ShouldRejectUnknownOrMalformedBlockTags(String tag, String message) {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: logs
-                    type: BLOCK_BREAK
-                    tag: %s
-                """.formatted(tag));
-
-        // Act
-        var errors = sourceRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .singleElement().asString().contains(message);
-    }
-
-    @Test
-    void validate_ShouldRequireAnExplicitActionType() {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: stone
-                    title: Mine stone
-                    target: minecraft:stone
-                """);
-
-        // Act
-        var errors = objectivesRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective 'stone' must define type");
-    }
-
-    @ParameterizedTest
-    @CsvSource({"'target: minecraft:stone, tag: minecraft:logs'", "''"})
-    void validate_ShouldRequireExactlyOneTargetOrTagForBlockActions(String fields) {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: logs
-                    title: Logs
-                    type: BLOCK_BREAK
-                """);
-        var objective = config.getObjectives().getFirst();
-        if (!fields.isEmpty()) {
-            objective.setTarget("minecraft:stone");
-            objective.setTag("minecraft:logs");
+            // Assert
+            assertThat(sourceErrors).isEmpty();
+            assertThat(areaErrors).isEmpty();
+            assertThat(config.getObjectives().getFirst().getTarget()).isEqualTo("minecraft:stone");
+            assertThat(block.target()).isEqualTo(BlockKey.minecraft("stone"));
+            assertThat(block.amount()).isEqualTo(8);
+            assertThat(enemy.target()).isEqualTo(EnemyKey.minecraft("zombie"));
+            assertThat(enemy.matches(EnemyKey.minecraft("zombie"), new WorldPosition("world", 15, 20)))
+                    .isTrue();
         }
 
-        // Act
-        var errors = objectivesRule.validate(context(config));
+        @Test
+        void createsAnExplicitBlockTagObjective() {
+            // Arrange
+            QuestConfig config = parse("""
+                    name: Logs
+                    objectives:
+                      - key: logs
+                        title: Gather logs
+                        type: BLOCK_BREAK
+                        tag: minecraft:logs
+                    """);
 
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective 'logs' must define exactly one of target or tag");
-    }
+            // Act
+            var errors = sourceRule.validate(context(config));
+            var objective = factory.create(config.getObjectives().getFirst());
 
-    @ParameterizedTest
-    @CsvSource({"BLOCK_BREAK, BLOCK_BREAK, 2", "BLOCK_BREAK, ENTITY_KILL, 0", "DISCOVER_STRUCTURE, DISCOVER_STRUCTURE, 2"})
-    void validate_ShouldDistinguishActionTypesWhenCheckingDuplicateTargets(
-            String firstType, String secondType, int expectedErrors) {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: first
-                    title: First
-                    type: %s
-                    target: minecraft:stone
-                  - key: second
-                    title: Second
-                    type: %s
-                    target: minecraft:stone
-                """.formatted(firstType, secondType));
-
-        // Act
-        var errors = uniqueRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).hasSize(expectedErrors);
-    }
-
-    @Test
-    void validate_ShouldRejectAnAreaForExactBlockObjectives() {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: stone
-                    type: BLOCK_BREAK
-                    target: minecraft:stone
-                    area:
-                      world: world
-                      center:
-                        x: 0
-                        z: 0
-                      radius: 5
-                """);
-
-        // Act
-        var errors = areaRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective 'stone': area is only supported for entity kill targets");
-    }
-
-    @Test
-    void validate_ShouldRejectTargetFieldsOnDeliveryObjectives() {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: delivery
-                    title: Bring stone
-                    type: DELIVERY
-                    npc: farmer
-                    item: minecraft:stone
-                    target: minecraft:stone
-                """);
-
-        // Act
-        var errors = objectivesRule.validate(context(config));
-        var sourceErrors = sourceRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective \"delivery\" must not define target");
-        assertThat(sourceErrors).isEmpty();
-    }
-
-    @Test
-    void validateSources_ShouldLeaveMissingObjectivesToTheRequiredFieldsRule() {
-        // Arrange
-        QuestConfig config = new QuestConfig();
-        config.setObjectives(null);
-
-        // Act
-        var errors = sourceRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).isEmpty();
-    }
-
-    @Test
-    void validateSources_ShouldSkipIncompleteFieldsWithoutInterpretingThemAsKeys() {
-        // Arrange
-        QuestConfig config = new QuestConfig();
-        ObjectiveConfig missingTarget = new ObjectiveConfig();
-        ObjectiveConfig blankTarget = new ObjectiveConfig();
-        blankTarget.setType(ObjectiveType.ENTITY_KILL);
-        blankTarget.setTarget(" ");
-        config.setObjectives(Arrays.asList(null, missingTarget, blankTarget));
-
-        // Act
-        var errors = sourceRule.validate(context(config));
-
-        // Assert
-        assertThat(errors).isEmpty();
-    }
-
-    @ParameterizedTest
-    @CsvSource({"target, has no target", "tag, tag must not be blank"})
-    void validate_ShouldRejectBlankBlockSelectors(String field, String expectedMessage) {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: block
-                    title: Break blocks
-                    type: BLOCK_BREAK
-                """);
-        var objective = config.getObjectives().getFirst();
-        if (field.equals("target")) {
-            objective.setTarget(" ");
-        } else {
-            objective.setTag(" ");
+            // Assert
+            assertThat(errors).isEmpty();
+            assertThat(objective).isEqualTo(new BlockTagObjective(
+                    ObjectiveKey.of("logs"), "Gather logs", new BlockTagKey("minecraft:logs"), 1));
         }
 
-        // Act
-        var errors = objectivesRule.validate(context(config));
+        @Test
+        void mapsTheExistingStructureVocabularyDirectly() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: village
+                        title: Find a village
+                        type: DISCOVER_STRUCTURE
+                        target: VILLAGE
+                    """);
 
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .singleElement().asString().contains(expectedMessage);
+            // Act
+            var errors = sourceRule.validate(context(config));
+            var objective = factory.create(config.getObjectives().getFirst());
+
+            // Assert
+            assertThat(errors).isEmpty();
+            assertThat(objective).isEqualTo(new StructureObjective(
+                    ObjectiveKey.of("village"), "Find a village", StructureType.VILLAGE, 1));
+        }
     }
 
-    @ParameterizedTest
-    @CsvSource({"ENTITY_KILL, minecraft:zombie", "DISCOVER_STRUCTURE, VILLAGE",
-            "DELIVERY, ''"})
-    void validate_ShouldRejectBlockTagsForOtherActions(String type, String target) {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: invalid_tag
-                    title: Invalid tag
-                    type: %s
-                    tag: minecraft:logs
-                """.formatted(type));
-        var objective = config.getObjectives().getFirst();
-        if (type.equals("DELIVERY")) {
-            objective.setNpc("farmer");
-            objective.setItem("minecraft:stone");
-        } else {
+    @Nested
+    class ValidateSources {
+
+        @ParameterizedTest
+        @CsvSource({
+                "BLOCK_BREAK, minecraft:missing, unsupported block",
+                "BLOCK_BREAK, minecraft:zombie, unsupported block",
+                "ENTITY_KILL, minecraft:stone, unsupported enemy",
+                "ENTITY_KILL, custom:missing, unsupported enemy",
+                "BLOCK_BREAK, stone, invalid target",
+                "ENTITY_KILL, Minecraft:Zombie, invalid target",
+                "DISCOVER_STRUCTURE, minecraft:stone, unknown structure target",
+                "DISCOVER_STRUCTURE, NOT_A_STRUCTURE, unknown structure target"
+        })
+        void rejectsUnknownMalformedAndWrongKindTargets(String type, String target, String message) {
+            // Arrange
+            QuestConfig config = parse("""
+                    name: Invalid source
+                    objectives:
+                      - key: invalid
+                        type: %s
+                        target: %s
+                    """.formatted(type, target));
+
+            // Act
+            var errors = sourceRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .singleElement().asString().contains("invalid", target, message);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"minecraft:missing, unsupported block tag", "logs, invalid tag"})
+        void rejectsUnknownOrMalformedBlockTags(String tag, String message) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: logs
+                        type: BLOCK_BREAK
+                        tag: %s
+                    """.formatted(tag));
+
+            // Act
+            var errors = sourceRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .singleElement().asString().contains(message);
+        }
+
+        @Test
+        void leavesMissingObjectivesToTheRequiredFieldsRule() {
+            // Arrange
+            QuestConfig config = new QuestConfig();
+            config.setObjectives(null);
+
+            // Act
+            var errors = sourceRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        @Test
+        void skipsIncompleteFieldsWithoutInterpretingThemAsKeys() {
+            // Arrange
+            QuestConfig config = new QuestConfig();
+            ObjectiveConfig missingTarget = new ObjectiveConfig();
+            ObjectiveConfig blankTarget = new ObjectiveConfig();
+            blankTarget.setType(ObjectiveType.ENTITY_KILL);
+            blankTarget.setTarget(" ");
+            config.setObjectives(Arrays.asList(null, missingTarget, blankTarget));
+
+            // Act
+            var errors = sourceRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"BLOCK_BREAK,", "BLOCK_BREAK, ''", "BLOCK_BREAK, ' '",
+                "DISCOVER_STRUCTURE,", "DISCOVER_STRUCTURE, ''", "DISCOVER_STRUCTURE, ' '"})
+        void leavesMissingBlockAndStructureTargetsToRequiredFields(ObjectiveType type, String target) {
+            // Arrange
+            QuestConfig config = new QuestConfig();
+            ObjectiveConfig objective = new ObjectiveConfig();
+            objective.setKey("missing_target");
+            objective.setTitle("Missing target");
+            objective.setType(type);
             objective.setTarget(target);
+            config.setObjectives(List.of(objective));
+
+            // Act
+            var sourceErrors = sourceRule.validate(context(config));
+            var requiredFieldErrors = objectivesRule.validate(context(config));
+
+            // Assert
+            assertThat(sourceErrors).isEmpty();
+            assertThat(requiredFieldErrors).hasSize(1);
+        }
+    }
+
+    @Nested
+    class ValidateObjectives {
+
+        @Test
+        void requiresAnExplicitActionType() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: stone
+                        title: Mine stone
+                        target: minecraft:stone
+                    """);
+
+            // Act
+            var errors = objectivesRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective 'stone' must define type");
         }
 
-        // Act
-        var errors = objectivesRule.validate(context(config));
+        @ParameterizedTest
+        @CsvSource({"'target: minecraft:stone, tag: minecraft:logs'", "''"})
+        void requiresExactlyOneTargetOrTagForBlockActions(String fields) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: logs
+                        title: Logs
+                        type: BLOCK_BREAK
+                    """);
+            var objective = config.getObjectives().getFirst();
+            if (!fields.isEmpty()) {
+                objective.setTarget("minecraft:stone");
+                objective.setTag("minecraft:logs");
+            }
 
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective \"invalid_tag\" must not define tag");
+            // Act
+            var errors = objectivesRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective 'logs' must define exactly one of target or tag");
+        }
+
+        @ParameterizedTest
+        @CsvSource({"target, has no target", "tag, tag must not be blank"})
+        void rejectsBlankBlockSelectors(String field, String expectedMessage) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: block
+                        title: Break blocks
+                        type: BLOCK_BREAK
+                    """);
+            var objective = config.getObjectives().getFirst();
+            if (field.equals("target")) {
+                objective.setTarget(" ");
+            } else {
+                objective.setTag(" ");
+            }
+
+            // Act
+            var errors = objectivesRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .singleElement().asString().contains(expectedMessage);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"ENTITY_KILL, minecraft:zombie", "DISCOVER_STRUCTURE, VILLAGE",
+                "DELIVERY, ''"})
+        void rejectsBlockTagsForOtherActions(String type, String target) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: invalid_tag
+                        title: Invalid tag
+                        type: %s
+                        tag: minecraft:logs
+                    """.formatted(type));
+            var objective = config.getObjectives().getFirst();
+            if (type.equals("DELIVERY")) {
+                objective.setNpc("farmer");
+                objective.setItem("minecraft:stone");
+            } else {
+                objective.setTarget(target);
+            }
+
+            // Act
+            var errors = objectivesRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective \"invalid_tag\" must not define tag");
+        }
+
+        @Test
+        void rejectsTargetFieldsOnDeliveryObjectives() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: delivery
+                        title: Bring stone
+                        type: DELIVERY
+                        npc: farmer
+                        item: minecraft:stone
+                        target: minecraft:stone
+                    """);
+
+            // Act
+            var errors = objectivesRule.validate(context(config));
+            var sourceErrors = sourceRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective \"delivery\" must not define target");
+            assertThat(sourceErrors).isEmpty();
+        }
+
+        @Test
+        void reportsNullObjectivesAndLeavesOtherRulesSafe() {
+            // Arrange
+            QuestConfig config = new QuestConfig();
+            config.setObjectives(Arrays.asList((ObjectiveConfig) null));
+
+            // Act
+            var errors = objectivesRule.validate(context(config));
+            var sourceErrors = sourceRule.validate(context(config));
+            var uniqueErrors = uniqueRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective must not be null");
+            assertThat(sourceErrors).isEmpty();
+            assertThat(uniqueErrors).isEmpty();
+        }
     }
 
-    @Test
-    void validate_ShouldDetectDuplicateTagsWithoutConflatingExactKeys() {
-        // Arrange
-        QuestConfig config = parse("""
-                objectives:
-                  - key: first
-                    title: First tag
-                    type: BLOCK_BREAK
-                    tag: minecraft:logs
-                  - key: second
-                    title: Second tag
-                    type: BLOCK_BREAK
-                    tag: minecraft:logs
-                  - key: exact
-                    title: Exact block
-                    type: BLOCK_BREAK
-                    target: minecraft:logs
-                """);
+    @Nested
+    class ValidateArea {
 
-        // Act
-        var errors = uniqueRule.validate(context(config));
+        @Test
+        void rejectsAnAreaForExactBlockObjectives() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: stone
+                        type: BLOCK_BREAK
+                        target: minecraft:stone
+                        area:
+                          world: world
+                          center:
+                            x: 0
+                            z: 0
+                          radius: 5
+                    """);
 
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective \"First tag\" has no unique target",
-                        "Objective \"Second tag\" has no unique target");
+            // Act
+            var errors = areaRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective 'stone': area is only supported for entity kill targets");
+        }
     }
 
-    @Test
-    void validate_ShouldReportNullObjectivesAndLeaveOtherRulesSafe() {
-        // Arrange
-        QuestConfig config = new QuestConfig();
-        config.setObjectives(Arrays.asList((ObjectiveConfig) null));
+    @Nested
+    class ValidateUniqueTargets {
 
-        // Act
-        var errors = objectivesRule.validate(context(config));
-        var sourceErrors = sourceRule.validate(context(config));
-        var uniqueErrors = uniqueRule.validate(context(config));
+        @ParameterizedTest
+        @CsvSource({"BLOCK_BREAK, BLOCK_BREAK, 2", "BLOCK_BREAK, ENTITY_KILL, 0", "DISCOVER_STRUCTURE, DISCOVER_STRUCTURE, 2"})
+        void distinguishesActionTypes(String firstType, String secondType, int expectedErrors) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: first
+                        title: First
+                        type: %s
+                        target: minecraft:stone
+                      - key: second
+                        title: Second
+                        type: %s
+                        target: minecraft:stone
+                    """.formatted(firstType, secondType));
 
-        // Assert
-        assertThat(errors).extracting(ValidationResult::message)
-                .containsExactly("Objective must not be null");
-        assertThat(sourceErrors).isEmpty();
-        assertThat(uniqueErrors).isEmpty();
-    }
+            // Act
+            var errors = uniqueRule.validate(context(config));
 
-    @ParameterizedTest
-    @CsvSource({"BLOCK_BREAK,", "BLOCK_BREAK, ''", "BLOCK_BREAK, ' '",
-            "DISCOVER_STRUCTURE,", "DISCOVER_STRUCTURE, ''", "DISCOVER_STRUCTURE, ' '"})
-    void validateSources_ShouldLeaveMissingBlockAndStructureTargetsToRequiredFields(
-            ObjectiveType type, String target) {
-        // Arrange
-        QuestConfig config = new QuestConfig();
-        ObjectiveConfig objective = new ObjectiveConfig();
-        objective.setKey("missing_target");
-        objective.setTitle("Missing target");
-        objective.setType(type);
-        objective.setTarget(target);
-        config.setObjectives(List.of(objective));
+            // Assert
+            assertThat(errors).hasSize(expectedErrors);
+        }
 
-        // Act
-        var sourceErrors = sourceRule.validate(context(config));
-        var requiredFieldErrors = objectivesRule.validate(context(config));
+        @Test
+        void detectsDuplicateTagsWithoutConflatingExactKeys() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      - key: first
+                        title: First tag
+                        type: BLOCK_BREAK
+                        tag: minecraft:logs
+                      - key: second
+                        title: Second tag
+                        type: BLOCK_BREAK
+                        tag: minecraft:logs
+                      - key: exact
+                        title: Exact block
+                        type: BLOCK_BREAK
+                        target: minecraft:logs
+                    """);
 
-        // Assert
-        assertThat(sourceErrors).isEmpty();
-        assertThat(requiredFieldErrors).hasSize(1);
+            // Act
+            var errors = uniqueRule.validate(context(config));
+
+            // Assert
+            assertThat(errors).extracting(ValidationResult::message)
+                    .containsExactly("Objective \"First tag\" has no unique target",
+                            "Objective \"Second tag\" has no unique target");
+        }
     }
 
     private QuestConfig parse(String yaml) {

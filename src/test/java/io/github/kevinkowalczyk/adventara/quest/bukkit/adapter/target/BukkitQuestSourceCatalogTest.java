@@ -12,23 +12,40 @@ class BukkitQuestSourceCatalogTest extends MockBukkitTestBase {
     private final BukkitQuestSourceCatalog catalog = new BukkitQuestSourceCatalog();
 
     @Test
-    void catalogUsesRegisteredNonAirBlocksAndBlockTags() {
-        assertThat(catalog.supportsBlock(BlockKey.minecraft("stone"))).isTrue();
-        assertThat(catalog.supportsBlock(BlockKey.minecraft("air"))).isFalse();
-        assertThat(catalog.supportsBlock(new BlockKey("minecraft:moon_rock"))).isFalse();
-        assertThat(catalog.supportsBlockTag(BlockTagKey.minecraft("logs"))).isTrue();
-        assertThat(catalog.supportsBlockTag(BlockTagKey.minecraft("moon_rocks"))).isFalse();
-        assertThat(catalog.blockKeys()).contains(BlockKey.minecraft("stone"))
+    void supportsRegisteredNonAirBlocksAndBlockTags() {
+        // Act
+        boolean stone = catalog.supportsBlock(BlockKey.minecraft("stone"));
+        boolean air = catalog.supportsBlock(BlockKey.minecraft("air"));
+        boolean moonRock = catalog.supportsBlock(new BlockKey("minecraft:moon_rock"));
+        boolean logs = catalog.supportsBlockTag(BlockTagKey.minecraft("logs"));
+        boolean moonRocks = catalog.supportsBlockTag(BlockTagKey.minecraft("moon_rocks"));
+        var blockKeys = catalog.blockKeys();
+        var blockTags = catalog.blockTags();
+
+        // Assert
+        assertThat(stone).isTrue();
+        assertThat(air).isFalse();
+        assertThat(moonRock).isFalse();
+        assertThat(logs).isTrue();
+        assertThat(moonRocks).isFalse();
+        assertThat(blockKeys).contains(BlockKey.minecraft("stone"))
                 .doesNotContain(BlockKey.minecraft("air"));
-        assertThat(catalog.blockTags()).contains(BlockTagKey.minecraft("logs"));
+        assertThat(blockTags).contains(BlockTagKey.minecraft("logs"));
     }
 
     @Test
-    void catalogSupportsOnlyLivingNonPlayerEntityTypes() {
-        assertThat(catalog.supportsEnemy(EnemyKey.minecraft("zombie"))).isTrue();
-        assertThat(catalog.supportsEnemy(EnemyKey.minecraft("player"))).isFalse();
-        assertThat(catalog.supportsEnemy(new EnemyKey("minecraft:moon_beast"))).isFalse();
-        assertThat(catalog.enemyKeys()).contains(EnemyKey.minecraft("zombie"))
+    void supportsOnlyLivingNonPlayerEntityTypes() {
+        // Act
+        boolean zombie = catalog.supportsEnemy(EnemyKey.minecraft("zombie"));
+        boolean player = catalog.supportsEnemy(EnemyKey.minecraft("player"));
+        boolean moonBeast = catalog.supportsEnemy(new EnemyKey("minecraft:moon_beast"));
+        var enemyKeys = catalog.enemyKeys();
+
+        // Assert
+        assertThat(zombie).isTrue();
+        assertThat(player).isFalse();
+        assertThat(moonBeast).isFalse();
+        assertThat(enemyKeys).contains(EnemyKey.minecraft("zombie"))
                 .doesNotContain(EnemyKey.minecraft("player"));
     }
 }

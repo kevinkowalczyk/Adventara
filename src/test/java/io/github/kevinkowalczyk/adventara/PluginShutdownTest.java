@@ -15,7 +15,8 @@ import org.junit.jupiter.api.Test;
 class PluginShutdownTest {
 
     @Test
-    void preDestroy_ShouldAttemptEveryPersistenceArea_WhenOneAreaFails() {
+    void preDestroyAttemptsEveryPersistenceAreaWhenOneAreaFails() {
+        // Arrange
         QuestProgressPersistenceService progressService =
                 mock(QuestProgressPersistenceService.class);
         QuestStatusPersistenceService statusService =
@@ -38,8 +39,10 @@ class PluginShutdownTest {
         doThrow(new IllegalStateException("status save failed"))
                 .when(statusService).saveAll();
 
+        // Act
         shutdown.preDestroy();
 
+        // Assert
         verify(statusService).saveAll();
         verify(progressService).saveAll();
         verify(skillService).saveAll();

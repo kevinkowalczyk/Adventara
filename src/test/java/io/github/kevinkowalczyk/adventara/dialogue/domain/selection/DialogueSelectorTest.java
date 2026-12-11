@@ -14,6 +14,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.QuestC
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class DialogueSelectorTest {
@@ -25,33 +26,55 @@ class DialogueSelectorTest {
         return new Dialogue(DialogueId.of(dialogueId), "start", Map.of(), List.of(conditions), priority);
     }
 
-    @Test
-    void select_ShouldKeepTheFirstCandidateAmongEqualPriorities() {
-        Dialogue first = dialogue("first", 5);
-        Dialogue second = dialogue("second", 5);
-        Dialogue lower = dialogue("lower", 1);
+    @Nested
+    class Select {
 
-        assertThat(selector.select(context, List.of(lower, first, second))).contains(first);
-        assertThat(selector.select(context, List.of(second, first))).contains(second);
+        @Test
+        void keepsTheFirstCandidateAmongEqualPriorities() {
+            // Arrange
+            Dialogue first = dialogue("first", 5);
+            Dialogue second = dialogue("second", 5);
+            Dialogue lower = dialogue("lower", 1);
+
+            // Act
+            var selectedFromThree = selector.select(context, List.of(lower, first, second));
+            var selectedFromTwo = selector.select(context, List.of(second, first));
+
+            // Assert
+            assertThat(selectedFromThree).contains(first);
+            assertThat(selectedFromTwo).contains(second);
+        }
+
+        @Test
+        void ignoresUnavailableDialoguesEvenWithHigherPriority() {
+            // Arrange
+            Dialogue unavailable = dialogue("blocked", 9, new QuestCondition(QuestId.of("quest"), QuestStatus.ACTIVE));
+            Dialogue available = dialogue("open", 1, new QuestCondition(QuestId.of("quest"), QuestStatus.COMPLETED));
+
+            // Act
+            var selected = selector.select(context, List.of(unavailable, available));
+
+            // Assert
+            assertThat(selected).contains(available);
+        }
     }
 
-    @Test
-    void select_ShouldIgnoreUnavailableDialoguesEvenWithHigherPriority() {
-        Dialogue unavailable = dialogue("blocked", 9, new QuestCondition(QuestId.of("quest"), QuestStatus.ACTIVE));
-        Dialogue available = dialogue("open", 1, new QuestCondition(QuestId.of("quest"), QuestStatus.COMPLETED));
+    @Nested
+    class VisibleNode {
 
-        assertThat(selector.select(context, List.of(unavailable, available))).contains(available);
-    }
+        @Test
+        void keepsTextAndOnlyAvailableChoices() {
+            // Arrange
+            DialogueChoice leave = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE, List.of());
+            DialogueChoice hidden = new DialogueChoice("Hidden", null, null, DialogueAction.CLOSE,
+                    List.of(new QuestCondition(QuestId.of("quest"), QuestStatus.LOCKED)));
 
-    @Test
-    void visibleNode_ShouldKeepTextAndOnlyAvailableChoices() {
-        DialogueChoice leave = new DialogueChoice("Leave", null, null, DialogueAction.CLOSE, List.of());
-        DialogueChoice hidden = new DialogueChoice("Hidden", null, null, DialogueAction.CLOSE,
-                List.of(new QuestCondition(QuestId.of("quest"), QuestStatus.LOCKED)));
+            // Act
+            DialogueNode visible = selector.visibleNode(context, new DialogueNode("Hello", List.of(hidden, leave)));
 
-        DialogueNode visible = selector.visibleNode(context, new DialogueNode("Hello", List.of(hidden, leave)));
-
-        assertThat(visible.text()).isEqualTo("Hello");
-        assertThat(visible.choices()).containsExactly(leave);
+            // Assert
+            assertThat(visible.text()).isEqualTo("Hello");
+            assertThat(visible.choices()).containsExactly(leave);
+        }
     }
 }

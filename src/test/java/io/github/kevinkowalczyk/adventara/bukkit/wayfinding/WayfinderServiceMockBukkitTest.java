@@ -15,6 +15,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -38,139 +39,185 @@ class WayfinderServiceMockBukkitTest extends MockBukkitTestBase {
         server.getPluginManager().registerEvents(wayfinder, plugin);
     }
 
-    @Test
-    void start_ShouldShowActionbarAndPublishOnlyWhenTheSnapshotChanges() {
-        Location origin = player.getLocation().clone();
-        WayfindingTarget target = new WayfindingTarget(
-                player.getWorld().getName(), origin.getX() + 40.0, origin.getZ());
+    @Nested
+    class Start {
 
-        wayfinder.startWayfinding(player, target, "Market");
+        @Test
+        void showsTheActionbarAndPublishesOnlyWhenTheSnapshotChanges() {
+            // Arrange
+            Location origin = player.getLocation().clone();
+            WayfindingTarget target = new WayfindingTarget(
+                    player.getWorld().getName(), origin.getX() + 40.0, origin.getZ());
+            wayfinder.startWayfinding(player, target, "Market");
 
-        assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
-        server.getScheduler().performTicks(1);
+            // Assert
+            assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
 
-        String actionBar = PlainTextComponentSerializer.plainText()
-                .serialize(player.nextActionBar());
-        GuidanceDisplaySnapshot initialSnapshot =
-                wayfinder.status(player.getUniqueId()).orElseThrow();
-        assertThat(actionBar).contains("Market");
-        assertThat(initialSnapshot.sidebarLine()).contains("m");
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(1);
+            // Act
+            server.getScheduler().performTicks(1);
 
-        player.teleport(origin.clone().add(10.0, 0.0, 0.0));
-        server.getScheduler().performTicks(20);
+            // Assert
+            String actionBar = PlainTextComponentSerializer.plainText()
+                    .serialize(player.nextActionBar());
+            GuidanceDisplaySnapshot initialSnapshot =
+                    wayfinder.status(player.getUniqueId()).orElseThrow();
+            assertThat(actionBar).contains("Market");
+            assertThat(initialSnapshot.sidebarLine()).contains("m");
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(1);
 
-        GuidanceDisplaySnapshot movedSnapshot = wayfinder.status(player.getUniqueId()).orElseThrow();
-        assertThat(movedSnapshot).isNotEqualTo(initialSnapshot);
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+            // Act
+            player.teleport(origin.clone().add(10.0, 0.0, 0.0));
+            server.getScheduler().performTicks(20);
 
-        server.getScheduler().performTicks(20);
+            // Assert
+            GuidanceDisplaySnapshot movedSnapshot = wayfinder.status(player.getUniqueId()).orElseThrow();
+            assertThat(movedSnapshot).isNotEqualTo(initialSnapshot);
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
 
-        assertThat(wayfinder.status(player.getUniqueId())).contains(movedSnapshot);
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+            // Act
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(wayfinder.status(player.getUniqueId())).contains(movedSnapshot);
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+        }
+
+        @Test
+        void startingTheSameTargetStopsAndClearsItsSnapshot() {
+            // Arrange
+            WayfindingTarget target = targetAheadOfPlayer(40.0);
+            wayfinder.startWayfinding(player, target, "Market");
+            server.getScheduler().performTicks(1);
+            player.nextActionBar();
+
+            // Act
+            wayfinder.startWayfinding(player, target, "Market");
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
+            assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextActionBar()))
+                    .isEqualTo("Wayfinding stopped");
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+        }
     }
 
-    @Test
-    void startWithinArrivalRadius_ShouldShowArrivalWithoutKeepingASnapshot() {
-        Location origin = player.getLocation().clone();
-        WayfindingTarget target = new WayfindingTarget(
-                player.getWorld().getName(), origin.getX() + 4.0, origin.getZ());
+    @Nested
+    class Arrival {
 
-        wayfinder.startWayfinding(player, target, "Market");
-        server.getScheduler().performTicks(1);
+        @Test
+        void withinTheArrivalRadiusShowsArrivalWithoutKeepingASnapshot() {
+            // Arrange
+            Location origin = player.getLocation().clone();
+            WayfindingTarget target = new WayfindingTarget(
+                    player.getWorld().getName(), origin.getX() + 4.0, origin.getZ());
 
-        String actionBar = PlainTextComponentSerializer.plainText()
-                .serialize(player.nextActionBar());
-        assertThat(actionBar).isEqualTo("You have arrived");
-        assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).isEmpty();
+            // Act
+            wayfinder.startWayfinding(player, target, "Market");
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            String actionBar = PlainTextComponentSerializer.plainText()
+                    .serialize(player.nextActionBar());
+            assertThat(actionBar).isEqualTo("You have arrived");
+            assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).isEmpty();
+        }
+
+        @Test
+        void reachingTheDestinationShowsArrivalAndClearsTheExistingSnapshot() {
+            // Arrange
+            Location origin = player.getLocation().clone();
+            WayfindingTarget target = new WayfindingTarget(
+                    player.getWorld().getName(), origin.getX() + 40.0, origin.getZ());
+            wayfinder.startWayfinding(player, target, "Market");
+            server.getScheduler().performTicks(1);
+            player.nextActionBar();
+            player.teleport(origin.clone().add(36.0, 0.0, 0.0));
+
+            // Act
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
+            assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextActionBar()))
+                    .isEqualTo("You have arrived");
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+        }
     }
 
-    @Test
-    void activeRouteAt119Seconds_ShouldStillHaveItsSnapshot() {
-        wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
-        server.getScheduler().performTicks(1);
-        nanoTime.set(Duration.ofSeconds(119).toNanos());
+    @Nested
+    class Timeout {
 
-        server.getScheduler().performTicks(20);
+        @Test
+        void activeRouteAt119SecondsStillHasItsSnapshot() {
+            // Arrange
+            wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
+            server.getScheduler().performTicks(1);
+            nanoTime.set(Duration.ofSeconds(119).toNanos());
 
-        assertThat(wayfinder.status(player.getUniqueId())).isPresent();
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(1);
+            // Act
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(wayfinder.status(player.getUniqueId())).isPresent();
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(1);
+        }
+
+        @Test
+        void after120SecondsEndsTheRoute() {
+            // Arrange
+            wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
+            server.getScheduler().performTicks(1);
+            player.nextActionBar();
+            nanoTime.set(Duration.ofSeconds(120).toNanos());
+
+            // Act
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+        }
     }
 
-    @Test
-    void startingTheSameTarget_ShouldStopAndClearItsSnapshot() {
-        WayfindingTarget target = targetAheadOfPlayer(40.0);
-        wayfinder.startWayfinding(player, target, "Market");
-        server.getScheduler().performTicks(1);
-        player.nextActionBar();
+    @Nested
+    class RouteEnds {
 
-        wayfinder.startWayfinding(player, target, "Market");
-        server.getScheduler().performTicks(1);
+        @Test
+        void changingWorldEndsTheActiveRouteAndClearsItsSnapshot() {
+            // Arrange
+            wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
+            server.getScheduler().performTicks(1);
+            player.nextActionBar();
+            World previousWorld = player.getWorld();
+            World changedWorld = server.addSimpleWorld("changed-world");
+            player.teleport(new Location(changedWorld, 0.0, 70.0, 0.0));
+            PlayerChangedWorldEvent event = new PlayerChangedWorldEvent(player, previousWorld);
 
-        assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
-        assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextActionBar()))
-                .isEqualTo("Wayfinding stopped");
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
-    }
+            // Act
+            server.getPluginManager().callEvent(event);
 
-    @Test
-    void reachingTheDestination_ShouldShowArrivalAndClearTheExistingSnapshot() {
-        Location origin = player.getLocation().clone();
-        WayfindingTarget target = new WayfindingTarget(
-                player.getWorld().getName(), origin.getX() + 40.0, origin.getZ());
-        wayfinder.startWayfinding(player, target, "Market");
-        server.getScheduler().performTicks(1);
-        player.nextActionBar();
-        player.teleport(origin.clone().add(36.0, 0.0, 0.0));
+            // Assert
+            assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+        }
 
-        server.getScheduler().performTicks(20);
+        @Test
+        void quittingEndsTheActiveRouteAndClearsItsSnapshot() {
+            // Arrange
+            wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
+            server.getScheduler().performTicks(1);
+            player.nextActionBar();
 
-        assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
-        assertThat(PlainTextComponentSerializer.plainText().serialize(player.nextActionBar()))
-                .isEqualTo("You have arrived");
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
-    }
+            // Act
+            boolean disconnected = player.disconnect();
 
-    @Test
-    void changingWorld_ShouldEndTheActiveRouteAndClearItsSnapshot() {
-        wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
-        server.getScheduler().performTicks(1);
-        player.nextActionBar();
-        World previousWorld = player.getWorld();
-        World changedWorld = server.addSimpleWorld("changed-world");
-        player.teleport(new Location(changedWorld, 0.0, 70.0, 0.0));
-        PlayerChangedWorldEvent event = new PlayerChangedWorldEvent(player, previousWorld);
-
-        server.getPluginManager().callEvent(event);
-
-        assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
-    }
-
-    @Test
-    void quitting_ShouldEndTheActiveRouteAndClearItsSnapshot() {
-        wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
-        server.getScheduler().performTicks(1);
-        player.nextActionBar();
-
-        assertThat(player.disconnect()).isTrue();
-
-        assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
-    }
-
-    @Test
-    void timeoutAfter120Seconds_ShouldEndTheRoute() {
-        wayfinder.startWayfinding(player, targetAheadOfPlayer(40.0), "Market");
-        server.getScheduler().performTicks(1);
-        player.nextActionBar();
-        nanoTime.set(Duration.ofSeconds(120).toNanos());
-
-        server.getScheduler().performTicks(20);
-
-        assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
-        assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+            // Assert
+            assertThat(disconnected).isTrue();
+            assertThat(wayfinder.status(player.getUniqueId())).isEmpty();
+            assertThat(events.eventsOf(GuidanceDisplayStatusChangedEvent.class)).hasSize(2);
+        }
     }
 
     private WayfindingTarget targetAheadOfPlayer(double distance) {

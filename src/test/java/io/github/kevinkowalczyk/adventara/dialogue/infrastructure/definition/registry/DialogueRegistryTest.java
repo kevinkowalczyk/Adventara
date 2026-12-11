@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -55,184 +56,187 @@ class DialogueRegistryTest {
             encounterRegistry
     );
 
-    @Test
-    void loadValidatedDialogues_ShouldResolveEncounterIdsFromTheCatalogue() throws IOException {
-        // Arrange
-        DialogueConfig config = dialogue("farmer_help").startingAt("greeting")
-                .node("greeting", "Help me!", startEncounterChoice("Yes", "farmer_rescue"))
-                .build();
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of(EncounterId.of("farmer_rescue")));
+    @Nested
+    class LoadValidatedDialogues {
 
-        // Act
-        List<Dialogue> dialogues = registry.loadValidatedDialogues();
+        @Test
+        void resolvesEncounterIdsFromTheCatalogue() throws IOException {
+            // Arrange
+            DialogueConfig config = dialogue("farmer_help").startingAt("greeting")
+                    .node("greeting", "Help me!", startEncounterChoice("Yes", "farmer_rescue"))
+                    .build();
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+            when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of(EncounterId.of("farmer_rescue")));
 
-        // Assert
-        assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().encounter())
-                .isEqualTo(EncounterId.of("farmer_rescue"));
-    }
+            // Act
+            List<Dialogue> dialogues = registry.loadValidatedDialogues();
 
-    @Test
-    void loadValidatedDialogues_ShouldRejectUnknownEncounterBeforeMapping() throws IOException {
-        // Arrange
-        DialogueConfig config = dialogue("farmer_help").startingAt("greeting")
-                .node("greeting", "Help me!", startEncounterChoice("Yes", "missing_encounter"))
-                .build();
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-
-        // Act
-        Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
-
-        // Assert
-        assertThat(thrown).isInstanceOf(DialogueException.class)
-                .hasMessageContaining("node greeting, choice 1: encounter does not exist: missing_encounter");
-    }
-
-    @Test
-    void loadValidatedDialogues_ShouldValidateAndMapParsedEncounterConditions() throws IOException {
-        // Arrange
-        String yaml = """
-                id: farmer_help
-                start: greeting
-                condition:
-                  encounters:
-                    - id: farmer_rescue
-                      status: COMPLETED
-                nodes:
-                  greeting:
-                    text: Thank you.
-                    choices:
-                      - text: Goodbye.
-                        action: CLOSE
-                        condition:
-                          encounters:
-                            - id: farmer_rescue
-                              status: COMPLETED
-                """;
-        DialogueConfig config = parser.parse(
-                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of(EncounterId.of("farmer_rescue")));
-
-        // Act
-        var dialogues = registry.loadValidatedDialogues();
-
-        // Assert
-        assertThat(dialogues.getFirst().conditions()).containsExactly(
-                new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
-        assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().conditions())
-                .containsExactly(new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"COMPLETED", "RUNNING"})
-    void loadValidatedDialogues_ShouldRejectParsedUnknownEncounterConditionBeforeMapping(String status)
-            throws IOException {
-        // Arrange
-        String yaml = """
-                id: farmer_help
-                start: greeting
-                condition:
-                  encounters:
-                    - id: missing
-                      status: %s
-                nodes:
-                  greeting:
-                    text: Hello.
-                """.formatted(status);
-        DialogueConfig config = parser.parse(
-                new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-
-        // Act
-        Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
-
-        // Assert
-        assertThat(thrown).isInstanceOf(DialogueException.class)
-                .hasMessageContaining("condition.encounters[1].id does not exist: missing");
-        if (status.equals("RUNNING")) {
-            assertThat(thrown).hasMessageContaining("condition.encounters[1].status is unknown: RUNNING");
+            // Assert
+            assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().encounter())
+                    .isEqualTo(EncounterId.of("farmer_rescue"));
         }
-    }
 
-    @Test
-    void loadValidatedDialogues_ShouldMapValidDefinitions() throws IOException {
-        // Arrange
-        DialogueConfig config = validDialogue("miner_intro").build();
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+        @Test
+        void rejectsUnknownEncounterBeforeMapping() throws IOException {
+            // Arrange
+            DialogueConfig config = dialogue("farmer_help").startingAt("greeting")
+                    .node("greeting", "Help me!", startEncounterChoice("Yes", "missing_encounter"))
+                    .build();
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
-        // Act
-        List<Dialogue> dialogues = registry.loadValidatedDialogues();
+            // Act
+            Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
 
-        // Assert
-        assertThat(dialogues)
-                .as("one valid config should produce one dialogue")
-                .hasSize(1);
+            // Assert
+            assertThat(thrown).isInstanceOf(DialogueException.class)
+                    .hasMessageContaining("node greeting, choice 1: encounter does not exist: missing_encounter");
+        }
 
-        Dialogue dialogue = dialogues.getFirst();
+        @Test
+        void validatesAndMapsParsedEncounterConditions() throws IOException {
+            // Arrange
+            String yaml = """
+                    id: farmer_help
+                    start: greeting
+                    condition:
+                      encounters:
+                        - id: farmer_rescue
+                          status: COMPLETED
+                    nodes:
+                      greeting:
+                        text: Thank you.
+                        choices:
+                          - text: Goodbye.
+                            action: CLOSE
+                            condition:
+                              encounters:
+                                - id: farmer_rescue
+                                  status: COMPLETED
+                    """;
+            DialogueConfig config = parser.parse(
+                    new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+            when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of(EncounterId.of("farmer_rescue")));
 
-        assertThat(dialogue.id())
-                .as("the mapped dialogue should preserve its ID")
-                .isEqualTo(DialogueId.of("miner_intro"));
-        assertThat(dialogue.start())
-                .as("the mapped dialogue should preserve its start node")
-                .isEqualTo("greeting");
-        assertThat(dialogue.nodes().get("greeting").choices().getFirst().action())
-                .as("the mapped choice should preserve its action")
-                .isEqualTo(DialogueAction.OPEN_QUESTS);
-    }
+            // Act
+            var dialogues = registry.loadValidatedDialogues();
 
-    @Test
-    void loadValidatedDialogues_ShouldRejectInvalidDefinitionsBeforeMapping() throws IOException {
-        // Arrange
-        DialogueConfig config = validDialogue("miner_intro").startingAt("missing").build();
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+            // Assert
+            assertThat(dialogues.getFirst().conditions()).containsExactly(
+                    new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
+            assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().conditions())
+                    .containsExactly(new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+        @ParameterizedTest
+        @ValueSource(strings = {"COMPLETED", "RUNNING"})
+        void rejectsParsedUnknownEncounterConditionBeforeMapping(String status) throws IOException {
+            // Arrange
+            String yaml = """
+                    id: farmer_help
+                    start: greeting
+                    condition:
+                      encounters:
+                        - id: missing
+                          status: %s
+                    nodes:
+                      greeting:
+                        text: Hello.
+                    """.formatted(status);
+            DialogueConfig config = parser.parse(
+                    new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
-        // Assert
-        assertThat(thrown)
-                .as("invalid dialogue links should stop catalogue construction")
-                .isInstanceOf(DialogueException.class)
-                .hasMessageContaining("start node does not exist: missing");
-    }
+            // Act
+            Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
 
-    @Test
-    void loadValidatedDialogues_ShouldRejectUnknownConditionEnumBeforeMapping() throws IOException {
-        // Arrange
-        SkillStatusDefinitionConfig skill = new SkillStatusDefinitionConfig();
-        skill.setType("MAGIC");
-        skill.setLevel(3);
-        DialogueConditionConfig condition = new DialogueConditionConfig();
-        condition.setSkills(List.of(skill));
-        DialogueConfig config = validDialogue("miner_intro").build();
-        config.setCondition(condition);
-        when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+            // Assert
+            assertThat(thrown).isInstanceOf(DialogueException.class)
+                    .hasMessageContaining("condition.encounters[1].id does not exist: missing");
+            if (status.equals("RUNNING")) {
+                assertThat(thrown).hasMessageContaining("condition.encounters[1].status is unknown: RUNNING");
+            }
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+        @Test
+        void mapsValidDefinitions() throws IOException {
+            // Arrange
+            DialogueConfig config = validDialogue("miner_intro").build();
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
-        // Assert
-        assertThat(thrown)
-                .as("invalid condition values should produce a validation error before enum mapping")
-                .isInstanceOf(DialogueException.class)
-                .hasMessageContaining("condition.skills[1].type is unknown: MAGIC");
-    }
+            // Act
+            List<Dialogue> dialogues = registry.loadValidatedDialogues();
 
-    @Test
-    void loadValidatedDialogues_ShouldWrapIoFailure() throws IOException {
-        // Arrange
-        IOException cause = new IOException("read failed");
-        when(loader.loadAll(RESOURCE_NAMES)).thenThrow(cause);
+            // Assert
+            assertThat(dialogues)
+                    .as("one valid config should produce one dialogue")
+                    .hasSize(1);
 
-        // Act
-        Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+            Dialogue dialogue = dialogues.getFirst();
 
-        // Assert
-        assertThat(thrown)
-                .as("file I/O failures should retain their cause")
-                .isInstanceOf(DialogueException.class)
-                .hasCause(cause);
+            assertThat(dialogue.id())
+                    .as("the mapped dialogue should preserve its ID")
+                    .isEqualTo(DialogueId.of("miner_intro"));
+            assertThat(dialogue.start())
+                    .as("the mapped dialogue should preserve its start node")
+                    .isEqualTo("greeting");
+            assertThat(dialogue.nodes().get("greeting").choices().getFirst().action())
+                    .as("the mapped choice should preserve its action")
+                    .isEqualTo(DialogueAction.OPEN_QUESTS);
+        }
+
+        @Test
+        void rejectsInvalidDefinitionsBeforeMapping() throws IOException {
+            // Arrange
+            DialogueConfig config = validDialogue("miner_intro").startingAt("missing").build();
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+
+            // Act
+            Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+
+            // Assert
+            assertThat(thrown)
+                    .as("invalid dialogue links should stop catalogue construction")
+                    .isInstanceOf(DialogueException.class)
+                    .hasMessageContaining("start node does not exist: missing");
+        }
+
+        @Test
+        void rejectsUnknownConditionEnumBeforeMapping() throws IOException {
+            // Arrange
+            SkillStatusDefinitionConfig skill = new SkillStatusDefinitionConfig();
+            skill.setType("MAGIC");
+            skill.setLevel(3);
+            DialogueConditionConfig condition = new DialogueConditionConfig();
+            condition.setSkills(List.of(skill));
+            DialogueConfig config = validDialogue("miner_intro").build();
+            config.setCondition(condition);
+            when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
+
+            // Act
+            Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+
+            // Assert
+            assertThat(thrown)
+                    .as("invalid condition values should produce a validation error before enum mapping")
+                    .isInstanceOf(DialogueException.class)
+                    .hasMessageContaining("condition.skills[1].type is unknown: MAGIC");
+        }
+
+        @Test
+        void wrapsIoFailure() throws IOException {
+            // Arrange
+            IOException cause = new IOException("read failed");
+            when(loader.loadAll(RESOURCE_NAMES)).thenThrow(cause);
+
+            // Act
+            Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
+
+            // Assert
+            assertThat(thrown)
+                    .as("file I/O failures should retain their cause")
+                    .isInstanceOf(DialogueException.class)
+                    .hasCause(cause);
+        }
     }
 }

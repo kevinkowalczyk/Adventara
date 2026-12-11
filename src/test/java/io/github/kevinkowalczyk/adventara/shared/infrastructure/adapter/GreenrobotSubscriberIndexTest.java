@@ -15,15 +15,18 @@ import org.junit.jupiter.api.Test;
 class GreenrobotSubscriberIndexTest {
 
     @Test
-    void generatedIndex_ShouldResolveProductionSubscriberMethods() {
+    void resolvesProductionSubscriberMethods() {
+        // Arrange
         EventBus eventBus = new AppConfig().eventBus();
         AdventaraSubscriberIndex index = new AdventaraSubscriberIndex();
         EncounterStartListener listener = new EncounterStartListener(
                 mock(DomainEventSubscriptions.class),
                 mock(EncounterStartUseCase.class));
 
+        // Act
         eventBus.register(listener);
 
+        // Assert
         assertThat(eventBus.hasSubscriberForEvent(EncounterStartRequestedEvent.class)).isTrue();
         assertThat(index.getSubscriberInfo(EncounterStartListener.class)).isNotNull();
     }

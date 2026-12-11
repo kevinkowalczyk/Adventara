@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import java.util.List;
 import java.util.NavigableMap;
 import java.util.TreeMap;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class AbilityUpgradePolicyTest {
@@ -23,36 +24,50 @@ class AbilityUpgradePolicyTest {
             new AbilityDefinition(SkillType.WOODCUTTING, AbilityType.TREE_FELLER,
                     levels(1, 60.0, 10, 30.0)))));
 
-    @Test
-    void upgrades_ShouldListImprovedAbilitiesInAbilityTypeOrder() {
-        List<AbilityUpgrade> upgrades = policy.upgrades(SkillType.MINING, 1, 5);
+    @Nested
+    class Upgrades {
 
-        assertThat(upgrades).extracting(AbilityUpgrade::abilityType)
-                .containsExactly(AbilityType.DOUBLE_DROP_CHANCE, AbilityType.XP_MULTIPLIER);
-    }
+        @Test
+        void listsImprovedAbilitiesInAbilityTypeOrder() {
+            // Act
+            List<AbilityUpgrade> upgrades = policy.upgrades(SkillType.MINING, 1, 5);
 
-    @Test
-    void upgrades_ShouldSkipAbilitiesWithoutValueAtTheOldLevel() {
-        List<AbilityUpgrade> upgrades = policy.upgrades(SkillType.MINING, 1, 5);
+            // Assert
+            assertThat(upgrades).extracting(AbilityUpgrade::abilityType)
+                    .containsExactly(AbilityType.DOUBLE_DROP_CHANCE, AbilityType.XP_MULTIPLIER);
+        }
 
-        assertThat(upgrades).extracting(AbilityUpgrade::abilityType)
-                .doesNotContain(AbilityType.MAX_HEALTH);
-    }
+        @Test
+        void skipsAbilitiesWithoutValueAtTheOldLevel() {
+            // Act
+            List<AbilityUpgrade> upgrades = policy.upgrades(SkillType.MINING, 1, 5);
 
-    @Test
-    void upgrades_ShouldTreatLowerValuesAsImprovementForLowerIsBetterAbilities() {
-        List<AbilityUpgrade> upgrades = policy.upgrades(SkillType.WOODCUTTING, 1, 10);
+            // Assert
+            assertThat(upgrades).extracting(AbilityUpgrade::abilityType)
+                    .doesNotContain(AbilityType.MAX_HEALTH);
+        }
 
-        assertThat(upgrades).singleElement().satisfies(upgrade -> {
-            assertThat(upgrade.abilityType()).isEqualTo(AbilityType.TREE_FELLER);
-            assertThat(upgrade.before().value()).isEqualTo(60.0);
-            assertThat(upgrade.after().value()).isEqualTo(30.0);
-        });
-    }
+        @Test
+        void treatsLowerValuesAsImprovementForLowerIsBetterAbilities() {
+            // Act
+            List<AbilityUpgrade> upgrades = policy.upgrades(SkillType.WOODCUTTING, 1, 10);
 
-    @Test
-    void upgrades_ShouldBeEmptyWhenTheAppliedValueDoesNotChange() {
-        assertThat(policy.upgrades(SkillType.MINING, 6, 9)).isEmpty();
+            // Assert
+            assertThat(upgrades).singleElement().satisfies(upgrade -> {
+                assertThat(upgrade.abilityType()).isEqualTo(AbilityType.TREE_FELLER);
+                assertThat(upgrade.before().value()).isEqualTo(60.0);
+                assertThat(upgrade.after().value()).isEqualTo(30.0);
+            });
+        }
+
+        @Test
+        void isEmptyWhenTheAppliedValueDoesNotChange() {
+            // Act
+            var upgrades = policy.upgrades(SkillType.MINING, 6, 9);
+
+            // Assert
+            assertThat(upgrades).isEmpty();
+        }
     }
 
     private static NavigableMap<Integer, AbilityValue> levels(Number... pairs) {

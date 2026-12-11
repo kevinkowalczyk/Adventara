@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class NotificationCoordinatorTest {
@@ -49,238 +50,257 @@ class NotificationCoordinatorTest {
         });
     }
 
-    @Test
-    void delivery_ShouldChoosePriorityAfterBurstAndReturnTitleTimePlusGap() {
-        // Arrange
-        Notification normal = notification("normal", NotificationPriority.NORMAL);
-        Notification high = notification("high", NotificationPriority.HIGH);
-        Notification low = notification("low", NotificationPriority.LOW);
-        NotificationSession session = coordinator.enqueue(playerId, normal).orElseThrow();
-        // Act
-        Optional<NotificationSession> joinedSession = coordinator.enqueue(playerId, high);
-        Optional<NotificationSession> queuedSession = coordinator.enqueue(playerId, low);
-        List<Optional<Duration>> delays = List.of(
-                deliver(playerId, session),
-                deliver(playerId, session),
-                deliver(playerId, session));
+    @Nested
+    class DeliverNext {
 
-        // Assert
-        assertThat(joinedSession).isEmpty();
-        assertThat(queuedSession).isEmpty();
-        assertThat(delays).containsOnly(Optional.of(Duration.ofMillis(2600)));
-        assertThat(delivered).containsExactly(high, normal, low);
-    }
+        @Test
+        void choosesPriorityAfterBurstAndReturnsTitleTimePlusGap() {
+            // Arrange
+            Notification normal = notification("normal", NotificationPriority.NORMAL);
+            Notification high = notification("high", NotificationPriority.HIGH);
+            Notification low = notification("low", NotificationPriority.LOW);
+            NotificationSession session = coordinator.enqueue(playerId, normal).orElseThrow();
 
-    @Test
-    void chatNotification_ShouldReserveItsDisplayTimePlusGap() {
-        // Arrange
-        Notification chat = new Notification.AbilityUpgrade(AbilityType.DOUBLE_DROP_CHANCE, 1, 2);
-        NotificationSession session = coordinator.enqueue(playerId, chat).orElseThrow();
+            // Act
+            Optional<NotificationSession> joinedSession = coordinator.enqueue(playerId, high);
+            Optional<NotificationSession> queuedSession = coordinator.enqueue(playerId, low);
+            List<Optional<Duration>> delays = List.of(
+                    deliver(playerId, session),
+                    deliver(playerId, session),
+                    deliver(playerId, session));
 
-        // Act
-        Optional<Duration> delay = deliver(playerId, session);
-        Optional<Duration> drained = deliver(playerId, session);
-
-        // Assert
-        assertThat(delay).contains(Duration.ofMillis(550));
-        assertThat(drained).isEmpty();
-        assertThat(delivered).containsExactly(chat);
-    }
-
-    @Test
-    void unavailableRecipient_ShouldDiscardSequenceAndAllowANewLoginSession() {
-        // Arrange
-        NotificationSession oldSession = coordinator.enqueue(
-                playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
-        coordinator.enqueue(playerId, notification("discarded", NotificationPriority.HIGH));
-        result = NotificationDeliveryResult.UNAVAILABLE;
-        // Act
-        Optional<Duration> unavailable = deliver(playerId, oldSession);
-        boolean oldSessionCurrent = coordinator.isCurrent(playerId, oldSession);
-
-        result = NotificationDeliveryResult.DELIVERED;
-        NotificationSession newSession = coordinator.enqueue(
-                playerId, notification("rejoined", NotificationPriority.NORMAL)).orElseThrow();
-        Optional<Duration> newSessionDelivery = deliver(playerId, newSession);
-
-        // Assert
-        assertThat(unavailable).isEmpty();
-        assertThat(oldSessionCurrent).isFalse();
-        assertThat(newSession).isNotEqualTo(oldSession);
-        assertThat(newSessionDelivery).contains(Duration.ofMillis(2600));
-        assertThat(names(delivered)).containsExactly("rejoined");
-    }
-
-    @Test
-    void staleSessionCallbacks_ShouldNotDrainOrDiscardTheRejoinedPlayerQueue() {
-        // Arrange
-        NotificationSession oldSession = coordinator.enqueue(
-                playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
-        Optional<Duration> firstDelay = deliver(playerId, oldSession);
-        TestTaskHandle continuation = new TestTaskHandle();
-        coordinator.attachContinuation(playerId, oldSession, continuation);
-
-        // Act
-        coordinator.clearPlayerNotifications(playerId);
-        NotificationSession newSession = coordinator.enqueue(
-                playerId, notification("new", NotificationPriority.NORMAL)).orElseThrow();
-        Optional<Duration> oldDelivery = deliver(playerId, oldSession);
-        coordinator.discard(playerId, oldSession);
-        boolean newSessionCurrent = coordinator.isCurrent(playerId, newSession);
-        Optional<Duration> newDelivery = deliver(playerId, newSession);
-
-        // Assert
-        assertThat(firstDelay).contains(Duration.ofMillis(2600));
-        assertThat(continuation.cancelled).isTrue();
-        assertThat(oldDelivery).isEmpty();
-        assertThat(newSessionCurrent).isTrue();
-        assertThat(newDelivery).contains(Duration.ofMillis(2600));
-        assertThat(names(delivered)).containsExactly("old", "new");
-    }
-
-    @Test
-    void continuationAttachedAfterLogout_ShouldBeCancelledImmediately() {
-        // Arrange
-        NotificationSession session = coordinator.enqueue(
-                playerId, notification("first", NotificationPriority.NORMAL)).orElseThrow();
-        coordinator.clearPlayerNotifications(playerId);
-        TestTaskHandle continuation = new TestTaskHandle();
-
-        // Act
-        coordinator.attachContinuation(playerId, session, continuation);
-
-        // Assert
-        assertThat(continuation.cancelled).isTrue();
-    }
-
-    @Test
-    void repeatedLogoutAndLogin_ShouldKeepEveryPriorSessionStale() {
-        // Arrange
-        List<NotificationSession> sessions = new ArrayList<>();
-        for (int login = 0; login < 3; login++) {
-            NotificationSession session = coordinator.enqueue(
-                    playerId, notification("login-" + login, NotificationPriority.NORMAL))
-                    .orElseThrow();
-            sessions.add(session);
-            coordinator.clearPlayerNotifications(playerId);
+            // Assert
+            assertThat(joinedSession).isEmpty();
+            assertThat(queuedSession).isEmpty();
+            assertThat(delays).containsOnly(Optional.of(Duration.ofMillis(2600)));
+            assertThat(delivered).containsExactly(high, normal, low);
         }
-        NotificationSession current = coordinator.enqueue(
-                playerId, notification("current", NotificationPriority.NORMAL)).orElseThrow();
-        // Act
-        List<Optional<Duration>> staleResults = sessions.stream()
-                .map(session -> deliver(playerId, session))
-                .toList();
-        boolean currentSessionValid = coordinator.isCurrent(playerId, current);
-        Optional<Duration> currentResult = deliver(playerId, current);
 
-        // Assert
-        assertThat(staleResults).containsOnly(Optional.empty());
-        assertThat(currentSessionValid).isTrue();
-        assertThat(currentResult).contains(Duration.ofMillis(2600));
-        assertThat(names(delivered)).containsExactly("current");
+        @Test
+        void reservesItsDisplayTimePlusGapForAChatNotification() {
+            // Arrange
+            Notification chat = new Notification.AbilityUpgrade(AbilityType.DOUBLE_DROP_CHANCE, 1, 2);
+            NotificationSession session = coordinator.enqueue(playerId, chat).orElseThrow();
+
+            // Act
+            Optional<Duration> delay = deliver(playerId, session);
+            Optional<Duration> drained = deliver(playerId, session);
+
+            // Assert
+            assertThat(delay).contains(Duration.ofMillis(550));
+            assertThat(drained).isEmpty();
+            assertThat(delivered).containsExactly(chat);
+        }
+
+        @Test
+        void continuesAfterTheReservedDurationAndGapWhenDeliveryFails() {
+            // Arrange
+            NotificationSession session = coordinator.enqueue(
+                    playerId, notification("failed", NotificationPriority.HIGH)).orElseThrow();
+            coordinator.enqueue(playerId, notification("next", NotificationPriority.NORMAL));
+            failDelivery = true;
+
+            // Act
+            Optional<Duration> failedDelay = deliver(playerId, session);
+            boolean nothingWasDelivered = delivered.isEmpty();
+            failDelivery = false;
+            Optional<Duration> nextDelay = deliver(playerId, session);
+
+            // Assert
+            assertThat(failedDelay).contains(Duration.ofMillis(2600));
+            assertThat(nothingWasDelivered).isTrue();
+            assertThat(nextDelay).contains(Duration.ofMillis(2600));
+            assertThat(names(delivered)).containsExactly("next");
+        }
+
+        @Test
+        void keepsTheDelayAndContinuesWithoutRetryingWhenTheSenderReturnsFailed() {
+            // Arrange
+            Notification failed = notification("failed-result", NotificationPriority.HIGH);
+            Notification next = notification("next", NotificationPriority.NORMAL);
+            NotificationSession session = coordinator.enqueue(playerId, failed).orElseThrow();
+            coordinator.enqueue(playerId, next);
+            result = NotificationDeliveryResult.FAILED;
+
+            // Act
+            Optional<Duration> failedDelay = deliver(playerId, session);
+            result = NotificationDeliveryResult.DELIVERED;
+            Optional<Duration> nextDelay = deliver(playerId, session);
+
+            // Assert
+            assertThat(failedDelay).contains(Duration.ofMillis(2600));
+            assertThat(nextDelay).contains(Duration.ofMillis(2600));
+            assertThat(names(delivered)).containsExactly("next");
+        }
     }
 
-    @Test
-    void deliveryFailure_ShouldContinueAfterTheReservedDurationAndGap() {
-        // Arrange
-        NotificationSession session = coordinator.enqueue(
-                playerId, notification("failed", NotificationPriority.HIGH)).orElseThrow();
-        coordinator.enqueue(playerId, notification("next", NotificationPriority.NORMAL));
-        failDelivery = true;
+    @Nested
+    class StaleSessions {
 
-        // Act
-        Optional<Duration> failedDelay = deliver(playerId, session);
-        boolean nothingWasDelivered = delivered.isEmpty();
-        failDelivery = false;
-        Optional<Duration> nextDelay = deliver(playerId, session);
+        @Test
+        void discardsTheSequenceAndAllowsANewLoginSessionWhenRecipientUnavailable() {
+            // Arrange
+            NotificationSession oldSession = coordinator.enqueue(
+                    playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
+            coordinator.enqueue(playerId, notification("discarded", NotificationPriority.HIGH));
+            result = NotificationDeliveryResult.UNAVAILABLE;
 
-        // Assert
-        assertThat(failedDelay).contains(Duration.ofMillis(2600));
-        assertThat(nothingWasDelivered).isTrue();
-        assertThat(nextDelay).contains(Duration.ofMillis(2600));
-        assertThat(names(delivered)).containsExactly("next");
+            // Act
+            Optional<Duration> unavailable = deliver(playerId, oldSession);
+            boolean oldSessionCurrent = coordinator.isCurrent(playerId, oldSession);
+
+            result = NotificationDeliveryResult.DELIVERED;
+            NotificationSession newSession = coordinator.enqueue(
+                    playerId, notification("rejoined", NotificationPriority.NORMAL)).orElseThrow();
+            Optional<Duration> newSessionDelivery = deliver(playerId, newSession);
+
+            // Assert
+            assertThat(unavailable).isEmpty();
+            assertThat(oldSessionCurrent).isFalse();
+            assertThat(newSession).isNotEqualTo(oldSession);
+            assertThat(newSessionDelivery).contains(Duration.ofMillis(2600));
+            assertThat(names(delivered)).containsExactly("rejoined");
+        }
+
+        @Test
+        void callbacksDoNotDrainOrDiscardTheRejoinedPlayersQueue() {
+            // Arrange
+            NotificationSession oldSession = coordinator.enqueue(
+                    playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
+            Optional<Duration> firstDelay = deliver(playerId, oldSession);
+            TestTaskHandle continuation = new TestTaskHandle();
+            coordinator.attachContinuation(playerId, oldSession, continuation);
+
+            // Act
+            coordinator.clearPlayerNotifications(playerId);
+            NotificationSession newSession = coordinator.enqueue(
+                    playerId, notification("new", NotificationPriority.NORMAL)).orElseThrow();
+            Optional<Duration> oldDelivery = deliver(playerId, oldSession);
+            coordinator.discard(playerId, oldSession);
+            boolean newSessionCurrent = coordinator.isCurrent(playerId, newSession);
+            Optional<Duration> newDelivery = deliver(playerId, newSession);
+
+            // Assert
+            assertThat(firstDelay).contains(Duration.ofMillis(2600));
+            assertThat(continuation.cancelled).isTrue();
+            assertThat(oldDelivery).isEmpty();
+            assertThat(newSessionCurrent).isTrue();
+            assertThat(newDelivery).contains(Duration.ofMillis(2600));
+            assertThat(names(delivered)).containsExactly("old", "new");
+        }
+
+        @Test
+        void keepsEveryPriorSessionStaleAcrossRepeatedLogoutAndLogin() {
+            // Arrange
+            List<NotificationSession> sessions = new ArrayList<>();
+            for (int login = 0; login < 3; login++) {
+                NotificationSession session = coordinator.enqueue(
+                        playerId, notification("login-" + login, NotificationPriority.NORMAL))
+                        .orElseThrow();
+                sessions.add(session);
+                coordinator.clearPlayerNotifications(playerId);
+            }
+            NotificationSession current = coordinator.enqueue(
+                    playerId, notification("current", NotificationPriority.NORMAL)).orElseThrow();
+
+            // Act
+            List<Optional<Duration>> staleResults = sessions.stream()
+                    .map(session -> deliver(playerId, session))
+                    .toList();
+            boolean currentSessionValid = coordinator.isCurrent(playerId, current);
+            Optional<Duration> currentResult = deliver(playerId, current);
+
+            // Assert
+            assertThat(staleResults).containsOnly(Optional.empty());
+            assertThat(currentSessionValid).isTrue();
+            assertThat(currentResult).contains(Duration.ofMillis(2600));
+            assertThat(names(delivered)).containsExactly("current");
+        }
+
+        @Test
+        void reentrantLogoutAndRejoinDuringSendDoesNotContinueOrClearTheNewSession() {
+            // Arrange
+            NotificationSession oldSession = coordinator.enqueue(
+                    playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
+            clearAndRejoinDuringDelivery = true;
+
+            // Act
+            Optional<Duration> oldDelay = deliver(playerId, oldSession);
+            boolean rejoinedSessionCurrent = coordinator.isCurrent(playerId, rejoinedSession);
+            Optional<Duration> rejoinedDelay = deliver(playerId, rejoinedSession);
+
+            // Assert
+            assertThat(oldDelay).isEmpty();
+            assertThat(rejoinedSessionCurrent).isTrue();
+            assertThat(rejoinedDelay).contains(Duration.ofMillis(2600));
+            assertThat(names(delivered)).containsExactly("old", "rejoined-during-send");
+        }
     }
 
-    @Test
-    void stop_ShouldCancelContinuationAndRejectNewNotifications() {
-        // Arrange
-        NotificationSession session = coordinator.enqueue(
-                playerId, notification("first", NotificationPriority.NORMAL)).orElseThrow();
-        TestTaskHandle continuation = new TestTaskHandle();
-        coordinator.attachContinuation(playerId, session, continuation);
+    @Nested
+    class AttachContinuation {
 
-        // Act
-        coordinator.stop();
+        @Test
+        void cancelsImmediatelyWhenAttachedAfterLogout() {
+            // Arrange
+            NotificationSession session = coordinator.enqueue(
+                    playerId, notification("first", NotificationPriority.NORMAL)).orElseThrow();
+            coordinator.clearPlayerNotifications(playerId);
+            TestTaskHandle continuation = new TestTaskHandle();
 
-        boolean cancelled = continuation.cancelled;
-        Optional<NotificationSession> afterStop = coordinator.enqueue(
-                playerId, notification("after-stop", NotificationPriority.HIGH));
-        Optional<Duration> afterStopDelivery = deliver(playerId, session);
+            // Act
+            coordinator.attachContinuation(playerId, session, continuation);
 
-        // Assert
-        assertThat(cancelled).isTrue();
-        assertThat(afterStop).isEmpty();
-        assertThat(afterStopDelivery).isEmpty();
+            // Assert
+            assertThat(continuation.cancelled).isTrue();
+        }
+
+        @Test
+        void doesNotReplaceTheRejoinedSessionsHandleWhenAnOldOneIsAttached() {
+            // Arrange
+            NotificationSession oldSession = coordinator.enqueue(
+                    playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
+            coordinator.clearPlayerNotifications(playerId);
+            NotificationSession newSession = coordinator.enqueue(
+                    playerId, notification("new", NotificationPriority.NORMAL)).orElseThrow();
+            TestTaskHandle newContinuation = new TestTaskHandle();
+            TestTaskHandle oldContinuation = new TestTaskHandle();
+
+            // Act
+            coordinator.attachContinuation(playerId, newSession, newContinuation);
+            coordinator.attachContinuation(playerId, oldSession, oldContinuation);
+            coordinator.clearPlayerNotifications(playerId);
+
+            // Assert
+            assertThat(oldContinuation.cancelled).isTrue();
+            assertThat(newContinuation.cancelled).isTrue();
+        }
     }
 
-    @Test
-    void senderReturningFailed_ShouldKeepDelayAndContinueWithoutRetryingTheMessage() {
-        // Arrange
-        Notification failed = notification("failed-result", NotificationPriority.HIGH);
-        Notification next = notification("next", NotificationPriority.NORMAL);
-        NotificationSession session = coordinator.enqueue(playerId, failed).orElseThrow();
-        coordinator.enqueue(playerId, next);
-        result = NotificationDeliveryResult.FAILED;
+    @Nested
+    class Stop {
 
-        // Act
-        Optional<Duration> failedDelay = deliver(playerId, session);
-        result = NotificationDeliveryResult.DELIVERED;
-        Optional<Duration> nextDelay = deliver(playerId, session);
+        @Test
+        void cancelsTheContinuationAndRejectsNewNotifications() {
+            // Arrange
+            NotificationSession session = coordinator.enqueue(
+                    playerId, notification("first", NotificationPriority.NORMAL)).orElseThrow();
+            TestTaskHandle continuation = new TestTaskHandle();
+            coordinator.attachContinuation(playerId, session, continuation);
 
-        // Assert
-        assertThat(failedDelay).contains(Duration.ofMillis(2600));
-        assertThat(nextDelay).contains(Duration.ofMillis(2600));
-        assertThat(names(delivered)).containsExactly("next");
-    }
+            // Act
+            coordinator.stop();
 
-    @Test
-    void reentrantLogoutAndRejoinDuringSend_ShouldNotContinueOrClearTheNewSession() {
-        // Arrange
-        NotificationSession oldSession = coordinator.enqueue(
-                playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
-        clearAndRejoinDuringDelivery = true;
+            boolean cancelled = continuation.cancelled;
+            Optional<NotificationSession> afterStop = coordinator.enqueue(
+                    playerId, notification("after-stop", NotificationPriority.HIGH));
+            Optional<Duration> afterStopDelivery = deliver(playerId, session);
 
-        // Act
-        Optional<Duration> oldDelay = deliver(playerId, oldSession);
-        boolean rejoinedSessionCurrent = coordinator.isCurrent(playerId, rejoinedSession);
-        Optional<Duration> rejoinedDelay = deliver(playerId, rejoinedSession);
-
-        // Assert
-        assertThat(oldDelay).isEmpty();
-        assertThat(rejoinedSessionCurrent).isTrue();
-        assertThat(rejoinedDelay).contains(Duration.ofMillis(2600));
-        assertThat(names(delivered)).containsExactly("old", "rejoined-during-send");
-    }
-
-    @Test
-    void attachingAnOldSessionHandle_ShouldNotReplaceTheRejoinedSessionsHandle() {
-        // Arrange
-        NotificationSession oldSession = coordinator.enqueue(
-                playerId, notification("old", NotificationPriority.NORMAL)).orElseThrow();
-        coordinator.clearPlayerNotifications(playerId);
-        NotificationSession newSession = coordinator.enqueue(
-                playerId, notification("new", NotificationPriority.NORMAL)).orElseThrow();
-        TestTaskHandle newContinuation = new TestTaskHandle();
-        TestTaskHandle oldContinuation = new TestTaskHandle();
-
-        // Act
-        coordinator.attachContinuation(playerId, newSession, newContinuation);
-        coordinator.attachContinuation(playerId, oldSession, oldContinuation);
-        coordinator.clearPlayerNotifications(playerId);
-
-        // Assert
-        assertThat(oldContinuation.cancelled).isTrue();
-        assertThat(newContinuation.cancelled).isTrue();
+            // Assert
+            assertThat(cancelled).isTrue();
+            assertThat(afterStop).isEmpty();
+            assertThat(afterStopDelivery).isEmpty();
+        }
     }
 
     private Optional<Duration> deliver(UUID recipientId, NotificationSession session) {

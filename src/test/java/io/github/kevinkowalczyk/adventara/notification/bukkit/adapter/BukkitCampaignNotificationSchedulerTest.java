@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,59 +22,69 @@ class BukkitCampaignNotificationSchedulerTest {
     private final BukkitCampaignNotificationScheduler adapter =
             new BukkitCampaignNotificationScheduler(scheduler);
 
-    @Test
-    void defer_ShouldRunOnlyAfterTheWindowInTheRecipientContext() {
-        // Arrange / Act
-        adapter.defer(PLAYER, DELAY, () -> callbacks.add("ready"),
-                () -> callbacks.add("unavailable"));
-        scheduler.advanceTimeBy(Duration.ofMillis(49));
+    @Nested
+    class Defer {
 
-        // Assert
-        assertThat(callbacks).isEmpty();
+        @Test
+        void runsOnlyAfterTheWindowInTheRecipientContext() {
+            // Act
+            adapter.defer(PLAYER, DELAY, () -> callbacks.add("ready"),
+                    () -> callbacks.add("unavailable"));
+            scheduler.advanceTimeBy(Duration.ofMillis(49));
 
-        // Act / Assert
-        scheduler.advanceTimeBy(Duration.ofMillis(1));
-        assertThat(callbacks).containsExactly("ready");
-    }
+            // Assert
+            assertThat(callbacks).isEmpty();
 
-    @Test
-    void cancelledDelay_ShouldNotDispatchEitherCallback() {
-        // Arrange
-        TaskHandle handle = adapter.defer(PLAYER, DELAY, () -> callbacks.add("ready"),
-                () -> callbacks.add("unavailable"));
+            // Act
+            scheduler.advanceTimeBy(Duration.ofMillis(1));
 
-        // Act
-        handle.cancel();
-        scheduler.advanceTimeBy(DELAY);
+            // Assert
+            assertThat(callbacks).containsExactly("ready");
+        }
 
-        // Assert
-        assertThat(callbacks).isEmpty();
-        assertThat(handle.isCancelled()).isTrue();
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void rejectedOrFailedDispatch_ShouldReportUnavailableOnce(boolean fails) {
-        // Arrange
-        TestPlatformTaskScheduler rejectingScheduler = new TestPlatformTaskScheduler() {
-            @Override
-            public boolean executeForPlayer(UUID playerId, Runnable task) {
-                assertThat(playerId).isEqualTo(PLAYER);
-                if (fails) {
-                    throw new IllegalStateException("scheduler unavailable");
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void reportsUnavailableOnceWhenDispatchIsRejectedOrFails(boolean fails) {
+            // Arrange
+            TestPlatformTaskScheduler rejectingScheduler = new TestPlatformTaskScheduler() {
+                @Override
+                public boolean executeForPlayer(UUID playerId, Runnable task) {
+                    assertThat(playerId).isEqualTo(PLAYER);
+                    if (fails) {
+                        throw new IllegalStateException("scheduler unavailable");
+                    }
+                    return false;
                 }
-                return false;
-            }
-        };
-        BukkitCampaignNotificationScheduler subject =
-                new BukkitCampaignNotificationScheduler(rejectingScheduler);
+            };
+            BukkitCampaignNotificationScheduler subject =
+                    new BukkitCampaignNotificationScheduler(rejectingScheduler);
 
-        // Act
-        subject.defer(PLAYER, DELAY, () -> callbacks.add("ready"),
-                () -> callbacks.add("unavailable"));
-        rejectingScheduler.advanceTimeBy(DELAY);
+            // Act
+            subject.defer(PLAYER, DELAY, () -> callbacks.add("ready"),
+                    () -> callbacks.add("unavailable"));
+            rejectingScheduler.advanceTimeBy(DELAY);
 
-        // Assert
-        assertThat(callbacks).containsExactly("unavailable");
+            // Assert
+            assertThat(callbacks).containsExactly("unavailable");
+        }
+    }
+
+    @Nested
+    class Cancel {
+
+        @Test
+        void cancelledDelayDispatchesNeitherCallback() {
+            // Arrange
+            TaskHandle handle = adapter.defer(PLAYER, DELAY, () -> callbacks.add("ready"),
+                    () -> callbacks.add("unavailable"));
+
+            // Act
+            handle.cancel();
+            scheduler.advanceTimeBy(DELAY);
+
+            // Assert
+            assertThat(callbacks).isEmpty();
+            assertThat(handle.isCancelled()).isTrue();
+        }
     }
 }

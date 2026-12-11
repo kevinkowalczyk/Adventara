@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDisc
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.PlayerDiscoveries;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -29,105 +30,143 @@ class PlayerDiscoveryCacheTest {
         cache = new PlayerDiscoveryCache(new io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache());
     }
 
-    @Test
-    void add_ShouldReturnTrueOnlyForFirstDiscovery() {
-        assertThat(cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY))
-                .as("first encounter should create a discovery")
-                .isTrue();
-        assertThat(cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY))
-                .as("same player should not discover the same structure twice")
-                .isFalse();
+    @Nested
+    class Add {
+
+        @Test
+        void returnsTrueOnlyForTheFirstDiscovery() {
+            // Act
+            boolean firstDiscovery = cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+            boolean repeatedDiscovery = cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+
+            // Assert
+            assertThat(firstDiscovery)
+                    .as("first encounter should create a discovery")
+                    .isTrue();
+            assertThat(repeatedDiscovery)
+                    .as("same player should not discover the same structure twice")
+                    .isFalse();
+        }
+
+        @Test
+        void scopesDiscoveryByPlayerWorldAndType() {
+            // Arrange
+            cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+
+            // Act
+            boolean otherPlayer = cache.add(OTHER_PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+            boolean otherWorld = cache.add(PLAYER_ID, OTHER_WORLD_ID, ANCIENT_CITY);
+            boolean otherType = cache.add(
+                    PLAYER_ID,
+                    WORLD_ID,
+                    new StructureDiscovery(StructureType.VILLAGE, STRUCTURE_KEY)
+            );
+
+            // Assert
+            assertThat(otherPlayer)
+                    .as("another player should discover the structure independently")
+                    .isTrue();
+            assertThat(otherWorld)
+                    .as("same coordinates in another world should be independent")
+                    .isTrue();
+            assertThat(otherType)
+                    .as("structure type should be part of discovery identity")
+                    .isTrue();
+        }
     }
 
-    @Test
-    void add_ShouldScopeDiscoveryByPlayerWorldAndType() {
-        cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+    @Nested
+    class GetAll {
 
-        assertThat(cache.add(OTHER_PLAYER_ID, WORLD_ID, ANCIENT_CITY))
-                .as("another player should discover the structure independently")
-                .isTrue();
-        assertThat(cache.add(PLAYER_ID, OTHER_WORLD_ID, ANCIENT_CITY))
-                .as("same coordinates in another world should be independent")
-                .isTrue();
-        assertThat(cache.add(
-                PLAYER_ID,
-                WORLD_ID,
-                new StructureDiscovery(StructureType.VILLAGE, STRUCTURE_KEY)
-        ))
-                .as("structure type should be part of discovery identity")
-                .isTrue();
+        @Test
+        void returnsDeepImmutableSnapshot() {
+            // Arrange
+            cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+
+            // Act
+            Map<WorldId, Set<StructureDiscovery>> snapshot = cache.getAll(PLAYER_ID).byWorld();
+
+            // Assert
+            assertThatThrownBy(() -> snapshot.put(OTHER_WORLD_ID, Set.of()))
+                    .as("world map snapshot should be immutable")
+                    .isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> snapshot.get(WORLD_ID).clear())
+                    .as("discovery set snapshot should be immutable")
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
     }
 
-    @Test
-    void getAll_ShouldReturnDeepImmutableSnapshot() {
-        cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+    @Nested
+    class ReplaceAll {
 
-        Map<WorldId, Set<StructureDiscovery>> snapshot = cache.getAll(PLAYER_ID).byWorld();
+        @Test
+        void replacesStaleDiscoveriesAndCopiesInput() {
+            // Arrange
+            StructureDiscovery village = new StructureDiscovery(StructureType.VILLAGE, STRUCTURE_KEY + 1);
+            cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+            Set<StructureDiscovery> loadedDiscoveries = new HashSet<>(Set.of(village));
+            Map<WorldId, Set<StructureDiscovery>> loadedByWorld = new HashMap<>();
+            loadedByWorld.put(OTHER_WORLD_ID, loadedDiscoveries);
 
-        assertThatThrownBy(() -> snapshot.put(OTHER_WORLD_ID, Set.of()))
-                .as("world map snapshot should be immutable")
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> snapshot.get(WORLD_ID).clear())
-                .as("discovery set snapshot should be immutable")
-                .isInstanceOf(UnsupportedOperationException.class);
+            // Act
+            cache.replaceAll(new PlayerDiscoveries(PLAYER_ID, loadedByWorld));
+            loadedDiscoveries.clear();
+            loadedByWorld.clear();
+
+            // Assert
+            assertThat(cache.getAll(PLAYER_ID).byWorld())
+                    .as("database load should replace stale cache data without retaining mutable input")
+                    .containsOnlyKeys(OTHER_WORLD_ID)
+                    .containsEntry(OTHER_WORLD_ID, Set.of(village));
+        }
     }
 
-    @Test
-    void replaceAll_ShouldReplaceStaleDiscoveriesAndCopyInput() {
-        // Arrange
-        StructureDiscovery village = new StructureDiscovery(StructureType.VILLAGE, STRUCTURE_KEY + 1);
-        cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
-        Set<StructureDiscovery> loadedDiscoveries = new HashSet<>(Set.of(village));
-        Map<WorldId, Set<StructureDiscovery>> loadedByWorld = new HashMap<>();
-        loadedByWorld.put(OTHER_WORLD_ID, loadedDiscoveries);
+    @Nested
+    class GetAllCached {
 
-        // Act
-        cache.replaceAll(new PlayerDiscoveries(PLAYER_ID, loadedByWorld));
-        loadedDiscoveries.clear();
-        loadedByWorld.clear();
+        @Test
+        void returnsDeepImmutableSnapshot() {
+            // Arrange
+            cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
-        // Assert
-        assertThat(cache.getAll(PLAYER_ID).byWorld())
-                .as("database load should replace stale cache data without retaining mutable input")
-                .containsOnlyKeys(OTHER_WORLD_ID)
-                .containsEntry(OTHER_WORLD_ID, Set.of(village));
+            // Act
+            List<PlayerDiscoveries> snapshot = cache.getAllCached();
+
+            // Assert
+            assertThatThrownBy(() -> snapshot.add(new PlayerDiscoveries(OTHER_PLAYER_ID, Map.of())))
+                    .as("player map snapshot should be immutable")
+                    .isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> snapshot.getFirst().byWorld().put(OTHER_WORLD_ID, Set.of()))
+                    .as("world map snapshot should be immutable")
+                    .isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> snapshot.getFirst().byWorld().get(WORLD_ID).clear())
+                    .as("nested discovery set snapshot should be immutable")
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
     }
 
-    @Test
-    void getAllCached_ShouldReturnDeepImmutableSnapshot() {
-        // Arrange
-        cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+    @Nested
+    class Remove {
 
-        // Act
-        List<PlayerDiscoveries> snapshot = cache.getAllCached();
+        @Test
+        void returnsSnapshotAndClearsOnlyTheSelectedPlayer() {
+            // Arrange
+            cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
+            cache.add(OTHER_PLAYER_ID, WORLD_ID, ANCIENT_CITY);
 
-        // Assert
-        assertThatThrownBy(() -> snapshot.add(new PlayerDiscoveries(OTHER_PLAYER_ID, Map.of())))
-                .as("player map snapshot should be immutable")
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> snapshot.getFirst().byWorld().put(OTHER_WORLD_ID, Set.of()))
-                .as("world map snapshot should be immutable")
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> snapshot.getFirst().byWorld().get(WORLD_ID).clear())
-                .as("nested discovery set snapshot should be immutable")
-                .isInstanceOf(UnsupportedOperationException.class);
-    }
+            // Act
+            Map<WorldId, Set<StructureDiscovery>> removed = cache.remove(PLAYER_ID).byWorld();
 
-    @Test
-    void remove_ShouldReturnSnapshotAndClearOnlySelectedPlayer() {
-        cache.add(PLAYER_ID, WORLD_ID, ANCIENT_CITY);
-        cache.add(OTHER_PLAYER_ID, WORLD_ID, ANCIENT_CITY);
-
-        Map<WorldId, Set<StructureDiscovery>> removed = cache.remove(PLAYER_ID).byWorld();
-
-        assertThat(removed)
-                .as("removed data should remain available for logout persistence")
-                .containsEntry(WORLD_ID, Set.of(ANCIENT_CITY));
-        assertThat(cache.getAll(PLAYER_ID).byWorld())
-                .as("removed player should no longer be cached")
-                .isEmpty();
-        assertThat(cache.getAll(OTHER_PLAYER_ID).byWorld())
-                .as("removing one player should not affect another")
-                .containsEntry(WORLD_ID, Set.of(ANCIENT_CITY));
+            // Assert
+            assertThat(removed)
+                    .as("removed data should remain available for logout persistence")
+                    .containsEntry(WORLD_ID, Set.of(ANCIENT_CITY));
+            assertThat(cache.getAll(PLAYER_ID).byWorld())
+                    .as("removed player should no longer be cached")
+                    .isEmpty();
+            assertThat(cache.getAll(OTHER_PLAYER_ID).byWorld())
+                    .as("removing one player should not affect another")
+                    .containsEntry(WORLD_ID, Set.of(ANCIENT_CITY));
+        }
     }
 }

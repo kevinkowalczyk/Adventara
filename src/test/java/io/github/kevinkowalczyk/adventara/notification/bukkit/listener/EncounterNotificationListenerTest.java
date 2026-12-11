@@ -18,11 +18,11 @@ import io.github.kevinkowalczyk.adventara.notification.bukkit.adapter.Notificati
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
-import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -62,62 +62,70 @@ class EncounterNotificationListenerTest {
         events.unregister(listener);
     }
 
-    @ParameterizedTest
-    @EnumSource(EncounterOutcome.class)
-    void finished_ShouldEnqueueNotificationForTheOriginatingLogin(EncounterOutcome outcome) {
-        // Arrange
-        when(factory.encounterFinished(ENCOUNTER_ID, outcome)).thenReturn(notification);
-        var event = finished(outcome);
+    @Nested
+    class Finished {
 
-        // Act
-        events.post(event);
+        @ParameterizedTest
+        @EnumSource(EncounterOutcome.class)
+        void enqueuesANotificationForTheOriginatingLogin(EncounterOutcome outcome) {
+            // Arrange
+            when(factory.encounterFinished(ENCOUNTER_ID, outcome)).thenReturn(notification);
+            var event = finished(outcome);
 
-        // Assert
-        verify(notifications).enqueue(PLAYER_ID, notification);
+            // Act
+            events.post(event);
+
+            // Assert
+            verify(notifications).enqueue(PLAYER_ID, notification);
+        }
+
+        @Test
+        void ignoresAnOfflinePlayer() {
+            // Arrange
+            var event = finished(EncounterOutcome.FAILED);
+            PlayerLogins.leave(playerLoads, PLAYER_ID);
+
+            // Act
+            events.post(event);
+
+            // Assert
+            verifyNoInteractions(notifications, factory);
+        }
+
+        @Test
+        void ignoresResultsFromAnEarlierLogin() {
+            // Arrange
+            var event = finished(EncounterOutcome.COMPLETED);
+            PlayerLogins.join(playerLoads, PLAYER_ID);
+
+            // Act
+            events.post(event);
+
+            // Assert
+            verifyNoInteractions(notifications, factory);
+        }
     }
 
-    @Test
-    void finished_ShouldIgnoreAnOfflinePlayer() {
-        // Arrange
-        var event = finished(EncounterOutcome.FAILED);
-        PlayerLogins.leave(playerLoads, PLAYER_ID);
+    @Nested
+    class StartAnswered {
 
-        // Act
-        events.post(event);
+        @Test
+        void enqueuesTheStartFeedbackNotification() {
+            // Arrange
+            Notification feedback = new Notification.EncounterStartFeedback(EncounterStartResult.STARTED);
+            when(factory.encounterStartFeedback(EncounterStartResult.STARTED)).thenReturn(feedback);
 
-        // Assert
-        verifyNoInteractions(notifications, factory);
-    }
+            // Act
+            events.post(new EncounterStartAnsweredEvent(PLAYER_ID, EncounterStartResult.STARTED));
 
-    @Test
-    void finished_ShouldIgnoreResultsFromAnEarlierLogin() {
-        // Arrange
-        var event = finished(EncounterOutcome.COMPLETED);
-        PlayerLogins.join(playerLoads, PLAYER_ID);
-
-        // Act
-        events.post(event);
-
-        // Assert
-        verifyNoInteractions(notifications, factory);
+            // Assert
+            verify(notifications).enqueue(PLAYER_ID, feedback);
+        }
     }
 
     /** Creates a result belonging to the login under test. */
     private EncounterFinishedEvent finished(EncounterOutcome outcome) {
         return new EncounterFinishedEvent(UUID.randomUUID(), PLAYER_ID, EncounterId.of(ENCOUNTER_ID),
                 login.generation(), outcome);
-    }
-
-    @Test
-    void startAnswered_ShouldEnqueueTheStartFeedbackNotification() {
-        // Arrange
-        Notification feedback = new Notification.EncounterStartFeedback(EncounterStartResult.STARTED);
-        when(factory.encounterStartFeedback(EncounterStartResult.STARTED)).thenReturn(feedback);
-
-        // Act
-        events.post(new EncounterStartAnsweredEvent(PLAYER_ID, EncounterStartResult.STARTED));
-
-        // Assert
-        verify(notifications).enqueue(PLAYER_ID, feedback);
     }
 }

@@ -9,12 +9,20 @@ import org.junit.jupiter.api.Test;
 class DialogueActionbarBlockerTest {
     @Test
     void activeDialogueBlocksOtherPrioritiesButAllowsItsOwnPrompt() {
+        // Arrange
         UUID player = UUID.randomUUID();
         var blocker = new DialogueActionbarBlocker(id -> id.equals(player));
 
-        assertThat(blocker.blocks(player, ActionbarPriority.WAYFINDER)).isTrue();
-        assertThat(blocker.blocks(player, ActionbarPriority.ABILITY)).isTrue();
-        assertThat(blocker.blocks(player, ActionbarPriority.DIALOG)).isFalse();
-        assertThat(blocker.blocks(UUID.randomUUID(), ActionbarPriority.ABILITY)).isFalse();
+        // Act
+        boolean blocksWayfinder = blocker.blocks(player, ActionbarPriority.WAYFINDER);
+        boolean blocksAbility = blocker.blocks(player, ActionbarPriority.ABILITY);
+        boolean blocksDialog = blocker.blocks(player, ActionbarPriority.DIALOG);
+        boolean blocksOtherPlayer = blocker.blocks(UUID.randomUUID(), ActionbarPriority.ABILITY);
+
+        // Assert
+        assertThat(blocksWayfinder).isTrue();
+        assertThat(blocksAbility).isTrue();
+        assertThat(blocksDialog).isFalse();
+        assertThat(blocksOtherPlayer).isFalse();
     }
 }

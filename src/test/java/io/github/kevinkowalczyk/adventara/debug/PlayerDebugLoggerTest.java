@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PlayerDebugLoggerTest {
@@ -20,63 +21,66 @@ class PlayerDebugLoggerTest {
         logger = new PlayerDebugLogger(mock(DomainEventSubscriptions.class));
     }
 
-    @Test
-    void isEnabled_ShouldDisableLoggingByDefault() {
-        // Act
-        boolean enabled = logger.isEnabled(PLAYER_ID);
+    @Nested
+    class IsEnabled {
 
-        // Assert
-        assertThat(enabled)
-                .as("debug logging should be disabled until an administrator selects a mode")
-                .isFalse();
+        @Test
+        void isDisabledByDefault() {
+            // Act
+            boolean enabled = logger.isEnabled(PLAYER_ID);
+
+            // Assert
+            assertThat(enabled)
+                    .as("debug logging should be disabled until an administrator selects a mode")
+                    .isFalse();
+        }
+
+        @Test
+        void onlyEnablesSelectedPlayersInSelectedMode() {
+            // Arrange
+            logger.setMode(PlayerLoggingMode.SELECTED);
+            logger.enable(PLAYER_ID);
+
+            // Act
+            boolean selectedPlayerEnabled = logger.isEnabled(PLAYER_ID);
+            boolean otherPlayerEnabled = logger.isEnabled(OTHER_PLAYER_ID);
+
+            // Assert
+            assertThat(selectedPlayerEnabled)
+                    .as("an explicitly selected player should receive debug logging")
+                    .isTrue();
+            assertThat(otherPlayerEnabled)
+                    .as("a player that was not selected should not receive debug logging")
+                    .isFalse();
+        }
+
+        @Test
+        void disablesAPlayerAfterRemoval() {
+            // Arrange
+            logger.setMode(PlayerLoggingMode.SELECTED);
+            logger.enable(PLAYER_ID);
+
+            // Act
+            logger.disable(PLAYER_ID);
+
+            // Assert
+            assertThat(logger.isEnabled(PLAYER_ID))
+                    .as("a removed player should no longer receive debug logging")
+                    .isFalse();
+        }
+
+        @Test
+        void enablesEveryPlayerInAllMode() {
+            // Arrange
+            logger.setMode(PlayerLoggingMode.ALL);
+
+            // Act
+            boolean enabled = logger.isEnabled(OTHER_PLAYER_ID);
+
+            // Assert
+            assertThat(enabled)
+                    .as("all mode should enable debug logging for every player")
+                    .isTrue();
+        }
     }
-
-    @Test
-    void isEnabled_ShouldOnlyEnableSelectedPlayersInSelectedMode() {
-        // Arrange
-        logger.setMode(PlayerLoggingMode.SELECTED);
-        logger.enable(PLAYER_ID);
-
-        // Act
-        boolean selectedPlayerEnabled = logger.isEnabled(PLAYER_ID);
-        boolean otherPlayerEnabled = logger.isEnabled(OTHER_PLAYER_ID);
-
-        // Assert
-        assertThat(selectedPlayerEnabled)
-                .as("an explicitly selected player should receive debug logging")
-                .isTrue();
-        assertThat(otherPlayerEnabled)
-                .as("a player that was not selected should not receive debug logging")
-                .isFalse();
-    }
-
-    @Test
-    void isEnabled_ShouldDisableAPlayerAfterRemoval() {
-        // Arrange
-        logger.setMode(PlayerLoggingMode.SELECTED);
-        logger.enable(PLAYER_ID);
-
-        // Act
-        logger.disable(PLAYER_ID);
-
-        // Assert
-        assertThat(logger.isEnabled(PLAYER_ID))
-                .as("a removed player should no longer receive debug logging")
-                .isFalse();
-    }
-
-    @Test
-    void isEnabled_ShouldEnableEveryPlayerInAllMode() {
-        // Arrange
-        logger.setMode(PlayerLoggingMode.ALL);
-
-        // Act
-        boolean enabled = logger.isEnabled(OTHER_PLAYER_ID);
-
-        // Assert
-        assertThat(enabled)
-                .as("all mode should enable debug logging for every player")
-                .isTrue();
-    }
-
 }

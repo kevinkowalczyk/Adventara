@@ -9,8 +9,9 @@ import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignSum
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Optional;
 import java.util.Set;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CampaignCatalogQueryServiceTest {
@@ -22,28 +23,44 @@ class CampaignCatalogQueryServiceTest {
                     campaign("unnamed", " ", List.of("lonely"))),
                     Set.of(QuestId.of("side_quest"))));
 
-    @Test
-    void campaignOfQuest_ShouldReturnTheOwningCampaignWithItsConfiguredOrder() {
-        CampaignSummary summary = catalog.campaignOfQuest(QuestId.of("defend")).orElseThrow();
+    @Nested
+    class CampaignOfQuest {
 
-        assertThat(summary.campaignId()).isEqualTo(CampaignId.of("alarm"));
-        assertThat(summary.name()).isEqualTo("The Ashwood Alarm");
-        assertThat(summary.order()).isEqualTo(1);
-        assertThat(summary.questIds()).containsExactly(QuestId.of("timber"), QuestId.of("defend"));
-        assertThat(summary.positionOf(QuestId.of("defend"))).isEqualTo(1);
+        @Test
+        void returnsTheOwningCampaignWithItsConfiguredOrder() {
+            // Act
+            CampaignSummary summary = catalog.campaignOfQuest(QuestId.of("defend")).orElseThrow();
+
+            // Assert
+            assertThat(summary.campaignId()).isEqualTo(CampaignId.of("alarm"));
+            assertThat(summary.name()).isEqualTo("The Ashwood Alarm");
+            assertThat(summary.order()).isEqualTo(1);
+            assertThat(summary.questIds()).containsExactly(QuestId.of("timber"), QuestId.of("defend"));
+            assertThat(summary.positionOf(QuestId.of("defend"))).isEqualTo(1);
+        }
+
+        @Test
+        void isEmptyForStandaloneAndUnknownQuests() {
+            // Act & Assert
+            assertThat(catalog.campaignOfQuest(QuestId.of("side_quest"))).isEmpty();
+            assertThat(catalog.campaignOfQuest(QuestId.of("missing"))).isEmpty();
+        }
     }
 
-    @Test
-    void campaignOfQuest_ShouldBeEmptyForStandaloneAndUnknownQuests() {
-        assertThat(catalog.campaignOfQuest(QuestId.of("side_quest"))).isEmpty();
-        assertThat(catalog.campaignOfQuest(QuestId.of("missing"))).isEmpty();
-    }
+    @Nested
+    class CampaignById {
 
-    @Test
-    void campaign_ShouldFallBackToTheIdentifierForBlankNames() {
-        assertThat(catalog.campaign(CampaignId.of("unnamed"))).get()
-                .extracting(CampaignSummary::name).isEqualTo("unnamed");
-        assertThat(catalog.campaign(CampaignId.of("missing"))).isEmpty();
+        @Test
+        void fallsBackToTheIdentifierForBlankNames() {
+            // Act
+            Optional<CampaignSummary> unnamed = catalog.campaign(CampaignId.of("unnamed"));
+            Optional<CampaignSummary> missing = catalog.campaign(CampaignId.of("missing"));
+
+            // Assert
+            assertThat(unnamed).get()
+                    .extracting(CampaignSummary::name).isEqualTo("unnamed");
+            assertThat(missing).isEmpty();
+        }
     }
 
     private static Campaign campaign(String id, String name, List<String> quests) {

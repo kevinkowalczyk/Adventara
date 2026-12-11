@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 class EncounterMapperTest {
     @Test
-    void apply_ShouldMapAValidatedExampleToTypedOrderedRecords() throws Exception {
+    void mapsAValidatedExampleToTypedOrderedRecords() throws Exception {
         // Arrange
         var parser = new EncounterParserYamlImpl();
         var validator = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
@@ -47,7 +47,7 @@ class EncounterMapperTest {
     }
 
     @Test
-    void apply_ShouldDetachImmutableDomainCollectionsFromMutableConfigs() {
+    void detachesImmutableDomainCollectionsFromMutableConfigs() {
         // Arrange
         var config = EncounterConfigFixture.valid();
         var mapper = new EncounterMapper();

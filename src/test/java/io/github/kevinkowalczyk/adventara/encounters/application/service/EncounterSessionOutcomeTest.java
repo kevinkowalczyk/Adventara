@@ -4,8 +4,6 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
-import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
-import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterStatusQueryService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
@@ -49,6 +47,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -93,177 +92,225 @@ public class EncounterSessionOutcomeTest {
         events.unregister(this);
     }
 
-    @Test
-    void allWavesDefeated_ShouldPublishCompletionOnceAndCancelTimeout() {
-        // Arrange
-        when(registry.getAll()).thenReturn(Map.of(EncounterId.of("rescue"), definition(List.of(wave(0), wave(5)))));
-        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        UUID sessionId = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
-        // Act
-        defeatCurrentWave();
-        scheduler.advanceTimeBy(Duration.ofSeconds(4));
-        var waiting = cache.get(player, EncounterId.of("rescue"));
-        scheduler.advanceTimeBy(Duration.ofSeconds(1));
-        defeatCurrentWave();
-        encounters.stop(sessionId).toCompletableFuture().join();
-        scheduler.advanceTimeBy(Duration.ofSeconds(200));
-        // Assert
-        assertThat(waiting).contains(EncounterStatus.INCOMPLETE);
-        assertThat(results).containsExactly(new EncounterFinishedEvent(
-                sessionId, player, EncounterId.of("rescue"), login.generation(), EncounterOutcome.COMPLETED));
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
-        assertThat(changes).hasSize(1);
-        assertThat(dirty.getDirtyVersion(player)).isEqualTo(1);
-        assertThat(encounters.findSession(EncounterId.of("rescue"))).isEmpty();
+    @Nested
+    class Completion {
+
+        @Test
+        void allWavesDefeatedPublishesCompletionOnceAndCancelsTimeout() {
+            // Arrange
+            when(registry.getAll()).thenReturn(Map.of(EncounterId.of("rescue"), definition(List.of(wave(0), wave(5)))));
+            encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+            UUID sessionId = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
+
+            // Act
+            defeatCurrentWave();
+            scheduler.advanceTimeBy(Duration.ofSeconds(4));
+            var waiting = cache.get(player, EncounterId.of("rescue"));
+            scheduler.advanceTimeBy(Duration.ofSeconds(1));
+            defeatCurrentWave();
+            encounters.stop(sessionId).toCompletableFuture().join();
+            scheduler.advanceTimeBy(Duration.ofSeconds(200));
+
+            // Assert
+            assertThat(waiting).contains(EncounterStatus.INCOMPLETE);
+            assertThat(results).containsExactly(new EncounterFinishedEvent(
+                    sessionId, player, EncounterId.of("rescue"), login.generation(), EncounterOutcome.COMPLETED));
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
+            assertThat(changes).hasSize(1);
+            assertThat(dirty.getDirtyVersion(player)).isEqualTo(1);
+            assertThat(encounters.findSession(EncounterId.of("rescue"))).isEmpty();
+        }
     }
 
-    @ParameterizedTest
-    @EnumSource(EncounterStatus.class)
-    void explicitStop_ShouldFailStartedAttemptAndPreserveCompletedStatus(EncounterStatus status) {
-        // Arrange
-        cache.remove(player).statuses();
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), status)));
-        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        UUID sessionId = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
-        // Act
-        encounters.stop(sessionId).toCompletableFuture().join();
-        encounters.stop(sessionId).toCompletableFuture().join();
-        // Assert
-        assertThat(results).extracting(EncounterFinishedEvent::outcome)
-                .containsExactly(EncounterOutcome.FAILED);
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(
-                status == EncounterStatus.COMPLETED
-                        ? EncounterStatus.COMPLETED : EncounterStatus.FAILED);
-        assertThat(changes).hasSize(status == EncounterStatus.INCOMPLETE ? 1 : 0);
-        assertThat(spawner.spawnedEntities()).isEmpty();
+    @Nested
+    class Timeout {
+
+        @Test
+        void failsTheAttemptAtItsConfiguredDeadline() {
+            // Arrange
+            encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+
+            // Act
+            scheduler.advanceTimeBy(Duration.ofSeconds(179));
+            var before = cache.get(player, EncounterId.of("rescue"));
+            scheduler.advanceTimeBy(Duration.ofSeconds(1));
+
+            // Assert
+            assertThat(before).contains(EncounterStatus.INCOMPLETE);
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
+            assertThat(results).hasSize(1);
+            assertThat(spawner.spawnedEntities()).isEmpty();
+        }
+
+        @Test
+        void schedulingFailureFailsTheCommittedAttemptAndReportsFailedStart() {
+            // Arrange
+            when(failingScheduler.scheduleAsync(any(), any()))
+                    .thenThrow(new IllegalStateException("scheduler unavailable"));
+
+            // Act
+            var result = timeoutFailingService.start(player, NpcId.of("farmer"), EncounterId.of("rescue"))
+                    .toCompletableFuture().join();
+
+            // Assert
+            assertThat(result).isEqualTo(EncounterStartResult.FAILED);
+            assertThat(results).extracting(EncounterFinishedEvent::outcome)
+                    .containsExactly(EncounterOutcome.FAILED);
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
+            assertThat(spawner.spawnedEntities()).isEmpty();
+            assertThat(timeoutFailingService.findSession(EncounterId.of("rescue"))).isEmpty();
+        }
     }
 
-    @Test
-    void failedInitialWave_ShouldRollbackWithoutAnOutcome() {
-        // Arrange
-        doThrow(new IllegalStateException("spawn failed")).when(spawner).spawn(any(), any(), any());
-        // Act
-        var result = encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        // Assert
-        assertThat(result).isEqualTo(EncounterStartResult.FAILED);
-        assertThat(results).isEmpty();
-        assertThat(changes).isEmpty();
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
-        assertThat(dirty.isDirty(player)).isFalse();
+    @Nested
+    class Stop {
+
+        @ParameterizedTest
+        @EnumSource(EncounterStatus.class)
+        void explicitStopFailsStartedAttemptAndPreservesCompletedStatus(EncounterStatus status) {
+            // Arrange
+            cache.remove(player).statuses();
+            cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), status)));
+            encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+            UUID sessionId = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
+
+            // Act
+            encounters.stop(sessionId).toCompletableFuture().join();
+            encounters.stop(sessionId).toCompletableFuture().join();
+
+            // Assert
+            assertThat(results).extracting(EncounterFinishedEvent::outcome)
+                    .containsExactly(EncounterOutcome.FAILED);
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(
+                    status == EncounterStatus.COMPLETED
+                            ? EncounterStatus.COMPLETED : EncounterStatus.FAILED);
+            assertThat(changes).hasSize(status == EncounterStatus.INCOMPLETE ? 1 : 0);
+            assertThat(spawner.spawnedEntities()).isEmpty();
+        }
+
+        @Test
+        void cleanupFailurePublishesBeforeRemovalAndRetriesWithoutAnotherOutcome() {
+            // Arrange
+            encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+            UUID sessionId = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
+            doThrow(new IllegalStateException("remove failed")).when(spawner).remove(any());
+
+            // Act
+            var cleanup = encounters.stop(sessionId).toCompletableFuture();
+            var committed = cache.get(player, EncounterId.of("rescue"));
+
+            // Arrange
+            doReturn(CompletableFuture.completedStage(null)).when(spawner).remove(any());
+
+            // Act
+            encounters.stopForPlayer(player, login.generation()).toCompletableFuture().join();
+
+            // Assert
+            assertThat(cleanup).isCompletedExceptionally();
+            assertThat(committed).contains(EncounterStatus.FAILED);
+            assertThat(results).hasSize(1);
+            assertThat(changes).hasSize(1);
+            assertThat(encounters.findSession(EncounterId.of("rescue"))).isEmpty();
+        }
     }
 
-    @Test
-    void laterWaveSpawnFailure_ShouldFailTheStartedAttempt() {
-        // Arrange
-        when(registry.getAll()).thenReturn(Map.of(EncounterId.of("rescue"), definition(List.of(wave(0), wave(0)))));
-        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        doThrow(new IllegalStateException("second wave failed"))
-                .when(spawner).spawn(any(), any(), any());
-        // Act
-        defeatCurrentWave();
-        // Assert
-        assertThat(results).extracting(EncounterFinishedEvent::outcome)
-                .containsExactly(EncounterOutcome.FAILED);
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
-        assertThat(encounters.findSession(EncounterId.of("rescue"))).isEmpty();
+    @Nested
+    class Abort {
+
+        @Test
+        void cancelledPendingFirstSpawnDoesNotDelayOutcomeBarrierOrRecordFailure() {
+            // Arrange
+            CompletableFuture<UUID> spawn = new CompletableFuture<>();
+            doReturn(spawn).when(spawner).spawn(any(), any(), any());
+            var start = encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture();
+
+            // Act
+            var applied = encounters.stopForPlayer(player, login.generation()).toCompletableFuture();
+
+            // Assert
+            assertThat(applied).isCompleted();
+            assertThat(start).isNotDone();
+            assertThat(results).isEmpty();
+
+            // Act
+            spawn.complete(UUID.randomUUID());
+
+            // Assert
+            assertThat(start.join()).isEqualTo(EncounterStartResult.ABORTED);
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
+        }
+
+        @Test
+        void simultaneousCompletionAndAbortCommitsExactlyOneTerminalResult() throws Exception {
+            // Arrange
+            encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+            var session = encounters.findSession(EncounterId.of("rescue")).orElseThrow();
+
+            // Act
+            ConcurrentTestActions.runConcurrently(
+                    () -> encounters.enemyDefeated(session.entityIds().iterator().next()),
+                    () -> encounters.stop(session.id()).toCompletableFuture().join());
+
+            // Assert
+            assertThat(results).hasSize(1);
+            assertThat(changes).hasSize(1);
+            assertThat(dirty.getDirtyVersion(player)).isEqualTo(1);
+            EncounterOutcome outcome = results.element().outcome();
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(outcome == EncounterOutcome.COMPLETED
+                    ? EncounterStatus.COMPLETED : EncounterStatus.FAILED);
+        }
     }
 
-    @Test
-    void timeout_ShouldFailTheAttemptAtItsConfiguredDeadline() {
-        // Arrange
-        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        // Act
-        scheduler.advanceTimeBy(Duration.ofSeconds(179));
-        var before = cache.get(player, EncounterId.of("rescue"));
-        scheduler.advanceTimeBy(Duration.ofSeconds(1));
-        // Assert
-        assertThat(before).contains(EncounterStatus.INCOMPLETE);
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
-        assertThat(results).hasSize(1);
-        assertThat(spawner.spawnedEntities()).isEmpty();
-    }
+    @Nested
+    class Start {
 
-    @Test
-    void timeoutSchedulingFailure_ShouldFailTheCommittedAttemptAndReportFailedStart() {
-        // Arrange
-        when(failingScheduler.scheduleAsync(any(), any()))
-                .thenThrow(new IllegalStateException("scheduler unavailable"));
-        // Act
-        var result = timeoutFailingService.start(player, NpcId.of("farmer"), EncounterId.of("rescue"))
-                .toCompletableFuture().join();
-        // Assert
-        assertThat(result).isEqualTo(EncounterStartResult.FAILED);
-        assertThat(results).extracting(EncounterFinishedEvent::outcome)
-                .containsExactly(EncounterOutcome.FAILED);
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
-        assertThat(spawner.spawnedEntities()).isEmpty();
-        assertThat(timeoutFailingService.findSession(EncounterId.of("rescue"))).isEmpty();
-    }
+        @Test
+        void failedInitialWaveRollsBackWithoutAnOutcome() {
+            // Arrange
+            doThrow(new IllegalStateException("spawn failed")).when(spawner).spawn(any(), any(), any());
 
-    @Test
-    void cleanupFailure_ShouldPublishBeforeRemovalAndRetryWithoutAnotherOutcome() {
-        // Arrange
-        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        UUID sessionId = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
-        doThrow(new IllegalStateException("remove failed")).when(spawner).remove(any());
-        // Act
-        var cleanup = encounters.stop(sessionId).toCompletableFuture();
-        var committed = cache.get(player, EncounterId.of("rescue"));
-        doReturn(CompletableFuture.completedStage(null)).when(spawner).remove(any());
-        encounters.stopForPlayer(player, login.generation()).toCompletableFuture().join();
-        // Assert
-        assertThat(cleanup).isCompletedExceptionally();
-        assertThat(committed).contains(EncounterStatus.FAILED);
-        assertThat(results).hasSize(1);
-        assertThat(changes).hasSize(1);
-        assertThat(encounters.findSession(EncounterId.of("rescue"))).isEmpty();
-    }
+            // Act
+            var result = encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
 
-    @Test
-    void cancelledPendingFirstSpawn_ShouldNotDelayOutcomeBarrierOrRecordFailure() {
-        // Arrange
-        CompletableFuture<UUID> spawn = new CompletableFuture<>();
-        doReturn(spawn).when(spawner).spawn(any(), any(), any());
-        var start = encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture();
-        // Act
-        var applied = encounters.stopForPlayer(player, login.generation()).toCompletableFuture();
-        // Assert
-        assertThat(applied).isCompleted();
-        assertThat(start).isNotDone();
-        assertThat(results).isEmpty();
-        spawn.complete(UUID.randomUUID());
-        assertThat(start.join()).isEqualTo(EncounterStartResult.ABORTED);
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
-    }
+            // Assert
+            assertThat(result).isEqualTo(EncounterStartResult.FAILED);
+            assertThat(results).isEmpty();
+            assertThat(changes).isEmpty();
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
+            assertThat(dirty.isDirty(player)).isFalse();
+        }
 
-    @Test
-    void simultaneousCompletionAndAbort_ShouldCommitExactlyOneTerminalResult() throws Exception {
-        // Arrange
-        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        var session = encounters.findSession(EncounterId.of("rescue")).orElseThrow();
-        // Act
-        ConcurrentTestActions.runConcurrently(
-                () -> encounters.enemyDefeated(session.entityIds().iterator().next()),
-                () -> encounters.stop(session.id()).toCompletableFuture().join());
-        // Assert
-        assertThat(results).hasSize(1);
-        assertThat(changes).hasSize(1);
-        assertThat(dirty.getDirtyVersion(player)).isEqualTo(1);
-        EncounterOutcome outcome = results.element().outcome();
-        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(outcome == EncounterOutcome.COMPLETED
-                ? EncounterStatus.COMPLETED : EncounterStatus.FAILED);
-    }
+        @Test
+        void laterWaveSpawnFailureFailsTheStartedAttempt() {
+            // Arrange
+            when(registry.getAll()).thenReturn(Map.of(EncounterId.of("rescue"), definition(List.of(wave(0), wave(0)))));
+            encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+            doThrow(new IllegalStateException("second wave failed"))
+                    .when(spawner).spawn(any(), any(), any());
 
-    @Test
-    void missingLoadedLogin_ShouldRejectStartWithoutSpawning() {
-        // Arrange
-        PlayerLogins.join(playerLoads, player);
-        // Act
-        var result = encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
-        // Assert
-        assertThat(result).isEqualTo(EncounterStartResult.FAILED);
-        assertThat(spawner.spawnedEntities()).isEmpty();
-        assertThat(results).isEmpty();
+            // Act
+            defeatCurrentWave();
+
+            // Assert
+            assertThat(results).extracting(EncounterFinishedEvent::outcome)
+                    .containsExactly(EncounterOutcome.FAILED);
+            assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
+            assertThat(encounters.findSession(EncounterId.of("rescue"))).isEmpty();
+        }
+
+        @Test
+        void missingLoadedLoginRejectsStartWithoutSpawning() {
+            // Arrange
+            PlayerLogins.join(playerLoads, player);
+
+            // Act
+            var result = encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+
+            // Assert
+            assertThat(result).isEqualTo(EncounterStartResult.FAILED);
+            assertThat(spawner.spawnedEntities()).isEmpty();
+            assertThat(results).isEmpty();
+        }
     }
 
     @Subscribe

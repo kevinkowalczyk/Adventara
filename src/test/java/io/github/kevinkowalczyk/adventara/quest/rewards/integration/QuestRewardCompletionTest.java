@@ -1,7 +1,5 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.integration;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
@@ -16,8 +14,10 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestComple
 import io.github.kevinkowalczyk.adventara.quest.domain.model.BuiltInReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.ItemReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
@@ -39,6 +39,7 @@ import java.util.UUID;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -86,40 +87,48 @@ class QuestRewardCompletionTest {
         eventBus.unregister(listener);
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void completeQuest_ShouldFinishRewardAttemptsBeforeUnlockingAndNeverRepeat(boolean failItems) {
-        // Arrange
-        inventory.failItems = failItems;
+    @Nested
+    class CompleteQuest {
 
-        // Act
-        lifecycle.interact(player, questId);
-        lifecycle.interact(player, questId);
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void finishesRewardAttemptsBeforeUnlockingAndNeverRepeats(boolean failItems) {
+            // Arrange
+            inventory.failItems = failItems;
 
-        // Assert
-        assertThat(statuses.get(player, questId)).contains(QuestStatus.COMPLETED);
-        assertThat(effects).containsExactly("completed", "item:bread:3", "money:5", "unlock");
+            // Act
+            lifecycle.interact(player, questId);
+            lifecycle.interact(player, questId);
+
+            // Assert
+            assertThat(statuses.get(player, questId)).contains(QuestStatus.COMPLETED);
+            assertThat(effects).containsExactly("completed", "item:bread:3", "money:5", "unlock");
+        }
     }
 
-    @Test
-    void listener_ShouldGrantNothingForQuestWithoutLoadedDefinition() {
-        // Act
-        eventBus.post(new QuestCompletedEvent(player, QuestId.of("removed_quest")));
+    @Nested
+    class Listener {
 
-        // Assert
-        assertThat(effects).isEmpty();
-    }
+        @Test
+        void grantsNothingForQuestWithoutLoadedDefinition() {
+            // Act
+            eventBus.post(new QuestCompletedEvent(player, QuestId.of("removed_quest")));
 
-    @Test
-    void listener_ShouldStopGrantingAfterUnregistering() {
-        // Arrange
-        eventBus.unregister(listener);
+            // Assert
+            assertThat(effects).isEmpty();
+        }
 
-        // Act
-        eventBus.post(new QuestCompletedEvent(player, questId));
+        @Test
+        void stopsGrantingAfterUnregistering() {
+            // Arrange
+            eventBus.unregister(listener);
 
-        // Assert
-        assertThat(effects).isEmpty();
+            // Act
+            eventBus.post(new QuestCompletedEvent(player, questId));
+
+            // Assert
+            assertThat(effects).isEmpty();
+        }
     }
 
     private Quest rewardQuest() {

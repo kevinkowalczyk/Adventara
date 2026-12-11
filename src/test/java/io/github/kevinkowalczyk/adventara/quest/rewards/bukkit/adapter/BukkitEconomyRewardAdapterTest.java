@@ -10,6 +10,7 @@ import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
 import org.bukkit.plugin.ServicePriority;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -27,48 +28,68 @@ class BukkitEconomyRewardAdapterTest extends MockBukkitTestBase {
         adapter = new BukkitEconomyRewardAdapter(vaultHook);
     }
 
-    @Test
-    void deposit_ShouldReportEconomyUnavailableWithoutARegisteredProvider() {
-        var result = adapter.deposit(player.getUniqueId(), 25);
+    @Nested
+    class Deposit {
 
-        assertThat(result.status()).isEqualTo(RewardDeliveryStatus.ECONOMY_UNAVAILABLE);
-    }
+        @Test
+        void reportsEconomyUnavailableWithoutARegisteredProvider() {
+            // Act
+            var result = adapter.deposit(player.getUniqueId(), 25);
 
-    @Test
-    void deposit_ShouldReportOfflinePlayersBeforeLookingForEconomy() {
-        var playerId = player.getUniqueId();
-        assertThat(player.disconnect()).isTrue();
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.ECONOMY_UNAVAILABLE);
+        }
 
-        var result = adapter.deposit(playerId, 25);
+        @Test
+        void reportsOfflinePlayersBeforeLookingForEconomy() {
+            // Arrange
+            var playerId = player.getUniqueId();
 
-        assertThat(result.status()).isEqualTo(RewardDeliveryStatus.PLAYER_UNAVAILABLE);
-    }
+            // Act
+            boolean disconnected = player.disconnect();
 
-    @Test
-    void deposit_ShouldReturnSuccessForARegisteredProvider() {
-        RecordingEconomy economy = registerEconomy();
-        economy.setDepositResponse(new EconomyResponse(
-                25.0, 25.0, EconomyResponse.ResponseType.SUCCESS, null));
+            // Assert
+            assertThat(disconnected).isTrue();
 
-        var result = adapter.deposit(player.getUniqueId(), 25);
+            // Act
+            var result = adapter.deposit(playerId, 25);
 
-        assertThat(result.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
-        assertThat(economy.deposits()).containsExactly(
-                new RecordingEconomy.Deposit(player.getName(), 25.0));
-    }
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.PLAYER_UNAVAILABLE);
+        }
 
-    @Test
-    void deposit_ShouldPreserveAProviderRejectionWithoutFallback() {
-        RecordingEconomy economy = registerEconomy();
-        economy.setDepositResponse(new EconomyResponse(
-                0.0, 0.0, EconomyResponse.ResponseType.FAILURE, "account is closed"));
+        @Test
+        void returnsSuccessForARegisteredProvider() {
+            // Arrange
+            RecordingEconomy economy = registerEconomy();
+            economy.setDepositResponse(new EconomyResponse(
+                    25.0, 25.0, EconomyResponse.ResponseType.SUCCESS, null));
 
-        var result = adapter.deposit(player.getUniqueId(), 25);
+            // Act
+            var result = adapter.deposit(player.getUniqueId(), 25);
 
-        assertThat(result.status()).isEqualTo(RewardDeliveryStatus.FAILED);
-        assertThat(result.detail()).contains("account is closed");
-        assertThat(economy.deposits()).containsExactly(
-                new RecordingEconomy.Deposit(player.getName(), 25.0));
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
+            assertThat(economy.deposits()).containsExactly(
+                    new RecordingEconomy.Deposit(player.getName(), 25.0));
+        }
+
+        @Test
+        void preservesAProviderRejectionWithoutFallback() {
+            // Arrange
+            RecordingEconomy economy = registerEconomy();
+            economy.setDepositResponse(new EconomyResponse(
+                    0.0, 0.0, EconomyResponse.ResponseType.FAILURE, "account is closed"));
+
+            // Act
+            var result = adapter.deposit(player.getUniqueId(), 25);
+
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.FAILED);
+            assertThat(result.detail()).contains("account is closed");
+            assertThat(economy.deposits()).containsExactly(
+                    new RecordingEconomy.Deposit(player.getName(), 25.0));
+        }
     }
 
     private RecordingEconomy registerEconomy() {

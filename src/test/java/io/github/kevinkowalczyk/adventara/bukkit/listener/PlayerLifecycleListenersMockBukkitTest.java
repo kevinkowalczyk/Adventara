@@ -12,6 +12,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -29,34 +30,50 @@ class PlayerLifecycleListenersMockBukkitTest extends MockBukkitTestBase {
         server.getPluginManager().registerEvents(new PlayerQuitListener(publisher), plugin);
     }
 
-    @Test
-    void joinAndQuit_ShouldPublishOnlyDetachedPlayerIdentityEvents() {
-        lifecycle.loadedLogin(player.getUniqueId());
+    @Nested
+    class JoinAndQuit {
 
-        join();
-        server.getPluginManager().callEvent(new PlayerQuitEvent(player, Component.empty()));
+        @Test
+        void publishOnlyDetachedPlayerIdentityEvents() {
+            // Arrange
+            lifecycle.loadedLogin(player.getUniqueId());
 
-        assertThat(publisher.eventsOf(PlayerJoinedEvent.class))
-                .extracting(PlayerJoinedEvent::getPlayer).containsExactly(player.getUniqueId());
-        assertThat(publisher.eventsOf(PlayerLeftEvent.class))
-                .extracting(PlayerLeftEvent::getPlayer).containsExactly(player.getUniqueId());
+            // Act
+            join();
+            server.getPluginManager().callEvent(new PlayerQuitEvent(player, Component.empty()));
+
+            // Assert
+            assertThat(publisher.eventsOf(PlayerJoinedEvent.class))
+                    .extracting(PlayerJoinedEvent::getPlayer).containsExactly(player.getUniqueId());
+            assertThat(publisher.eventsOf(PlayerLeftEvent.class))
+                    .extracting(PlayerLeftEvent::getPlayer).containsExactly(player.getUniqueId());
+        }
     }
 
-    @Test
-    void join_ShouldContinueTheLoginLoadedDuringPreLogin() {
-        lifecycle.loadedLogin(player.getUniqueId());
+    @Nested
+    class Join {
 
-        join();
+        @Test
+        void continuesTheLoginLoadedDuringPreLogin() {
+            // Arrange
+            lifecycle.loadedLogin(player.getUniqueId());
 
-        assertThat(lifecycle.coordinator.currentSession(player.getUniqueId())).isPresent();
-    }
+            // Act
+            join();
 
-    @Test
-    void join_ShouldKickThePlayer_WhenNoDataWasLoaded() {
-        join();
+            // Assert
+            assertThat(lifecycle.coordinator.currentSession(player.getUniqueId())).isPresent();
+        }
 
-        assertThat(player.isOnline()).isFalse();
-        assertThat(publisher.eventsOf(PlayerJoinedEvent.class)).isEmpty();
+        @Test
+        void kicksThePlayerWhenNoDataWasLoaded() {
+            // Act
+            join();
+
+            // Assert
+            assertThat(player.isOnline()).isFalse();
+            assertThat(publisher.eventsOf(PlayerJoinedEvent.class)).isEmpty();
+        }
     }
 
     private void join() {

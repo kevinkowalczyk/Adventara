@@ -43,6 +43,7 @@ class CampaignOverviewQueryServiceTest {
 
     @Test
     void countsCompletedQuestsAndShowsActionOnlyOnTheTrackedStory() {
+        // Arrange
         campaigns.put(player, CampaignId.of("alarm"), CampaignStatus.IN_PROGRESS);
         campaigns.setTrackedCampaign(player, CampaignId.of("alarm"));
         quests.put(player, QuestId.of("timber"), QuestStatus.COMPLETED);
@@ -51,8 +52,10 @@ class CampaignOverviewQueryServiceTest {
                         CampaignGuidanceAction.UNLOCK_AT_NPC,
                         Optional.of(new CampaignGuidanceContact(NpcId.of("farmer"), "Farmer Elin")), List.of()))));
 
+        // Act
         List<CampaignOverviewEntry> result = query.overviewFor(player);
 
+        // Assert
         assertThat(result.getFirst().completedQuestCount()).isEqualTo(1);
         assertThat(result.getFirst().totalQuestCount()).isEqualTo(2);
         assertThat(result.getFirst().nextGuidanceStep()).hasValueSatisfying(text ->
@@ -63,15 +66,24 @@ class CampaignOverviewQueryServiceTest {
 
     @Test
     void resolvesMissingPrerequisitesByCampaignNameAndDoesNotMutateState() {
+        // Arrange
         CampaignRequirement requirement = new CampaignRequirement();
         requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
         requirement.setCampaign(CampaignId.of("alarm"));
         sequel.setRequirements(List.of(requirement));
 
-        assertThat(query.overviewFor(player).get(1).unmetRequirements())
+        // Act
+        List<CampaignOverviewEntry> before = query.overviewFor(player);
+
+        // Assert
+        assertThat(before.get(1).unmetRequirements())
                 .containsExactly("The Ashwood Alarm");
         assertThat(campaigns.isDirty(player)).isFalse();
+
+        // Act
         campaigns.put(player, CampaignId.of("alarm"), CampaignStatus.COMPLETED);
+
+        // Assert
         assertThat(query.overviewFor(player).get(1).unmetRequirements()).isEmpty();
     }
 

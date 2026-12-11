@@ -27,102 +27,134 @@ import java.util.Optional;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class CampaignMenusMockBukkitTest extends MockBukkitMenuTestBase {
 
-    @Test
-    void overviewRendersFourStatusTabsAndRoutesCardClickKinds() {
-        var player = server.addPlayer("StoryReader");
-        MenuNavigator navigator = MenuTestSupport.navigator();
-        RecordingCampaignMenuController controller = new RecordingCampaignMenuController();
-        CampaignCardModel inProgress = card("tracked", CampaignStatus.IN_PROGRESS, true);
-        CampaignCardModel available = card("new_story", CampaignStatus.AVAILABLE, false);
-        CampaignCardModel completed = card("complete_story", CampaignStatus.COMPLETED, false);
-        CampaignCardModel locked = card("locked_story", CampaignStatus.LOCKED, false);
-        CampaignOverviewMenu menu = new CampaignOverviewMenu(player, null, navigator,
-                new CampaignOverviewView(List.of(inProgress, available, completed, locked)),
-                controller);
+    @Nested
+    class Overview {
 
-        menu.open(player);
+        @Test
+        void rendersFourStatusTabsAndRoutesCardClickKinds() {
+            // Arrange
+            var player = server.addPlayer("StoryReader");
+            MenuNavigator navigator = MenuTestSupport.navigator();
+            RecordingCampaignMenuController controller = new RecordingCampaignMenuController();
+            CampaignCardModel inProgress = card("tracked", CampaignStatus.IN_PROGRESS, true);
+            CampaignCardModel available = card("new_story", CampaignStatus.AVAILABLE, false);
+            CampaignCardModel completed = card("complete_story", CampaignStatus.COMPLETED, false);
+            CampaignCardModel locked = card("locked_story", CampaignStatus.LOCKED, false);
+            CampaignOverviewMenu menu = new CampaignOverviewMenu(player, null, navigator,
+                    new CampaignOverviewView(List.of(inProgress, available, completed, locked)),
+                    controller);
 
-        assertThat(plainName(openTop(player).getItem(1))).contains("In progress");
-        assertThat(plainName(openTop(player).getItem(2))).contains("Available");
-        assertThat(plainName(openTop(player).getItem(3))).contains("Completed");
-        assertThat(plainName(openTop(player).getItem(4))).contains("Locked");
-        assertThat(plainName(openTop(player).getItem(10))).contains("Tracked story");
-        click(player, 10, ClickType.RIGHT);
-        click(player, 3, ClickType.LEFT);
-        assertThat(plainName(openTop(player).getItem(10))).contains("Completed story");
-        click(player, 10, ClickType.LEFT);
-        click(player, 10, ClickType.RIGHT);
-        click(player, 4, ClickType.LEFT);
-        assertThat(plainName(openTop(player).getItem(10))).contains("Locked story");
-        click(player, 10, ClickType.LEFT);
-        click(player, 10, ClickType.RIGHT);
-        click(player, 2, ClickType.LEFT);
-        assertThat(plainName(openTop(player).getItem(10))).contains("Available story");
-        click(player, 10, ClickType.LEFT);
-        click(player, 10, ClickType.RIGHT);
+            // Act
+            menu.open(player);
 
-        assertThat(controller.actions()).containsExactly(
-                "startOrTrack:tracked", "openStory:complete_story", "openStory:locked_story",
-                "openStory:new_story", "startOrTrack:new_story");
+            // Assert
+            assertThat(plainName(openTop(player).getItem(1))).contains("In progress");
+            assertThat(plainName(openTop(player).getItem(2))).contains("Available");
+            assertThat(plainName(openTop(player).getItem(3))).contains("Completed");
+            assertThat(plainName(openTop(player).getItem(4))).contains("Locked");
+            assertThat(plainName(openTop(player).getItem(10))).contains("Tracked story");
+
+            // Act
+            click(player, 10, ClickType.RIGHT);
+            click(player, 3, ClickType.LEFT);
+
+            // Assert
+            assertThat(plainName(openTop(player).getItem(10))).contains("Completed story");
+
+            // Act
+            click(player, 10, ClickType.LEFT);
+            click(player, 10, ClickType.RIGHT);
+            click(player, 4, ClickType.LEFT);
+
+            // Assert
+            assertThat(plainName(openTop(player).getItem(10))).contains("Locked story");
+
+            // Act
+            click(player, 10, ClickType.LEFT);
+            click(player, 10, ClickType.RIGHT);
+            click(player, 2, ClickType.LEFT);
+
+            // Assert
+            assertThat(plainName(openTop(player).getItem(10))).contains("Available story");
+
+            // Act
+            click(player, 10, ClickType.LEFT);
+            click(player, 10, ClickType.RIGHT);
+
+            // Assert
+            assertThat(controller.actions()).containsExactly(
+                    "startOrTrack:tracked", "openStory:complete_story", "openStory:locked_story",
+                    "openStory:new_story", "startOrTrack:new_story");
+        }
     }
 
-    @Test
-    void detailShowsPathSpoilersGuidanceAndPaginationAndDispatchesClicks() {
-        var player = server.addPlayer("PathReader");
-        MenuNavigator navigator = MenuTestSupport.navigator();
-        RecordingCampaignMenuController controller = new RecordingCampaignMenuController();
-        controller.sidebarPresence(SidebarPresence.HIDDEN);
-        RecordingSidebar sidebar = new RecordingSidebar();
-        List<CampaignPathNodeCard> nodes = List.of(
-                node("quest_1", "First Quest", "★", true, false),
-                node("", "???", "◇", false, true),
-                node("quest_3", "Third Quest", "✦", false, false),
-                node("quest_4", "Fourth Quest", "✦", false, false),
-                node("quest_5", "Fifth Quest", "✦", false, false));
-        List<CampaignGuidanceStepCard> steps = java.util.stream.IntStream.rangeClosed(1, 8)
-                .mapToObj(index -> step("quest_" + index, actionFor(index)))
-                .toList();
-        CampaignDetailView view = new CampaignDetailView(
-                Optional.of(CampaignId.of("story")), Optional.of("Main Story"),
-                Optional.of(CampaignStatus.IN_PROGRESS), true, List.of(),
-                Optional.of(new CampaignPathView("Chapter I", nodes)), steps, Optional.empty());
-        CampaignDetailMenu menu = new CampaignDetailMenu(player, null, navigator, view,
-                controller, sidebar);
+    @Nested
+    class Detail {
 
-        menu.open(player);
+        @Test
+        void showsPathSpoilersGuidanceAndPaginationAndDispatchesClicks() {
+            // Arrange
+            var player = server.addPlayer("PathReader");
+            MenuNavigator navigator = MenuTestSupport.navigator();
+            RecordingCampaignMenuController controller = new RecordingCampaignMenuController();
+            controller.sidebarPresence(SidebarPresence.HIDDEN);
+            RecordingSidebar sidebar = new RecordingSidebar();
+            List<CampaignPathNodeCard> nodes = List.of(
+                    node("quest_1", "First Quest", "★", true, false),
+                    node("", "???", "◇", false, true),
+                    node("quest_3", "Third Quest", "✦", false, false),
+                    node("quest_4", "Fourth Quest", "✦", false, false),
+                    node("quest_5", "Fifth Quest", "✦", false, false));
+            List<CampaignGuidanceStepCard> steps = java.util.stream.IntStream.rangeClosed(1, 8)
+                    .mapToObj(index -> step("quest_" + index, actionFor(index)))
+                    .toList();
+            CampaignDetailView view = new CampaignDetailView(
+                    Optional.of(CampaignId.of("story")), Optional.of("Main Story"),
+                    Optional.of(CampaignStatus.IN_PROGRESS), true, List.of(),
+                    Optional.of(new CampaignPathView("Chapter I", nodes)), steps, Optional.empty());
+            CampaignDetailMenu menu = new CampaignDetailMenu(player, null, navigator, view,
+                    controller, sidebar);
 
-        assertThat(plainName(openTop(player).getItem(12))).contains("???");
-        assertThat(openTop(player).getItem(10).getType()).isNotEqualTo(Material.AIR);
-        assertThat(plainName(openTop(player).getItem(28))).contains("Claim");
-        assertThat(openTop(player).getItem(50).getType()).isEqualTo(Material.SPECTRAL_ARROW);
-        assertThat(plainName(openTop(player).getItem(47))).contains("On");
+            // Act
+            menu.open(player);
 
-        click(player, 10, ClickType.LEFT);
-        click(player, 28, ClickType.LEFT);
-        click(player, 29, ClickType.LEFT);
-        click(player, 30, ClickType.LEFT);
-        click(player, 30, ClickType.SHIFT_LEFT);
-        click(player, 31, ClickType.LEFT);
-        click(player, 32, ClickType.LEFT);
-        click(player, 33, ClickType.LEFT);
-        click(player, 46, ClickType.LEFT);
-        click(player, 17, ClickType.LEFT);
-        click(player, 50, ClickType.LEFT);
-        click(player, 47, ClickType.LEFT);
+            // Assert
+            assertThat(plainName(openTop(player).getItem(12))).contains("???");
+            assertThat(openTop(player).getItem(10).getType()).isNotEqualTo(Material.AIR);
+            assertThat(plainName(openTop(player).getItem(28))).contains("Claim");
+            assertThat(openTop(player).getItem(50).getType()).isEqualTo(Material.SPECTRAL_ARROW);
+            assertThat(plainName(openTop(player).getItem(47))).contains("On");
 
-        assertThat(controller.actions()).contains(
-                "openQuest:quest_1", "performStep:quest_1", "performStep:quest_2",
-                "performStep:quest_3", "waypointTo:quest_3", "performStep:quest_4",
-                "performStep:quest_5", "performStep:quest_6", "trackOrUntrack");
-        assertThat(plainName(openTop(player).getItem(10))).contains("Fifth Quest");
-        // The second guidance page holds only step 8, centered in row 3 at slot 31.
-        assertThat(plainName(openTop(player).getItem(31))).contains("Accept quest_8");
-        assertThat(plainName(openTop(player).getItem(28))).isEmpty();
-        assertThat(sidebar.enabled(player)).isFalse();
+            // Act
+            click(player, 10, ClickType.LEFT);
+            click(player, 28, ClickType.LEFT);
+            click(player, 29, ClickType.LEFT);
+            click(player, 30, ClickType.LEFT);
+            click(player, 30, ClickType.SHIFT_LEFT);
+            click(player, 31, ClickType.LEFT);
+            click(player, 32, ClickType.LEFT);
+            click(player, 33, ClickType.LEFT);
+            click(player, 46, ClickType.LEFT);
+            click(player, 17, ClickType.LEFT);
+            click(player, 50, ClickType.LEFT);
+            click(player, 47, ClickType.LEFT);
+
+            // Assert
+            assertThat(controller.actions()).contains(
+                    "openQuest:quest_1", "performStep:quest_1", "performStep:quest_2",
+                    "performStep:quest_3", "waypointTo:quest_3", "performStep:quest_4",
+                    "performStep:quest_5", "performStep:quest_6", "trackOrUntrack");
+            assertThat(plainName(openTop(player).getItem(10))).contains("Fifth Quest");
+            // The second guidance page holds only step 8, centered in row 3 at slot 31.
+            assertThat(plainName(openTop(player).getItem(31))).contains("Accept quest_8");
+            assertThat(plainName(openTop(player).getItem(28))).isEmpty();
+            assertThat(sidebar.enabled(player)).isFalse();
+        }
     }
 
     private static CampaignCardModel card(String id, CampaignStatus status, boolean tracked) {

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
-import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.service.PassiveAbilityService;
 import io.github.kevinkowalczyk.adventara.skills.application.model.PassiveEffectResult;
 import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.PassiveEffectPort;
@@ -22,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class PassiveAbilityListenerTest {
@@ -40,44 +40,52 @@ class PassiveAbilityListenerTest {
         eventBus.unregister(applier);
     }
 
-    @Test
-    void onLevelUp_ShouldDelegateTheNewLevelWithoutAccessingBukkit() {
-        // Arrange
-        eventBus.register(applier);
+    @Nested
+    class OnLevelUp {
 
-        // Act
-        eventBus.post(new LevelUpEvent(player, SkillType.COMBAT, 4, 5));
+        @Test
+        void delegatesTheNewLevelWithoutAccessingBukkit() {
+            // Arrange
+            eventBus.register(applier);
 
-        // Assert
-        assertThat(effectPort.calls).containsExactly(
-                new Assignment(player, AbilityType.MAX_HEALTH, new AbilityValue(1.25)));
+            // Act
+            eventBus.post(new LevelUpEvent(player, SkillType.COMBAT, 4, 5));
+
+            // Assert
+            assertThat(effectPort.calls).containsExactly(
+                    new Assignment(player, AbilityType.MAX_HEALTH, new AbilityValue(1.25)));
+        }
+
+        @Test
+        void acceptsEventsFromBackgroundPublishers() {
+            // Arrange
+            eventBus.register(applier);
+
+            // Act
+            CompletableFuture.runAsync(() -> eventBus.post(
+                    new LevelUpEvent(player, SkillType.COMBAT, 4, 5))).join();
+
+            // Assert
+            assertThat(effectPort.calls).containsExactly(
+                    new Assignment(player, AbilityType.MAX_HEALTH, new AbilityValue(1.25)));
+        }
     }
 
-    @Test
-    void registrationHandle_ShouldRemoveTheEventBinding() {
-        // Arrange
-        eventBus.register(applier);
-        eventBus.unregister(applier);
+    @Nested
+    class Registration {
 
-        // Act
-        eventBus.post(new LevelUpEvent(player, SkillType.COMBAT, 4, 5));
+        @Test
+        void unregisteringRemovesTheEventBinding() {
+            // Arrange
+            eventBus.register(applier);
+            eventBus.unregister(applier);
 
-        // Assert
-        assertThat(effectPort.calls).isEmpty();
-    }
+            // Act
+            eventBus.post(new LevelUpEvent(player, SkillType.COMBAT, 4, 5));
 
-    @Test
-    void onLevelUp_ShouldAcceptEventsFromBackgroundPublishers() {
-        // Arrange
-        eventBus.register(applier);
-
-        // Act
-        CompletableFuture.runAsync(() -> eventBus.post(
-                new LevelUpEvent(player, SkillType.COMBAT, 4, 5))).join();
-
-        // Assert
-        assertThat(effectPort.calls).containsExactly(
-                new Assignment(player, AbilityType.MAX_HEALTH, new AbilityValue(1.25)));
+            // Assert
+            assertThat(effectPort.calls).isEmpty();
+        }
     }
 
     private record Assignment(UUID playerId, AbilityType ability, AbilityValue value) {

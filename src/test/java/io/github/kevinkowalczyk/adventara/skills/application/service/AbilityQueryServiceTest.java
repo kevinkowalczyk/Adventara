@@ -16,6 +16,7 @@ import java.util.NavigableMap;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class AbilityQueryServiceTest {
@@ -41,64 +42,123 @@ class AbilityQueryServiceTest {
                 store, effects, fixed);
     }
 
-    @Test
-    void rollChance_ShouldSucceedBelowTheConfiguredChanceOfTheCurrentLevel() {
-        store.put(player, new Skill(5, 0, SkillType.MINING));
+    @Nested
+    class RollChance {
 
-        assertThat(service(0.49).rollChance(player, SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE)).isTrue();
-        assertThat(service(0.5).rollChance(player, SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE)).isFalse();
+        @Test
+        void succeedsBelowTheConfiguredChanceOfTheCurrentLevel() {
+            // Arrange
+            store.put(player, new Skill(5, 0, SkillType.MINING));
+
+            // Act
+            boolean belowChance = service(0.49).rollChance(player, SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE);
+            boolean atChance = service(0.5).rollChance(player, SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE);
+
+            // Assert
+            assertThat(belowChance).isTrue();
+            assertThat(atChance).isFalse();
+        }
+
+        @Test
+        void treatsAnUncachedSkillAsLevelOne() {
+            // Act
+            boolean zeroChance = service(0.0).rollChance(player, SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE);
+            boolean lifeSteal = service(0.1).rollChance(player, SkillType.COMBAT, AbilityType.LIFE_STEAL);
+
+            // Assert
+            assertThat(zeroChance)
+                    .as("level one configures a zero chance, so even the lowest roll fails")
+                    .isFalse();
+            assertThat(lifeSteal).isTrue();
+        }
+
+        @Test
+        void neverSucceedsForNonPercentAbilities() {
+            // Arrange
+            store.put(player, new Skill(5, 0, SkillType.MINING));
+
+            // Act
+            boolean result = service(0.0).rollChance(player, SkillType.MINING, AbilityType.XP_MULTIPLIER);
+
+            // Assert
+            assertThat(result).isFalse();
+        }
+
+        @Test
+        void failsWithoutConfiguredValue() {
+            // Act
+            boolean result = service(0.0).rollChance(player, SkillType.FARMING, AbilityType.AUTO_PLANT_SAPLING);
+
+            // Assert
+            assertThat(result).isFalse();
+        }
     }
 
-    @Test
-    void rollChance_ShouldTreatAnUncachedSkillAsLevelOne() {
-        assertThat(service(0.0).rollChance(player, SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE))
-                .as("level one configures a zero chance, so even the lowest roll fails")
-                .isFalse();
-        assertThat(service(0.1).rollChance(player, SkillType.COMBAT, AbilityType.LIFE_STEAL)).isTrue();
+    @Nested
+    class ValueOf {
+
+        @Test
+        void returnsTheHighestApplicableValueOrEmpty() {
+            // Arrange
+            store.put(player, new Skill(1, 0, SkillType.MINING));
+            var service = service(0.0);
+
+            // Act
+            var levelOne = service.valueOf(player, SkillType.MINING, AbilityType.XP_MULTIPLIER);
+
+            // Assert
+            assertThat(levelOne).isEmpty();
+
+            // Arrange
+            store.put(player, new Skill(3, 0, SkillType.MINING));
+
+            // Act
+            var levelThree = service.valueOf(player, SkillType.MINING, AbilityType.XP_MULTIPLIER);
+            var combat = service.valueOf(player, SkillType.COMBAT, AbilityType.CRITICAL_DAMAGE);
+
+            // Assert
+            assertThat(levelThree).contains(new AbilityValue(1.4));
+            assertThat(combat).contains(new AbilityValue(2.0));
+        }
     }
 
-    @Test
-    void rollChance_ShouldNeverSucceedForNonPercentAbilities() {
-        store.put(player, new Skill(5, 0, SkillType.MINING));
+    @Nested
+    class Catalog {
 
-        assertThat(service(0.0).rollChance(player, SkillType.MINING, AbilityType.XP_MULTIPLIER)).isFalse();
+        @Test
+        void exposesConfiguredAbilitiesAndLevels() {
+            // Arrange
+            var service = service(0.0);
+
+            // Act
+            var abilityTypes = service.abilityTypesFor(SkillType.MINING);
+            var levels = service.levelsFor(SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE);
+            var lifeStealLevels = service.levelsFor(SkillType.MINING, AbilityType.LIFE_STEAL);
+
+            // Assert
+            assertThat(abilityTypes)
+                    .containsExactly(AbilityType.DOUBLE_DROP_CHANCE, AbilityType.XP_MULTIPLIER);
+            assertThat(levels.keySet()).containsExactly(1, 5);
+            assertThat(lifeStealLevels).isEmpty();
+        }
     }
 
-    @Test
-    void rollChance_ShouldFailWithoutConfiguredValue() {
-        assertThat(service(0.0).rollChance(player, SkillType.FARMING, AbilityType.AUTO_PLANT_SAPLING)).isFalse();
-    }
+    @Nested
+    class IsActive {
 
-    @Test
-    void valueOf_ShouldReturnTheHighestApplicableValueOrEmpty() {
-        store.put(player, new Skill(1, 0, SkillType.MINING));
-        var service = service(0.0);
+        @Test
+        void delegatesToTheEffectStore() {
+            // Arrange
+            when(effects.isActive(player, AbilityType.TREE_FELLER)).thenReturn(true);
 
-        assertThat(service.valueOf(player, SkillType.MINING, AbilityType.XP_MULTIPLIER)).isEmpty();
-        store.put(player, new Skill(3, 0, SkillType.MINING));
-        assertThat(service.valueOf(player, SkillType.MINING, AbilityType.XP_MULTIPLIER))
-                .contains(new AbilityValue(1.4));
-        assertThat(service.valueOf(player, SkillType.COMBAT, AbilityType.CRITICAL_DAMAGE))
-                .contains(new AbilityValue(2.0));
-    }
+            // Act
+            boolean active = service(0.0).isActive(player, AbilityType.TREE_FELLER);
+            boolean other = service(0.0).isActive(player, AbilityType.SUPER_BREAKER);
 
-    @Test
-    void catalog_ShouldExposeConfiguredAbilitiesAndLevels() {
-        var service = service(0.0);
-
-        assertThat(service.abilityTypesFor(SkillType.MINING))
-                .containsExactly(AbilityType.DOUBLE_DROP_CHANCE, AbilityType.XP_MULTIPLIER);
-        assertThat(service.levelsFor(SkillType.MINING, AbilityType.DOUBLE_DROP_CHANCE).keySet())
-                .containsExactly(1, 5);
-        assertThat(service.levelsFor(SkillType.MINING, AbilityType.LIFE_STEAL)).isEmpty();
-    }
-
-    @Test
-    void isActive_ShouldDelegateToTheEffectStore() {
-        when(effects.isActive(player, AbilityType.TREE_FELLER)).thenReturn(true);
-
-        assertThat(service(0.0).isActive(player, AbilityType.TREE_FELLER)).isTrue();
-        assertThat(service(0.0).isActive(player, AbilityType.SUPER_BREAKER)).isFalse();
+            // Assert
+            assertThat(active).isTrue();
+            assertThat(other).isFalse();
+        }
     }
 
     private record FixedRandom(double value) implements RandomGenerator {

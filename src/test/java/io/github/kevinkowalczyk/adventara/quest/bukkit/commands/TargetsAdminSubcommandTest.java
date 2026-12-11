@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.command.ConsoleCommandSenderMock;
 
@@ -25,37 +26,64 @@ class TargetsAdminSubcommandTest extends MockBukkitTestBase {
         console = server.getConsoleSender();
     }
 
-    @Test
-    void targets_ShouldFilterAndMarkBlockTags() throws Exception {
-        assertThat(run(dispatcher, "adventara admin targets block log", console)).isEqualTo(1);
+    @Nested
+    class Targets {
 
-        assertThat(messages(console)).first().asString().startsWith("BLOCK_BREAK targets – page 1/");
-        run(dispatcher, "adventara admin targets block logs", console);
-        assertThat(messages(console)).contains(" • #minecraft:logs");
+        @Test
+        void filtersAndMarksBlockTags() throws Exception {
+            // Act
+            int result = run(dispatcher, "adventara admin targets block log", console);
+
+            // Assert
+            assertThat(result).isEqualTo(1);
+            assertThat(messages(console)).first().asString().startsWith("BLOCK_BREAK targets – page 1/");
+
+            // Act
+            run(dispatcher, "adventara admin targets block logs", console);
+
+            // Assert
+            assertThat(messages(console)).contains(" • #minecraft:logs");
+        }
+
+        @Test
+        void pagesTheFullListWithTheDashFilter() throws Exception {
+            // Act
+            run(dispatcher, "adventara admin targets block", console);
+
+            // Assert
+            assertThat(messages(console)).last().asString().isEqualTo("Next page: /adventara admin targets block - 2");
+
+            // Act
+            int result = run(dispatcher, "adventara admin targets block - 2", console);
+
+            // Assert
+            assertThat(result).isEqualTo(1);
+            assertThat(messages(console)).first().asString().contains("page 2/");
+        }
+
+        @Test
+        void explainsEmptyResultsAndPagesOutOfRange() throws Exception {
+            // Act
+            run(dispatcher, "adventara admin targets entity moon", console);
+            run(dispatcher, "adventara admin targets structure - 99", console);
+
+            // Assert
+            assertThat(messages(console)).containsExactly("No entity targets match \"moon\".", "There is only 1 page.");
+        }
     }
 
-    @Test
-    void targets_ShouldPageTheFullListWithTheDashFilter() throws Exception {
-        run(dispatcher, "adventara admin targets block", console);
-        assertThat(messages(console)).last().asString().isEqualTo("Next page: /adventara admin targets block - 2");
+    @Nested
+    class Suggestions {
 
-        assertThat(run(dispatcher, "adventara admin targets block - 2", console)).isEqualTo(1);
-        assertThat(messages(console)).first().asString().contains("page 2/");
-    }
+        @Test
+        void offersKindsAndMatchingKeys() {
+            // Act
+            var kinds = suggestions(dispatcher, "adventara admin targets ", console);
+            var zombies = suggestions(dispatcher, "adventara admin targets entity zom", console);
 
-    @Test
-    void targets_ShouldExplainEmptyResultsAndPagesOutOfRange() throws Exception {
-        run(dispatcher, "adventara admin targets entity moon", console);
-        run(dispatcher, "adventara admin targets structure - 99", console);
-
-        assertThat(messages(console)).containsExactly("No entity targets match \"moon\".", "There is only 1 page.");
-    }
-
-    @Test
-    void suggestions_ShouldOfferKindsAndMatchingKeys() {
-        assertThat(suggestions(dispatcher, "adventara admin targets ", console))
-                .containsExactly("block", "entity", "structure");
-        assertThat(suggestions(dispatcher, "adventara admin targets entity zom", console))
-                .contains("zombie");
+            // Assert
+            assertThat(kinds).containsExactly("block", "entity", "structure");
+            assertThat(zombies).contains("zombie");
+        }
     }
 }

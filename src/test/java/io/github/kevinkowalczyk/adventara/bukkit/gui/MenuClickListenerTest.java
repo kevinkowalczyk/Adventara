@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -33,53 +34,75 @@ class MenuClickListenerTest extends MockBukkitTestBase {
         menu.open(player);
     }
 
-    @Test
-    void render_ShouldShowTheDrawnSlotsAndFrameEverywhereElse() {
-        assertThat(menu.getInventory().getItem(BUTTON).getType()).isEqualTo(Material.EMERALD);
-        assertThat(menu.getInventory().getItem(0)).isEqualTo(MenuItems.frame());
-        assertThat(openTop(player).getHolder()).isSameAs(menu);
+    @Nested
+    class Render {
+
+        @Test
+        void showsTheDrawnSlotsAndFrameEverywhereElse() {
+            // Assert
+            assertThat(menu.getInventory().getItem(BUTTON).getType()).isEqualTo(Material.EMERALD);
+            assertThat(menu.getInventory().getItem(0)).isEqualTo(MenuItems.frame());
+            assertThat(openTop(player).getHolder()).isSameAs(menu);
+        }
     }
 
-    @Test
-    void click_ShouldRunTheBoundHandlerPerClickKindAndCancelTheEvent() {
-        var left = click(player, BUTTON, ClickType.LEFT);
-        var right = click(player, BUTTON, ClickType.RIGHT);
-        var shift = click(player, BUTTON, ClickType.SHIFT_LEFT);
+    @Nested
+    class Click {
 
-        assertThat(menu.clicks).containsExactly("left", "right");
-        assertThat(left.isCancelled()).isTrue();
-        assertThat(right.isCancelled()).isTrue();
-        assertThat(shift.isCancelled()).isTrue();
+        @Test
+        void runsTheBoundHandlerPerClickKindAndCancelsTheEvent() {
+            // Act
+            var left = click(player, BUTTON, ClickType.LEFT);
+            var right = click(player, BUTTON, ClickType.RIGHT);
+            var shift = click(player, BUTTON, ClickType.SHIFT_LEFT);
+
+            // Assert
+            assertThat(menu.clicks).containsExactly("left", "right");
+            assertThat(left.isCancelled()).isTrue();
+            assertThat(right.isCancelled()).isTrue();
+            assertThat(shift.isCancelled()).isTrue();
+        }
+
+        @Test
+        void cancelsUnsupportedClicksEmptySlotsAndThePlayersOwnInventory() {
+            // Act
+            var numberKey = click(player, BUTTON, ClickType.NUMBER_KEY);
+            var empty = click(player, 0, ClickType.LEFT);
+            var own = click(player, PLAYER_INVENTORY_SLOT, ClickType.SHIFT_LEFT);
+
+            // Assert
+            assertThat(menu.clicks).isEmpty();
+            assertThat(numberKey.isCancelled()).isTrue();
+            assertThat(empty.isCancelled()).isTrue();
+            assertThat(own.isCancelled()).isTrue();
+        }
+
+        @Test
+        void ignoresOtherInventories() {
+            // Arrange
+            player.closeInventory();
+            player.openInventory(server.createInventory(null, 9));
+
+            // Act
+            var event = click(player, 1, ClickType.LEFT);
+
+            // Assert
+            assertThat(event.isCancelled()).isFalse();
+            assertThat(menu.clicks).isEmpty();
+        }
     }
 
-    @Test
-    void click_ShouldCancelUnsupportedClicksEmptySlotsAndThePlayersOwnInventory() {
-        var numberKey = click(player, BUTTON, ClickType.NUMBER_KEY);
-        var empty = click(player, 0, ClickType.LEFT);
-        var own = click(player, PLAYER_INVENTORY_SLOT, ClickType.SHIFT_LEFT);
+    @Nested
+    class Close {
 
-        assertThat(menu.clicks).isEmpty();
-        assertThat(numberKey.isCancelled()).isTrue();
-        assertThat(empty.isCancelled()).isTrue();
-        assertThat(own.isCancelled()).isTrue();
-    }
+        @Test
+        void notifiesTheMenu() {
+            // Act
+            player.closeInventory();
 
-    @Test
-    void click_ShouldIgnoreOtherInventories() {
-        player.closeInventory();
-        player.openInventory(server.createInventory(null, 9));
-
-        var event = click(player, 1, ClickType.LEFT);
-
-        assertThat(event.isCancelled()).isFalse();
-        assertThat(menu.clicks).isEmpty();
-    }
-
-    @Test
-    void close_ShouldNotifyTheMenu() {
-        player.closeInventory();
-
-        assertThat(menu.closedBy).containsExactly(player);
+            // Assert
+            assertThat(menu.closedBy).containsExactly(player);
+        }
     }
 
     private static final class TestMenu extends AdventaraMenu {

@@ -85,19 +85,27 @@ public class CyclicDependencyValidatorTest {
     }
 
     @Test
-    void validate_questsWithoutCyclicDependenciesShouldNotThrowException() {
-        assertTrue(cyclicDependencyValidator.validateNoCyclicDependencies(quests));
+    void acceptsQuestsWithoutCyclicDependencies() {
+        // Act
+        boolean valid = cyclicDependencyValidator.validateNoCyclicDependencies(quests);
+
+        // Assert
+        assertTrue(valid);
     }
 
     @Test
-    void validate_questsWithCyclicDependenciesShouldNotThrowException() {
+    void rejectsQuestsWithCyclicDependencies() {
+        // Arrange
         RequirementConfig requirement = new RequirementConfig();
         requirement.setType(RequirementType.QUEST);
         requirement.setQuest("TestQuest3");
-
         quests.getFirst().setRequirements(List.of(requirement));
 
-        assertFalse(cyclicDependencyValidator.validateNoCyclicDependencies(quests));
+        // Act
+        boolean valid = cyclicDependencyValidator.validateNoCyclicDependencies(quests);
+
+        // Assert
+        assertFalse(valid);
     }
 
 }

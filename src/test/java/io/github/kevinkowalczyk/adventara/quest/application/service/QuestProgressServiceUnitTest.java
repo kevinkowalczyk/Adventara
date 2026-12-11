@@ -1,8 +1,5 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
-import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,10 +9,14 @@ import static org.mockito.Mockito.*;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
@@ -23,13 +24,17 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -64,301 +69,404 @@ class QuestProgressServiceUnitTest {
     @Mock
     private QuestCatalogQuery questService;
 
-    @Test
-    void startTracking_ShouldCreateZeroProgressAndNoMilestonesForAllObjectives() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
+    @Nested
+    class StartTracking {
 
-        // Act
-        questProgressService.startTracking(playerId, QUEST_KEY);
+        @Test
+        void createsZeroProgressAndNoMilestonesForAllObjectives() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
+            when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
 
-        // Assert
-        ArgumentCaptor<QuestProgress> progressCaptor = ArgumentCaptor.forClass(QuestProgress.class);
-        verify(questProgressCache).put(eq(playerId), eq(QUEST_KEY), progressCaptor.capture());
-        assertThat(progressCaptor.getValue().asMap())
-                .as("every objective should start without progress")
-                .containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, INITIAL_PROGRESS));
-        assertThat(progressCaptor.getValue().getMilestone(OBJECTIVE_KEY))
-                .as("every objective should start without a milestone")
-                .isEqualTo(QuestProgressMileStone.NONE);
+            // Act
+            questProgressService.startTracking(playerId, QUEST_KEY);
+
+            // Assert
+            ArgumentCaptor<QuestProgress> progressCaptor = ArgumentCaptor.forClass(QuestProgress.class);
+            verify(questProgressCache).put(eq(playerId), eq(QUEST_KEY), progressCaptor.capture());
+            assertThat(progressCaptor.getValue().asMap())
+                    .as("every objective should start without progress")
+                    .containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, INITIAL_PROGRESS));
+            assertThat(progressCaptor.getValue().getMilestone(OBJECTIVE_KEY))
+                    .as("every objective should start without a milestone")
+                    .isEqualTo(QuestProgressMileStone.NONE);
+        }
     }
 
-    @Test
-    void progressOf_ShouldReturnSnapshotOfCachedProgress() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        QuestProgress cachedProgress = progressWith(OBJECTIVE_KEY, HALF_PROGRESS);
-        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(cachedProgress));
+    @Nested
+    class ProgressOf {
 
-        // Act
-        Map<ObjectiveKey, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
+        @Test
+        void returnsSnapshotOfCachedProgress() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            QuestProgress cachedProgress = progressWith(OBJECTIVE_KEY, HALF_PROGRESS);
+            when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(cachedProgress));
 
-        // Assert
-        assertThat(progress).containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, HALF_PROGRESS));
-        assertThatThrownBy(() -> progress.put(OBJECTIVE_KEY, REQUIRED_PROGRESS))
-                .as("callers must not be able to mutate the live tracker")
-                .isInstanceOf(UnsupportedOperationException.class);
+            // Act
+            Map<ObjectiveKey, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
+
+            // Assert
+            assertThat(progress).containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, HALF_PROGRESS));
+            assertThatThrownBy(() -> progress.put(OBJECTIVE_KEY, REQUIRED_PROGRESS))
+                    .as("callers must not be able to mutate the live tracker")
+                    .isInstanceOf(UnsupportedOperationException.class);
+        }
+
+        @Test
+        void returnsEmptyMapWhenQuestHasNoCachedProgress() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.empty());
+
+            // Act
+            Map<ObjectiveKey, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
+
+            // Assert
+            assertThat(progress)
+                    .as("a quest without a tracker should expose no progress")
+                    .isEmpty();
+        }
     }
 
-    @Test
-    void progressOf_ShouldReturnEmptyMapWhenQuestHasNoCachedProgress() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.empty());
+    @Nested
+    class StopTracking {
 
-        // Act
-        Map<ObjectiveKey, Integer> progress = questProgressService.progressOf(playerId, QUEST_KEY);
+        @Test
+        void removesTrackerAndLeavesPersistedRowsToTheNextSave() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
 
-        // Assert
-        assertThat(progress)
-                .as("a quest without a tracker should expose no progress")
-                .isEmpty();
+            // Act
+            questProgressService.stopTracking(playerId, QUEST_KEY);
+
+            // Assert
+            verify(questProgressCache).removeProgress(playerId, QUEST_KEY);
+        }
     }
 
-    @Test
-    void stopTracking_ShouldRemoveTrackerAndLeavePersistedRowsToTheNextSave() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
+    @Nested
+    class HandleProgress {
 
-        // Act
-        questProgressService.stopTracking(playerId, QUEST_KEY);
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void marksDirtyAndPublishesUpdateWhenObjectiveProgressChanges(boolean entityKill) {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
+            QuestProgress progress = progressMockFor(quest, false, true, false, entityKill);
+            givenActiveProgress(playerId, quest, progress);
 
-        // Assert
-        verify(questProgressCache).removeProgress(playerId, QUEST_KEY);
+            // Act
+            handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+
+            // Assert
+            verify(questProgressCache).markDirty(playerId);
+            assertPublishedEvents(ProgressUpdatedEvent.class);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void marksDirtyAndPublishesMilestoneWhenMilestoneChanges(boolean entityKill) {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
+            QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
+            when(progress.getProgress(OBJECTIVE_KEY)).thenReturn(HALF_PROGRESS);
+            when(progress.hasReachedMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF)).thenReturn(false);
+            givenActiveProgress(playerId, quest, progress);
+
+            // Act
+            handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+
+            // Assert
+            verify(progress).updateMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF);
+            verify(questProgressCache).markDirty(playerId);
+            assertPublishedEvents(ObjectiveProgressMilestoneEvent.class);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void publishesReadyOnceWhenProgressCompletesQuest(boolean entityKill) {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
+            QuestProgress progress = progressMockFor(quest, false, true, true, entityKill);
+            givenActiveProgress(playerId, quest, progress);
+
+            // Act
+            handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+
+            // Assert
+            verify(questProgressCache).markDirty(playerId);
+            assertPublishedEvents(ProgressUpdatedEvent.class, QuestReadyEvent.class);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void doesNotMarkDirtyOrPublishEventsWhenNothingChanges(boolean entityKill) {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
+            QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
+            givenActiveProgress(playerId, quest, progress);
+
+            // Act
+            handleProgress(playerId, EnemyKey.minecraft("skeleton"), entityKill);
+
+            // Assert
+            verify(questProgressCache, never()).markDirty(playerId);
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {false, true})
+        void ignoresCachedProgressWithoutQuestDefinition(boolean entityKill) {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            QuestProgress orphanedProgress = org.mockito.Mockito.mock(QuestProgress.class);
+            when(questProgressCache.getAll(playerId)).thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, orphanedProgress)));
+            when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.empty());
+
+            // Act
+            handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+
+            // Assert
+            verifyNoInteractions(orphanedProgress, eventPublisher);
+            verify(questProgressCache, never()).markDirty(playerId);
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void handleProgress_ShouldMarkDirtyAndPublishUpdateWhenObjectiveProgressChanges(boolean entityKill) {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        QuestProgress progress = progressMockFor(quest, false, true, false, entityKill);
-        givenActiveProgress(playerId, quest, progress);
+    @Nested
+    class OnBlockBreak {
 
-        // Act
-        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+        @Test
+        void doesNotIncreaseDeliveryObjective() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithDeliveryObjective();
+            QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+            givenActiveProgress(playerId, quest, progress);
 
-        // Assert
-        verify(questProgressCache).markDirty(playerId);
-        assertPublishedEvents(ProgressUpdatedEvent.class);
+            // Act
+            questProgressService.onBlockBreak(playerId, new BlockSource(BlockKey.minecraft("oak_log"), true, false));
+
+            // Assert
+            assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(INITIAL_PROGRESS);
+            verify(questProgressCache, never()).markDirty(playerId);
+            verifyNoInteractions(eventPublisher);
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void handleProgress_ShouldMarkDirtyAndPublishMilestoneWhenMilestoneChanges(boolean entityKill) {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
-        when(progress.getProgress(OBJECTIVE_KEY)).thenReturn(HALF_PROGRESS);
-        when(progress.hasReachedMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF)).thenReturn(false);
-        givenActiveProgress(playerId, quest, progress);
+    @Nested
+    class AddDeliveryProgress {
 
-        // Act
-        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+        @Test
+        void accumulatesPartialDeliveriesAndCapsAtRequiredAmount() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithDeliveryObjective();
+            QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+            when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
+            when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
 
-        // Assert
-        verify(progress).updateMilestone(OBJECTIVE_KEY, QuestProgressMileStone.HALF);
-        verify(questProgressCache).markDirty(playerId);
-        assertPublishedEvents(ObjectiveProgressMilestoneEvent.class);
+            // Act
+            questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, HALF_PROGRESS);
+
+            // Assert
+            assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(HALF_PROGRESS);
+
+            // Act
+            questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, REQUIRED_PROGRESS);
+
+            // Assert
+            assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(REQUIRED_PROGRESS);
+            verify(questProgressCache, times(2)).markDirty(playerId);
+            assertPublishedEvents(
+                    ObjectiveProgressMilestoneEvent.class,
+                    ProgressUpdatedEvent.class,
+                    ObjectiveProgressMilestoneEvent.class,
+                    ProgressUpdatedEvent.class,
+                    QuestReadyEvent.class
+            );
+        }
+
+        @Test
+        void ignoresUnknownObjectiveWithoutCreatingProgress() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
+
+            // Act
+            questProgressService.addDeliveryProgress(playerId, QUEST_KEY, ObjectiveKey.of("missing_objective"), HALF_PROGRESS);
+
+            // Assert
+            verify(questProgressCache, never()).markDirty(playerId);
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @Test
+        void changesOnlyRequestedObjective() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            ObjectiveKey otherObjectiveKey = ObjectiveKey.of("other_delivery");
+            QuestProgress progress = twoObjectiveProgress(otherObjectiveKey);
+            givenTwoDeliveryObjectives(playerId, otherObjectiveKey, progress);
+
+            // Act
+            questProgressService.addDeliveryProgress(playerId, QUEST_KEY, otherObjectiveKey, HALF_PROGRESS);
+
+            // Assert
+            assertThat(progress.getProgress(OBJECTIVE_KEY))
+                    .as("the first objective should remain unchanged")
+                    .isZero();
+            assertThat(progress.getProgress(otherObjectiveKey))
+                    .as("only the selected objective should gain progress")
+                    .isEqualTo(HALF_PROGRESS);
+            verify(questProgressCache).markDirty(playerId);
+        }
+
+        @Test
+        void ignoresZeroAmountWithoutPublishingEvents() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+            when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
+            when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
+
+            // Act
+            questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 0);
+
+            // Assert
+            assertThat(progress.getProgress(OBJECTIVE_KEY))
+                    .as("zero delivery should leave objective progress unchanged")
+                    .isZero();
+            verify(questProgressCache, never()).markDirty(playerId);
+            verifyNoInteractions(eventPublisher);
+        }
+
+        @Test
+        void ignoresMissingQuestDefinitions() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+
+            // Act
+            questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 1);
+
+            // Assert
+            verifyNoInteractions(questProgressCache, eventPublisher);
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void handleProgress_ShouldPublishReadyOnceWhenProgressCompletesQuest(boolean entityKill) {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        QuestProgress progress = progressMockFor(quest, false, true, true, entityKill);
-        givenActiveProgress(playerId, quest, progress);
+    @Nested
+    class CurrentProgress {
 
-        // Act
-        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+        @Test
+        void returnsZeroForMissingObjective() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            when(questProgressCache.get(playerId, QUEST_KEY))
+                    .thenReturn(Optional.of(progressWith(OBJECTIVE_KEY, HALF_PROGRESS)));
 
-        // Assert
-        verify(questProgressCache).markDirty(playerId);
-        assertPublishedEvents(ProgressUpdatedEvent.class, QuestReadyEvent.class);
+            // Act
+            int currentProgress = questProgressService.currentProgress(playerId, QUEST_KEY, ObjectiveKey.of("missing_objective"));
+
+            // Assert
+            assertThat(currentProgress)
+                    .as("an unknown objective should have no progress")
+                    .isZero();
+        }
+
+        @Test
+        void returnsStoredNonZeroAmount() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            when(questProgressCache.get(playerId, QUEST_KEY))
+                    .thenReturn(Optional.of(progressWith(OBJECTIVE_KEY, HALF_PROGRESS)));
+
+            // Act
+            int currentProgress = questProgressService.currentProgress(playerId, QUEST_KEY, OBJECTIVE_KEY);
+
+            // Assert
+            assertThat(currentProgress)
+                    .as("current progress should preserve the stored amount")
+                    .isEqualTo(HALF_PROGRESS);
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void handleProgress_ShouldNotMarkDirtyOrPublishEventsWhenNothingChanges(boolean entityKill) {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"));
-        QuestProgress progress = progressMockFor(quest, false, false, false, entityKill);
-        givenActiveProgress(playerId, quest, progress);
+    @Nested
+    class AllProgressOf {
 
-        // Act
-        handleProgress(playerId, EnemyKey.minecraft("skeleton"), entityKill);
+        @Test
+        void returnsSnapshotsOfCachedTrackers() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            QuestProgress tracker = progressWith(OBJECTIVE_KEY, HALF_PROGRESS);
+            when(questProgressCache.getAll(playerId)).thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, tracker)));
 
-        // Assert
-        verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventPublisher);
+            // Act
+            PlayerQuestProgress progress = questProgressService.allProgressOf(playerId);
+
+            // Assert
+            assertThat(progress.quests()).as("all cached quest trackers should be returned")
+                    .containsOnlyKeys(QUEST_KEY);
+            assertThat(progress.amountsOf(QUEST_KEY)).as("objective counts should be returned as a snapshot")
+                    .containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, HALF_PROGRESS));
+            assertThat(progress.find(QUEST_KEY)).as("returned trackers should be independent copies")
+                    .isPresent()
+                    .get()
+                    .isNotSameAs(tracker);
+        }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void handleProgress_ShouldIgnoreCachedProgressWithoutQuestDefinition(boolean entityKill) {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        QuestProgress orphanedProgress = org.mockito.Mockito.mock(QuestProgress.class);
-        when(questProgressCache.getAll(playerId)).thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, orphanedProgress)));
-        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.empty());
+    @Nested
+    class OnEntityKill {
 
-        // Act
-        handleProgress(playerId, EnemyKey.minecraft("zombie"), entityKill);
+        @ParameterizedTest
+        @CsvSource({"world, 0, 0, 1", "world, 6, 8, 1", "world, 10.01, 0, 0",
+                "world, 8, 8, 0", "other, 0, 0, 0"})
+        void updatesOnlyMatchingAreaObjectives(
+                String world, double x, double z, int expected) {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
+            Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"))
+                    .toBuilder()
+                    .objectives(List.of(new EntityKillObjective(OBJECTIVE_KEY, "Village",
+                            EnemyKey.minecraft("zombie"), REQUIRED_PROGRESS,
+                            Optional.of(new QuestArea("world", 0, 0, 10)))))
+                    .build();
+            QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
+            givenActiveProgress(playerId, quest, progress);
 
-        // Assert
-        verifyNoInteractions(orphanedProgress, eventPublisher);
-        verify(questProgressCache, never()).markDirty(playerId);
-    }
+            // Act
+            questProgressService.onEntityKill(playerId, EnemyKey.minecraft("zombie"),
+                    new WorldPosition(world, x, z));
 
-    @Test
-    void addDeliveryProgress_ShouldAccumulatePartialDeliveriesAndCapAtRequiredAmount() {
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithDeliveryObjective();
-        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(quest));
-        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
+            // Assert
+            assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(expected);
+            verify(questProgressCache, times(expected)).markDirty(playerId);
+            if (expected == 1) {
+                assertPublishedEvents(ProgressUpdatedEvent.class);
+            } else {
+                verifyNoInteractions(eventPublisher);
+            }
+        }
 
-        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, HALF_PROGRESS);
-        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(HALF_PROGRESS);
+        @Test
+        void rejectsMissingDeathPosition() {
+            // Arrange
+            UUID playerId = UUID.randomUUID();
 
-        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, REQUIRED_PROGRESS);
-        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(REQUIRED_PROGRESS);
-        verify(questProgressCache, times(2)).markDirty(playerId);
-        assertPublishedEvents(
-                ObjectiveProgressMilestoneEvent.class,
-                ProgressUpdatedEvent.class,
-                ObjectiveProgressMilestoneEvent.class,
-                ProgressUpdatedEvent.class,
-                QuestReadyEvent.class
-        );
-    }
+            // Act & Assert
+            assertThatThrownBy(() -> questProgressService.onEntityKill(
+                    playerId, EnemyKey.minecraft("zombie"), null))
+                    .isInstanceOf(NullPointerException.class)
+                    .hasMessage("deathPosition");
 
-    @Test
-    void addDeliveryProgress_ShouldIgnoreUnknownObjectiveWithoutCreatingProgress() {
-        UUID playerId = UUID.randomUUID();
-        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
-
-        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, ObjectiveKey.of("missing_objective"), HALF_PROGRESS);
-
-        verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventPublisher);
-    }
-
-    @Test
-    void currentProgress_ShouldReturnZeroForMissingObjective() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        when(questProgressCache.get(playerId, QUEST_KEY))
-                .thenReturn(Optional.of(progressWith(OBJECTIVE_KEY, HALF_PROGRESS)));
-
-        // Act
-        int currentProgress = questProgressService.currentProgress(playerId, QUEST_KEY, ObjectiveKey.of("missing_objective"));
-
-        // Assert
-        assertThat(currentProgress)
-                .as("an unknown objective should have no progress")
-                .isZero();
-    }
-
-    @Test
-    void currentProgress_ShouldReturnStoredNonZeroAmount() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        when(questProgressCache.get(playerId, QUEST_KEY))
-                .thenReturn(Optional.of(progressWith(OBJECTIVE_KEY, HALF_PROGRESS)));
-
-        // Act
-        int currentProgress = questProgressService.currentProgress(playerId, QUEST_KEY, OBJECTIVE_KEY);
-
-        // Assert
-        assertThat(currentProgress)
-                .as("current progress should preserve the stored amount")
-                .isEqualTo(HALF_PROGRESS);
-    }
-
-    @Test
-    void addDeliveryProgress_ShouldChangeOnlyRequestedObjective() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        ObjectiveKey otherObjectiveKey = ObjectiveKey.of("other_delivery");
-        QuestProgress progress = twoObjectiveProgress(otherObjectiveKey);
-        givenTwoDeliveryObjectives(playerId, otherObjectiveKey, progress);
-
-        // Act
-        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, otherObjectiveKey, HALF_PROGRESS);
-
-        // Assert
-        assertThat(progress.getProgress(OBJECTIVE_KEY))
-                .as("the first objective should remain unchanged")
-                .isZero();
-        assertThat(progress.getProgress(otherObjectiveKey))
-                .as("only the selected objective should gain progress")
-                .isEqualTo(HALF_PROGRESS);
-        verify(questProgressCache).markDirty(playerId);
-    }
-
-    @Test
-    void addDeliveryProgress_ShouldIgnoreZeroAmountWithoutPublishingEvents() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-        when(questService.getQuest(QUEST_KEY)).thenReturn(Optional.of(questWithDeliveryObjective()));
-        when(questProgressCache.get(playerId, QUEST_KEY)).thenReturn(Optional.of(progress));
-
-        // Act
-        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 0);
-
-        // Assert
-        assertThat(progress.getProgress(OBJECTIVE_KEY))
-                .as("zero delivery should leave objective progress unchanged")
-                .isZero();
-        verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventPublisher);
-    }
-
-    @Test
-    void allProgressOf_ShouldReturnSnapshotsOfCachedTrackers() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        QuestProgress tracker = progressWith(OBJECTIVE_KEY, HALF_PROGRESS);
-        when(questProgressCache.getAll(playerId)).thenReturn(new PlayerQuestProgress(playerId, Map.of(QUEST_KEY, tracker)));
-
-        // Act
-        PlayerQuestProgress progress = questProgressService.allProgressOf(playerId);
-
-        // Assert
-        assertThat(progress.quests()).as("all cached quest trackers should be returned")
-                .containsOnlyKeys(QUEST_KEY);
-        assertThat(progress.amountsOf(QUEST_KEY)).as("objective counts should be returned as a snapshot")
-                .containsExactlyEntriesOf(Map.of(OBJECTIVE_KEY, HALF_PROGRESS));
-        assertThat(progress.find(QUEST_KEY)).as("returned trackers should be independent copies")
-                .isPresent()
-                .get()
-                .isNotSameAs(tracker);
-    }
-
-    @Test
-    void handleProgress_ShouldNotIncreaseDeliveryObjective() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithDeliveryObjective();
-        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-        givenActiveProgress(playerId, quest, progress);
-
-        // Act
-        questProgressService.onBlockBreak(playerId, new BlockSource(BlockKey.minecraft("oak_log"), true, false));
-
-        // Assert
-        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(INITIAL_PROGRESS);
-        verify(questProgressCache, never()).markDirty(playerId);
-        verifyNoInteractions(eventPublisher);
+            // Assert
+            verifyNoInteractions(questProgressCache, eventPublisher);
+        }
     }
 
     private void givenActiveProgress(UUID playerId, Quest quest, QuestProgress progress) {
@@ -391,61 +499,6 @@ class QuestProgressServiceUnitTest {
                 new HashMap<>(Map.of(OBJECTIVE_KEY, INITIAL_PROGRESS, otherObjectiveKey, INITIAL_PROGRESS)),
                 new HashMap<>()
         );
-    }
-
-    @ParameterizedTest
-    @CsvSource({"world, 0, 0, 1", "world, 6, 8, 1", "world, 10.01, 0, 0",
-            "world, 8, 8, 0", "other, 0, 0, 0"})
-    void handleEntityKill_ShouldUpdateOnlyMatchingAreaObjectives(
-            String world, double x, double z, int expected) {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-        Quest quest = questWithObjective(OBJECTIVE_KEY, REQUIRED_PROGRESS, EnemyKey.minecraft("zombie"))
-                .toBuilder()
-                .objectives(List.of(new EntityKillObjective(OBJECTIVE_KEY, "Village",
-                        EnemyKey.minecraft("zombie"), REQUIRED_PROGRESS,
-                        Optional.of(new QuestArea("world", 0, 0, 10)))))
-                .build();
-        QuestProgress progress = progressWith(OBJECTIVE_KEY, INITIAL_PROGRESS);
-        givenActiveProgress(playerId, quest, progress);
-
-        // Act
-        questProgressService.onEntityKill(playerId, EnemyKey.minecraft("zombie"),
-                new WorldPosition(world, x, z));
-
-        // Assert
-        assertThat(progress.getProgress(OBJECTIVE_KEY)).isEqualTo(expected);
-        verify(questProgressCache, times(expected)).markDirty(playerId);
-        if (expected == 1) {
-            assertPublishedEvents(ProgressUpdatedEvent.class);
-        } else {
-            verifyNoInteractions(eventPublisher);
-        }
-    }
-
-    @Test
-    void handleEntityKill_ShouldRejectMissingDeathPosition() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-
-        // Act / Assert
-        assertThatThrownBy(() -> questProgressService.onEntityKill(
-                playerId, EnemyKey.minecraft("zombie"), null))
-                .isInstanceOf(NullPointerException.class)
-                .hasMessage("deathPosition");
-        verifyNoInteractions(questProgressCache, eventPublisher);
-    }
-
-    @Test
-    void addDeliveryProgress_ShouldIgnoreMissingQuestDefinitions() {
-        // Arrange
-        UUID playerId = UUID.randomUUID();
-
-        // Act
-        questProgressService.addDeliveryProgress(playerId, QUEST_KEY, OBJECTIVE_KEY, 1);
-
-        // Assert
-        verifyNoInteractions(questProgressCache, eventPublisher);
     }
 
     private void handleProgress(UUID player, EnemyKey target, boolean entityKill) {

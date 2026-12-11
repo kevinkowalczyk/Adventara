@@ -9,13 +9,20 @@ import org.junit.jupiter.api.Test;
 class RewardItemTest {
 
     @Test
-    void normalizeId_ShouldIgnoreCaseAndSurroundingSpace() {
-        assertThat(RewardItem.normalizeId(" EXCALIBUR ")).isEqualTo("excalibur");
+    void normalizeIdIgnoresCaseAndSurroundingSpace() {
+        // Act
+        String normalized = RewardItem.normalizeId(" EXCALIBUR ");
+
+        // Assert
+        assertThat(normalized).isEqualTo("excalibur");
     }
 
     @Test
-    void constructor_ShouldRequireANormalizedIdAndCopyEnchantments() {
+    void constructorRequiresANormalizedIdAndCopiesEnchantments() {
+        // Arrange
         var item = new ItemKey("minecraft:bread");
+
+        // Act & Assert
         assertThatThrownBy(() -> RewardItem.plain("Bread", item)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RewardItem.plain("", item)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> RewardItem.plain("bread", item).enchantments().clear())

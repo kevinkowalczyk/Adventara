@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 
 class AchievementOverviewTitlesTest {
     @Test
-    void overview_ShouldResolvePrerequisiteTitlesWithoutChangingPlayerState() {
+    void resolvesPrerequisiteTitlesWithoutChangingPlayerState() {
+        // Arrange
         var definitions = new InMemoryAchievementDefinitions();
         definitions.put("intro", definition("First Chapter", Set.of()));
         definitions.put("expert", definition("Story Expert", Set.of("intro")));
@@ -27,14 +28,24 @@ class AchievementOverviewTitlesTest {
         store.withPlayer(player, state -> { state.setReady(true); return null; });
         var query = new AchievementOverviewService(store, definitions,
                 new AchievementSourceProgress(sources.providers()));
+
+        // Act
         var entry = query.overview(player).entries().getLast();
+
+        // Assert
         assertThat(entry.prerequisites()).containsExactly(new AchievementPrerequisite("First Chapter", false));
         assertThat(entry.prerequisitesMet()).isFalse();
         assertThatThrownBy(() -> entry.prerequisites().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThat(store.dirtyMarks(player)).isZero();
+
+        // Arrange
         store.withPlayer(player, state -> { state.unlocks().put("intro", Instant.EPOCH); return null; });
+
+        // Act
         var unlocked = query.overview(player).entries().getLast();
+
+        // Assert
         assertThat(unlocked.prerequisitesMet()).isTrue();
         assertThat(unlocked.prerequisites()).containsExactly(new AchievementPrerequisite("First Chapter", true));
         assertThat(store.dirtyMarks(player)).isZero();

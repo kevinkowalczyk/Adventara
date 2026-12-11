@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 class SkillPersistenceLookupTest {
 
     @Test
-    void savePlayer_ShouldReadOnlyTheSelectedPlayersSkills() {
+    void savesOnlyTheSelectedPlayersSkills() {
         // Arrange
         UUID playerId = UUID.randomUUID();
         SkillCache cache = mock(SkillCache.class);

@@ -7,85 +7,131 @@ import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarBlocker;
 import io.github.kevinkowalczyk.adventara.bukkit.actionbar.ActionbarPriority;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
 class ActionbarTrackerMockBukkitTest extends MockBukkitTestBase {
 
-    @Test
-    void actionbarCountdownUsesVirtualTicks() {
-        DefaultListableBeanFactory blockerBeans = new DefaultListableBeanFactory();
-        ActionbarArbiter arbiter = new ActionbarArbiter(
-                blockerBeans.getBeanProvider(ActionbarBlocker.class));
-        ActionbarTracker tracker = new ActionbarTracker(plugin, arbiter);
-        var player = addSchedulingPlayer();
+    @Nested
+    class Countdown {
 
-        tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
-        server.getScheduler().performTicks(1);
-        assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 2s");
-        server.getScheduler().performTicks(20);
-        assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 1s");
+        @Test
+        void usesVirtualTicks() {
+            // Arrange
+            DefaultListableBeanFactory blockerBeans = new DefaultListableBeanFactory();
+            ActionbarArbiter arbiter = new ActionbarArbiter(
+                    blockerBeans.getBeanProvider(ActionbarBlocker.class));
+            ActionbarTracker tracker = new ActionbarTracker(plugin, arbiter);
+            var player = addSchedulingPlayer();
+
+            // Act
+            tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 2s");
+
+            // Act
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 1s");
+        }
+
+        @Test
+        void expiresAndClearsItsActionbar() {
+            // Arrange
+            var player = addSchedulingPlayer();
+            ActionbarTracker tracker = new ActionbarTracker(plugin,
+                    new ActionbarArbiter(new DefaultListableBeanFactory()
+                            .getBeanProvider(ActionbarBlocker.class)));
+
+            // Act
+            tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 2s");
+
+            // Act
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 1s");
+
+            // Act
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(plainActionbar(player.nextActionBar())).isEmpty();
+        }
+
+        @Test
+        void stopsAfterThePlayerGoesOffline() {
+            // Arrange
+            var player = addSchedulingPlayer();
+            ActionbarTracker tracker = new ActionbarTracker(plugin,
+                    new ActionbarArbiter(new DefaultListableBeanFactory()
+                            .getBeanProvider(ActionbarBlocker.class)));
+
+            // Act
+            tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 2s");
+
+            // Act
+            boolean disconnected = player.disconnect();
+            server.getScheduler().performTicks(20);
+
+            // Assert
+            assertThat(disconnected).isTrue();
+            assertThat(player.nextActionBar()).isNull();
+        }
     }
 
-    @Test
-    void actionbarTrackerYieldsWhenTheArbiterBlockerHoldsAbilityPriority() {
-        var player = addSchedulingPlayer();
-        ActionbarBlocker blocker = (playerId, priority) -> priority == ActionbarPriority.ABILITY;
-        DefaultListableBeanFactory blockerBeans = new DefaultListableBeanFactory();
-        blockerBeans.registerSingleton("conversationBlocker", blocker);
-        ActionbarTracker tracker = new ActionbarTracker(plugin,
-                new ActionbarArbiter(blockerBeans.getBeanProvider(ActionbarBlocker.class)));
+    @Nested
+    class Arbitration {
 
-        tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
-        server.getScheduler().performTicks(1);
+        @Test
+        void yieldsWhenTheArbiterBlockerHoldsAbilityPriority() {
+            // Arrange
+            var player = addSchedulingPlayer();
+            ActionbarBlocker blocker = (playerId, priority) -> priority == ActionbarPriority.ABILITY;
+            DefaultListableBeanFactory blockerBeans = new DefaultListableBeanFactory();
+            blockerBeans.registerSingleton("conversationBlocker", blocker);
+            ActionbarTracker tracker = new ActionbarTracker(plugin,
+                    new ActionbarArbiter(blockerBeans.getBeanProvider(ActionbarBlocker.class)));
 
-        assertThat(player.nextActionBar()).isNull();
+            // Act
+            tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
+            server.getScheduler().performTicks(1);
+
+            // Assert
+            assertThat(player.nextActionBar()).isNull();
+        }
     }
 
-    @Test
-    void actionbarForAnAlreadyOfflinePlayerIsIgnored() {
-        var player = addSchedulingPlayer();
-        assertThat(player.disconnect()).isTrue();
-        ActionbarTracker tracker = new ActionbarTracker(plugin,
-                new ActionbarArbiter(new DefaultListableBeanFactory()
-                        .getBeanProvider(ActionbarBlocker.class)));
+    @Nested
+    class Display {
 
-        tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
+        @Test
+        void ignoresAnAlreadyOfflinePlayer() {
+            // Arrange
+            var player = addSchedulingPlayer();
+            assertThat(player.disconnect()).isTrue();
+            ActionbarTracker tracker = new ActionbarTracker(plugin,
+                    new ActionbarArbiter(new DefaultListableBeanFactory()
+                            .getBeanProvider(ActionbarBlocker.class)));
 
-        assertThat(player.nextActionBar()).isNull();
-    }
+            // Act
+            tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
 
-    @Test
-    void countdownExpiresAndClearsItsActionbar() {
-        var player = addSchedulingPlayer();
-        ActionbarTracker tracker = new ActionbarTracker(plugin,
-                new ActionbarArbiter(new DefaultListableBeanFactory()
-                        .getBeanProvider(ActionbarBlocker.class)));
-
-        tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
-        server.getScheduler().performTicks(1);
-        assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 2s");
-        server.getScheduler().performTicks(20);
-        assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 1s");
-        server.getScheduler().performTicks(20);
-
-        assertThat(plainActionbar(player.nextActionBar())).isEmpty();
-    }
-
-    @Test
-    void countdownStopsAfterPlayerGoesOffline() {
-        var player = addSchedulingPlayer();
-        ActionbarTracker tracker = new ActionbarTracker(plugin,
-                new ActionbarArbiter(new DefaultListableBeanFactory()
-                        .getBeanProvider(ActionbarBlocker.class)));
-
-        tracker.displayActionbar(player.getUniqueId(), AbilityType.SUPER_BREAKER, 2);
-        server.getScheduler().performTicks(1);
-        assertThat(plainActionbar(player.nextActionBar())).contains("Super Breaker • 2s");
-        assertThat(player.disconnect()).isTrue();
-        server.getScheduler().performTicks(20);
-
-        assertThat(player.nextActionBar()).isNull();
+            // Assert
+            assertThat(player.nextActionBar()).isNull();
+        }
     }
 
     private static String plainActionbar(net.kyori.adventure.text.Component message) {

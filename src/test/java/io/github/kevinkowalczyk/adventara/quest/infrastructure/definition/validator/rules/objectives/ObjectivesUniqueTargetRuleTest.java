@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ObjectivesUniqueTargetRuleTest {
@@ -31,131 +32,168 @@ class ObjectivesUniqueTargetRuleTest {
         quest.setObjectives(new ArrayList<>());
     }
 
-    @Test
-    void validate_nullObjectivesShouldReturnNoErrors() {
-        quest.setObjectives(null);
+    @Nested
+    class MissingObjectives {
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void returnsNoErrorsForNullObjectives() {
+            // Arrange
+            quest.setObjectives(null);
 
-        assertThat(errors)
-                .isEmpty();
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void returnsNoErrorsForEmptyObjectives() {
+            // Arrange
+            quest.setObjectives(List.of());
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
     }
 
-    @Test
-    void validate_emptyObjectivesShouldReturnNoErrors() {
-        quest.setObjectives(List.of());
+    @Nested
+    class UniqueTargets {
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void returnsNoErrorsForUniqueTargets() {
+            // Arrange
+            quest.setObjectives(List.of(
+                    objective("Kill Spiders", "minecraft:spider"),
+                    objective("Kill Goblins", "minecraft:zombie")
+            ));
 
-        assertThat(errors)
-                .isEmpty();
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void returnsAnErrorForEachDuplicateObjective() {
+            // Arrange
+            quest.setObjectives(List.of(
+                    objective("Kill Spiders", "minecraft:spider"),
+                    objective("Kill More Spiders", "minecraft:spider")
+            ));
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(2)
+                    .extracting(ValidationResult::message)
+                    .containsExactly(
+                            ObjectiveValidationMessages
+                                    .objectiveHasNoUniqueTarget("Kill Spiders"),
+                            ObjectiveValidationMessages
+                                    .objectiveHasNoUniqueTarget(
+                                            "Kill More Spiders"
+                                    )
+                    );
+
+            assertThat(errors)
+                    .allSatisfy(error ->
+                            assertThat(error.questId())
+                                    .isEqualTo(QUEST_NAME)
+                    );
+        }
+
+        @Test
+        void returnsAllErrorsForMultipleDuplicateTargets() {
+            // Arrange
+            quest.setObjectives(List.of(
+                    objective("Spider 1", "minecraft:spider"),
+                    objective("Spider 2", "minecraft:spider"),
+                    objective("Goblin 1", "minecraft:zombie"),
+                    objective("Goblin 2", "minecraft:zombie")
+            ));
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .hasSize(4)
+                    .extracting(ValidationResult::message)
+                    .containsExactlyInAnyOrder(
+                            ObjectiveValidationMessages
+                                    .objectiveHasNoUniqueTarget("Spider 1"),
+                            ObjectiveValidationMessages
+                                    .objectiveHasNoUniqueTarget("Spider 2"),
+                            ObjectiveValidationMessages
+                                    .objectiveHasNoUniqueTarget("Goblin 1"),
+                            ObjectiveValidationMessages
+                                    .objectiveHasNoUniqueTarget("Goblin 2")
+                    );
+        }
     }
 
-    @Test
-    void validate_uniqueTargetsShouldReturnNoErrors() {
-        quest.setObjectives(List.of(
-                objective("Kill Spiders", "minecraft:spider"),
-                objective("Kill Goblins", "minecraft:zombie")
-        ));
+    @Nested
+    class NullTargets {
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void ignoresTwoNullTargets() {
+            // Arrange
+            quest.setObjectives(List.of(
+                    objective("Objective 1", null),
+                    objective("Objective 2", null)
+            ));
 
-        assertThat(errors)
-                .isEmpty();
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
+
+        @Test
+        void ignoresASingleNullTarget() {
+            // Arrange
+            quest.setObjectives(List.of(
+                    objective("Objective 1", null),
+                    objective("Objective 2", "minecraft:spider")
+            ));
+
+            // Act
+            List<ValidationResult> errors = validate();
+
+            // Assert
+            assertThat(errors)
+                    .isEmpty();
+        }
     }
 
-    @Test
-    void validate_duplicateTargetShouldReturnErrorForEachDuplicateObjective() {
-        quest.setObjectives(List.of(
-                objective("Kill Spiders", "minecraft:spider"),
-                objective("Kill More Spiders", "minecraft:spider")
-        ));
+    @Nested
+    class DeliveryObjectives {
 
-        List<ValidationResult> errors = validate();
+        @Test
+        void ignoreDeliveryTargetsWhenCountingUnrestrictedObjectives() {
+            // Arrange
+            ObjectiveConfig delivery = objective("Delivery", "minecraft:zombie");
+            delivery.setType(ObjectiveType.DELIVERY);
+            quest.setObjectives(List.of(delivery, objective("Kill", "minecraft:zombie")));
 
-        assertThat(errors)
-                .hasSize(2)
-                .extracting(ValidationResult::message)
-                .containsExactly(
-                        ObjectiveValidationMessages
-                                .objectiveHasNoUniqueTarget("Kill Spiders"),
-                        ObjectiveValidationMessages
-                                .objectiveHasNoUniqueTarget(
-                                        "Kill More Spiders"
-                                )
-                );
+            // Act
+            List<ValidationResult> errors = validate();
 
-        assertThat(errors)
-                .allSatisfy(error ->
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME)
-                );
-    }
-
-    @Test
-    void validate_nullTargetShouldBeIgnored() {
-        quest.setObjectives(List.of(
-                objective("Objective 1", null),
-                objective("Objective 2", null)
-        ));
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_singleNullTargetShouldBeIgnored() {
-        quest.setObjectives(List.of(
-                objective("Objective 1", null),
-                objective("Objective 2", "minecraft:spider")
-        ));
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .isEmpty();
-    }
-
-    @Test
-    void validate_multipleDuplicateTargetsShouldReturnAllErrors() {
-        quest.setObjectives(List.of(
-                objective("Spider 1", "minecraft:spider"),
-                objective("Spider 2", "minecraft:spider"),
-                objective("Goblin 1", "minecraft:zombie"),
-                objective("Goblin 2", "minecraft:zombie")
-        ));
-
-        List<ValidationResult> errors = validate();
-
-        assertThat(errors)
-                .hasSize(4)
-                .extracting(ValidationResult::message)
-                .containsExactlyInAnyOrder(
-                        ObjectiveValidationMessages
-                                .objectiveHasNoUniqueTarget("Spider 1"),
-                        ObjectiveValidationMessages
-                                .objectiveHasNoUniqueTarget("Spider 2"),
-                        ObjectiveValidationMessages
-                                .objectiveHasNoUniqueTarget("Goblin 1"),
-                        ObjectiveValidationMessages
-                                .objectiveHasNoUniqueTarget("Goblin 2")
-                );
-    }
-
-    @Test
-    void validate_ShouldIgnoreDeliveryTargetsWhenCountingUnrestrictedObjectives() {
-        // Arrange
-        ObjectiveConfig delivery = objective("Delivery", "minecraft:zombie");
-        delivery.setType(ObjectiveType.DELIVERY);
-        quest.setObjectives(List.of(delivery, objective("Kill", "minecraft:zombie")));
-
-        // Act
-        List<ValidationResult> errors = validate();
-
-        // Assert
-        assertThat(errors).isEmpty();
+            // Assert
+            assertThat(errors).isEmpty();
+        }
     }
 
     private ObjectiveConfig objective(

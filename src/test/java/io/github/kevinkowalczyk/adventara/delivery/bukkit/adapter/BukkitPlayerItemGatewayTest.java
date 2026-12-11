@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -21,39 +22,65 @@ class BukkitPlayerItemGatewayTest extends MockBukkitTestBase {
         player = server.addPlayer();
     }
 
-    @Test
-    void countIncludesEveryStorageStackAndExcludesArmorAndOffhand() {
-        // The contract counts getStorageContents(); armor and off-hand are separate equipment slots.
-        player.getInventory().setItem(0, new ItemStack(Material.BREAD, 12));
-        player.getInventory().setItem(35, new ItemStack(Material.BREAD, 7));
-        player.getInventory().setHelmet(new ItemStack(Material.BREAD));
-        player.getInventory().setItemInOffHand(new ItemStack(Material.BREAD));
+    @Nested
+    class Count {
 
-        assertThat(gateway.count(player.getUniqueId(), new ItemKey("minecraft:bread"))).isEqualTo(19);
-        assertThat(gateway.count(UUID.randomUUID(), new ItemKey("minecraft:bread"))).isZero();
-        assertThat(gateway.count(player.getUniqueId(), new ItemKey("minecraft:moon_rock"))).isZero();
+        @Test
+        void includesEveryStorageStackAndExcludesArmorAndOffhand() {
+            // The contract counts getStorageContents(); armor and off-hand are separate equipment slots.
+            // Arrange
+            player.getInventory().setItem(0, new ItemStack(Material.BREAD, 12));
+            player.getInventory().setItem(35, new ItemStack(Material.BREAD, 7));
+            player.getInventory().setHelmet(new ItemStack(Material.BREAD));
+            player.getInventory().setItemInOffHand(new ItemStack(Material.BREAD));
+
+            // Act
+            var bread = gateway.count(player.getUniqueId(), new ItemKey("minecraft:bread"));
+            var otherPlayer = gateway.count(UUID.randomUUID(), new ItemKey("minecraft:bread"));
+            var unknownItem = gateway.count(player.getUniqueId(), new ItemKey("minecraft:moon_rock"));
+
+            // Assert
+            assertThat(bread).isEqualTo(19);
+            assertThat(otherPlayer).isZero();
+            assertThat(unknownItem).isZero();
+        }
     }
 
-    @Test
-    void removeConsumesAcrossStacksAndLeavesTheRemainder() {
-        player.getInventory().setItem(0, new ItemStack(Material.BREAD, 5));
-        player.getInventory().setItem(35, new ItemStack(Material.BREAD, 8));
+    @Nested
+    class Remove {
 
-        assertThat(gateway.remove(player.getUniqueId(), new ItemKey("minecraft:bread"), 7))
-                .isEqualTo(RemovalResult.REMOVED);
-        assertThat(player.getInventory().getItem(0)).isNull();
-        assertThat(player.getInventory().getItem(35).getAmount()).isEqualTo(6);
-        assertThat(gateway.count(player.getUniqueId(), new ItemKey("minecraft:bread"))).isEqualTo(6);
-    }
+        @Test
+        void consumesAcrossStacksAndLeavesTheRemainder() {
+            // Arrange
+            player.getInventory().setItem(0, new ItemStack(Material.BREAD, 5));
+            player.getInventory().setItem(35, new ItemStack(Material.BREAD, 8));
 
-    @Test
-    void insufficientOrInvalidRemovalDoesNotChangeInventory() {
-        player.getInventory().setItem(2, new ItemStack(Material.BREAD, 3));
-        ItemKey bread = new ItemKey("minecraft:bread");
+            // Act
+            var result = gateway.remove(player.getUniqueId(), new ItemKey("minecraft:bread"), 7);
 
-        assertThat(gateway.remove(player.getUniqueId(), bread, 4)).isEqualTo(RemovalResult.NOT_ENOUGH_ITEMS);
-        assertThat(gateway.remove(player.getUniqueId(), bread, 0)).isEqualTo(RemovalResult.NOT_ENOUGH_ITEMS);
-        assertThat(gateway.remove(UUID.randomUUID(), bread, 1)).isEqualTo(RemovalResult.PLAYER_NOT_AVAILABLE);
-        assertThat(player.getInventory().getItem(2).getAmount()).isEqualTo(3);
+            // Assert
+            assertThat(result).isEqualTo(RemovalResult.REMOVED);
+            assertThat(player.getInventory().getItem(0)).isNull();
+            assertThat(player.getInventory().getItem(35).getAmount()).isEqualTo(6);
+            assertThat(gateway.count(player.getUniqueId(), new ItemKey("minecraft:bread"))).isEqualTo(6);
+        }
+
+        @Test
+        void insufficientOrInvalidRemovalDoesNotChangeTheInventory() {
+            // Arrange
+            player.getInventory().setItem(2, new ItemStack(Material.BREAD, 3));
+            ItemKey bread = new ItemKey("minecraft:bread");
+
+            // Act
+            var notEnough = gateway.remove(player.getUniqueId(), bread, 4);
+            var zeroAmount = gateway.remove(player.getUniqueId(), bread, 0);
+            var unavailable = gateway.remove(UUID.randomUUID(), bread, 1);
+
+            // Assert
+            assertThat(notEnough).isEqualTo(RemovalResult.NOT_ENOUGH_ITEMS);
+            assertThat(zeroAmount).isEqualTo(RemovalResult.NOT_ENOUGH_ITEMS);
+            assertThat(unavailable).isEqualTo(RemovalResult.PLAYER_NOT_AVAILABLE);
+            assertThat(player.getInventory().getItem(2).getAmount()).isEqualTo(3);
+        }
     }
 }

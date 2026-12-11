@@ -16,13 +16,20 @@ class LoadedStructureIndexServiceTest {
     private final LoadedStructureIndexService index = new LoadedStructureIndexService(store);
 
     @Test
-    void chunkLoaded_ShouldStoreTheScanResultAndChunkUnloadedForgetIt() {
+    void storesTheScanResultOfALoadedChunkAndForgetsItWhenUnloaded() {
+        // Arrange
         StructureLocation village = new StructureLocation(StructureType.VILLAGE, 1L);
 
+        // Act
         index.chunkLoaded(world, 1, 2, Set.of(village));
+
+        // Assert
         assertThat(store.getStructures(world, 1, 2)).containsExactly(village);
 
+        // Act
         index.chunkUnloaded(world, 1, 2);
+
+        // Assert
         assertThat(store.getStructures(world, 1, 2)).isEmpty();
     }
 }
