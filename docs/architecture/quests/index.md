@@ -36,7 +36,7 @@ Ports are cut by caller role rather than one interface per method:
 | Outbound port | Adapter |
 | --- | --- |
 | `QuestDefinitionSource` | `InMemoryQuestDefinitionSource` (validated YAML snapshot) |
-| `QuestStatusStore` / `QuestStatusRepository` | `QuestStatusCache` / `QuestStatusDao` |
+| `QuestLogRepository` / `QuestStatusRepository` | `QuestStatusCache` / `QuestStatusDao` |
 | `QuestProgressStore` | `QuestProgressCache` (removals are persisted by the next player save) |
 | `CampaignQuestPlayability` | `CampaignQuestPlayabilityAdapter` (campaign feature) |
 | `RequirementContextSource` | `SkillRequirementContextSource` (skill feature) |
@@ -47,8 +47,8 @@ snapshots because `quest.application` must not depend on the skills feature.
 
 The application services (`QuestCatalogService`, `QuestStatusQueryService`,
 `QuestStatusMaintenanceService`, `QuestProgressService`, `QuestLifecycleService`)
-implement the inbound ports. Pure rules stay in the domain: `QuestTransitions`
-describes the status lifecycle, `MilestonePolicy` the progress milestones and `Quest`
+implement the inbound ports. Pure rules stay in the domain: the `QuestLog` aggregate
+(`quest.domain.log`) holds one player's statuses and the status lifecycle, `MilestonePolicy` the progress milestones and `Quest`
 is an immutable value built by `QuestMapper`. `QuestLifecycleEventListener` and the
 progress listeners in `quest.infrastructure.listener` translate domain events into
 use-case calls. Bukkit menus, the tracker and commands only use inbound ports.
