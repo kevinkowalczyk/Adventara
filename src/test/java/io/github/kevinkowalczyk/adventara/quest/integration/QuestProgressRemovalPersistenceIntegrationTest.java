@@ -46,7 +46,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             // Arrange
             acceptTheTimberQuest();
             breakLogs(4);
-            quests.persistence.questLogs.savePlayer(player);
+            savePlayer();
             assertThat(persistedProgress()).containsEntry(OBJECTIVE, 4);
 
             // Act
@@ -55,7 +55,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             assertThat(persistedProgress())
                     .as("the database is only changed by the next save")
                     .containsEntry(OBJECTIVE, 4);
-            quests.persistence.questLogs.savePlayer(player);
+            savePlayer();
 
             // Assert
             assertThat(quests.persistence.daos.questProgress.getQuestProgress(player, QUEST)).isEmpty();
@@ -66,7 +66,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             // Arrange
             acceptTheTimberQuest();
             breakLogs(4);
-            quests.persistence.questLogs.savePlayer(player);
+            savePlayer();
             breakLogs(REQUIRED - 4);
 
             // The quest is reset and accepted again before the removal reached the database.
@@ -75,8 +75,8 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             breakLogs(3);
 
             // Act
-            quests.persistence.questLogs.savePlayer(player);
-            quests.persistence.questLogs.savePlayer(player);
+            savePlayer();
+            savePlayer();
 
             // Assert
             assertThat(persistedProgress()).containsEntry(OBJECTIVE, 3);
@@ -91,6 +91,14 @@ class QuestProgressRemovalPersistenceIntegrationTest {
         quests.eventBus.post(new NpcInteractionEvent(player, QUEST, NpcId.of("miner")));
         quests.eventBus.post(new QuestInteractionEvent(player, QUEST));
         assertThat(quests.statusQuery.statusOf(player, QUEST)).contains(QuestStatus.ACTIVE);
+    }
+
+    /** Saves on the database thread, as the production callers do. */
+    private void savePlayer() {
+        quests.persistence.worker.call(() -> {
+            quests.persistence.questLogs.savePlayer(player);
+            return null;
+        });
     }
 
     private Map<ObjectiveKey, Integer> persistedProgress() {

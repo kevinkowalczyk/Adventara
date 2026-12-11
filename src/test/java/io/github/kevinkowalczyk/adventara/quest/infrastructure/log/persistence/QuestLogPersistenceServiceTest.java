@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -25,7 +26,12 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
+import io.github.kevinkowalczyk.adventara.testsupport.QuestDefinitionFixtures;
+import io.github.kevinkowalczyk.adventara.testsupport.QuestServicesFixture;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -35,6 +41,7 @@ import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 class QuestLogPersistenceServiceTest {
 
@@ -42,6 +49,10 @@ class QuestLogPersistenceServiceTest {
     private static final QuestId FINISHED_QUEST = QuestId.of("build_barricade");
     private static final ObjectiveKey OBJECTIVE = ObjectiveKey.of("oak_logs");
 
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
+
+    private final DatabaseWorker worker = DatabaseWorkers.inline();
     private final UUID player = UUID.randomUUID();
     private QuestLogCache cache;
     private QuestStatusDao statusDao;
@@ -53,7 +64,8 @@ class QuestLogPersistenceServiceTest {
         cache = new QuestLogCache(new PlayerDataCache());
         statusDao = mock(QuestStatusDao.class);
         progressDao = mock(QuestProgressDao.class);
-        persistence = new QuestLogPersistenceService(cache, statusDao, progressDao, DatabaseWorkers.inline());
+        persistence = new QuestLogPersistenceService(
+                cache, statusDao, progressDao, new DatabaseTransactions(database.dsl(), worker), worker);
     }
 
     @Nested
@@ -107,7 +119,7 @@ class QuestLogPersistenceServiceTest {
                     Map.of(ACTIVE_QUEST, progress(4)));
 
             // Act
-            persistence.savePlayer(player);
+            saveOnDatabaseThread(persistence);
 
             // Assert
             var order = inOrder(statusDao, progressDao);
@@ -125,7 +137,7 @@ class QuestLogPersistenceServiceTest {
             cacheLog(Map.of(FINISHED_QUEST, QuestStatus.READY), Map.of());
 
             // Act
-            persistence.savePlayer(player);
+            saveOnDatabaseThread(persistence);
 
             // Assert
             verify(progressDao).removeProgressExcept(player, Set.of());
@@ -135,7 +147,7 @@ class QuestLogPersistenceServiceTest {
         @Test
         void leavesThePersistedDataOfAPlayerWithoutCachedLogUntouched() {
             // Act
-            persistence.savePlayer(player);
+            saveOnDatabaseThread(persistence);
 
             // Assert
             verifyNoInteractions(statusDao, progressDao);
@@ -149,7 +161,54 @@ class QuestLogPersistenceServiceTest {
             doThrow(failure).when(statusDao).savePlayer(any());
 
             // Act & Assert
-            assertThatThrownBy(() -> persistence.savePlayer(player)).isSameAs(failure);
+            assertThatThrownBy(() -> saveOnDatabaseThread(persistence)).isSameAs(failure);
+        }
+    }
+
+    @Nested
+    class SaveIsAtomic {
+
+        @Test
+        void keepsTheStoredStatusesAndProgressWhenAProgressWriteFails() {
+            // Arrange
+            QuestServicesFixture quests = QuestServicesFixture.daoIntegrationQuests(database);
+            QuestStatusDao storedStatuses = quests.persistence.daos.questStatuses;
+            QuestProgressDao storedProgress = quests.persistence.daos.questProgress;
+            QuestId gather = QuestDefinitionFixtures.GATHER_TIMBER_QUEST_ID;
+            QuestId barricade = QuestDefinitionFixtures.DELIVER_BARRICADE_SUPPLIES_QUEST_ID;
+
+            storedStatuses.insertInitial(player, Set.of(gather, barricade));
+            QuestLogPersistenceService stored = new QuestLogPersistenceService(
+                    cache, storedStatuses, storedProgress, new DatabaseTransactions(database.dsl(), worker), worker);
+            cacheLog(Map.of(gather, QuestStatus.ACTIVE, barricade, QuestStatus.ACTIVE),
+                    Map.of(gather, progress(4), barricade, progress(7)));
+            saveOnDatabaseThread(stored);
+
+            // The next save changes statuses and deletes progress before its first progress write fails.
+            DataAccessException failure = new DataAccessException("progress write failed");
+            QuestProgressDao failingProgress = spy(storedProgress);
+            doThrow(failure).when(failingProgress).saveQuestProgress(any(), any(), any());
+            QuestLogPersistenceService failing = new QuestLogPersistenceService(
+                    cache, storedStatuses, failingProgress, new DatabaseTransactions(database.dsl(), worker), worker);
+            cacheLog(Map.of(gather, QuestStatus.ACTIVE, barricade, QuestStatus.READY),
+                    Map.of(gather, progress(9)));
+
+            // Act
+            Throwable thrown = catchThrowable(() -> saveOnDatabaseThread(failing));
+
+            // Assert
+            assertThat(thrown)
+                    .as("the failure is still reported as it was before the transaction")
+                    .isSameAs(failure);
+            assertThat(storedStatuses.getPlayerStatuses(player).statuses())
+                    .as("the status change is rolled back")
+                    .isEqualTo(Map.of(gather, QuestStatus.ACTIVE, barricade, QuestStatus.ACTIVE));
+            assertThat(storedProgress.getActiveQuestProgress(player).quests())
+                    .as("the deleted progress is restored")
+                    .containsOnlyKeys(gather, barricade);
+            assertThat(storedProgress.getActiveQuestProgress(player).quests().get(gather).snapshot())
+                    .as("the progress of the first quest keeps its stored amount")
+                    .isEqualTo(progress(4).snapshot());
         }
     }
 
@@ -206,6 +265,14 @@ class QuestLogPersistenceServiceTest {
             assertThat(cache.find(player)).isEmpty();
             verifyNoInteractions(statusDao, progressDao);
         }
+    }
+
+    /** Saves on the database thread, as the production callers do. */
+    private void saveOnDatabaseThread(QuestLogPersistenceService service) {
+        worker.call(() -> {
+            service.savePlayer(player);
+            return null;
+        });
     }
 
     private void cacheLog(Map<QuestId, QuestStatus> statuses, Map<QuestId, QuestProgress> progress) {
