@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.BiPredicate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -88,8 +87,8 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     }
 
     /** Hands the definitions of the log's active quests to one recording call, then commits it. */
-    private void recordOnActiveQuests(UUID player, BiPredicate<QuestLog, Collection<Quest>> recording) {
-        questLogs.find(player).ifPresent(log -> commit(log, recording.test(log, activeDefinitions(log))));
+    private void recordOnActiveQuests(UUID player, ProgressRecording recording) {
+        questLogs.find(player).ifPresent(log -> commit(log, recording.record(log, activeDefinitions(log))));
     }
 
     /**
@@ -119,5 +118,16 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
             questLogs.changed(log);
         }
         log.pullEvents().forEach(eventPublisher::publish);
+    }
+
+    /** One gameplay input recorded on a player's quest log. */
+    @FunctionalInterface
+    private interface ProgressRecording {
+
+        /**
+         * @param activeQuests definitions of the quests that are active in the log
+         * @return {@code true} when progress, a milestone or a status changed
+         */
+        boolean record(QuestLog log, Collection<Quest> activeQuests);
     }
 }
