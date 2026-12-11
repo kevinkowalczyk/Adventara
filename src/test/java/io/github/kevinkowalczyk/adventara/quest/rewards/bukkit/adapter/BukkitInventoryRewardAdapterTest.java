@@ -17,6 +17,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
@@ -37,63 +38,91 @@ class BukkitInventoryRewardAdapterTest extends MockBukkitTestBase {
         player = server.addPlayer();
     }
 
-    @Test
-    void factory_ShouldApplyNameAndEnchantmentsBeyondTheVanillaMaximum() {
-        ItemStack sword = factory.create(EXCALIBUR, 1).orElseThrow().getFirst();
+    @Nested
+    class Factory {
 
-        assertThat(sword.getType()).isEqualTo(Material.NETHERITE_SWORD);
-        assertThat(plainName(sword)).isEqualTo("Excalibur");
-        assertThat(sword.getEnchantmentLevel(Enchantment.SHARPNESS)).isEqualTo(5);
-        assertThat(sword.getEnchantmentLevel(Enchantment.UNBREAKING)).isEqualTo(5);
+        @Test
+        void appliesNameAndEnchantmentsBeyondTheVanillaMaximum() {
+            // Act
+            ItemStack sword = factory.create(EXCALIBUR, 1).orElseThrow().getFirst();
+
+            // Assert
+            assertThat(sword.getType()).isEqualTo(Material.NETHERITE_SWORD);
+            assertThat(plainName(sword)).isEqualTo("Excalibur");
+            assertThat(sword.getEnchantmentLevel(Enchantment.SHARPNESS)).isEqualTo(5);
+            assertThat(sword.getEnchantmentLevel(Enchantment.UNBREAKING)).isEqualTo(5);
+        }
+
+        @Test
+        void splitsAmountsIntoFullStacks() {
+            // Act
+            var breadStacks = factory.create(BREAD, 70).orElseThrow();
+            var swordStacks = factory.create(EXCALIBUR, 3).orElseThrow();
+
+            // Assert
+            assertThat(breadStacks).extracting(ItemStack::getAmount)
+                    .containsExactly(64, 6);
+            assertThat(swordStacks).extracting(ItemStack::getAmount)
+                    .containsExactly(1, 1, 1);
+        }
+
+        @Test
+        void rejectsItemsAndEnchantmentsUnknownToTheServer() {
+            // Act
+            var unknownItem = factory.create(RewardItem.plain("rock", new ItemKey("minecraft:moon_rock")), 1);
+            var unknownEnchantment = factory.create(new RewardItem("odd", new ItemKey("minecraft:bread"), Optional.empty(),
+                    List.of(new RewardItemEnchantment("minecraft:durability", 1))), 1);
+
+            // Assert
+            assertThat(unknownItem).isEmpty();
+            assertThat(unknownEnchantment).isEmpty();
+        }
     }
 
-    @Test
-    void factory_ShouldSplitAmountsIntoFullStacks() {
-        assertThat(factory.create(BREAD, 70).orElseThrow()).extracting(ItemStack::getAmount)
-                .containsExactly(64, 6);
-        assertThat(factory.create(EXCALIBUR, 3).orElseThrow()).extracting(ItemStack::getAmount)
-                .containsExactly(1, 1, 1);
-    }
+    @Nested
+    class GrantItems {
 
-    @Test
-    void factory_ShouldRejectItemsAndEnchantmentsUnknownToTheServer() {
-        assertThat(factory.create(RewardItem.plain("rock", new ItemKey("minecraft:moon_rock")), 1)).isEmpty();
-        assertThat(factory.create(new RewardItem("odd", new ItemKey("minecraft:bread"), Optional.empty(),
-                List.of(new RewardItemEnchantment("minecraft:durability", 1))), 1)).isEmpty();
-    }
+        @Test
+        void putsEveryStackIntoTheInventory() {
+            // Act
+            var result = adapter.grantItems(player.getUniqueId(), BREAD, 70);
 
-    @Test
-    void grantItems_ShouldPutEveryStackIntoTheInventory() {
-        var result = adapter.grantItems(player.getUniqueId(), BREAD, 70);
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
+            assertThat(count(Material.BREAD)).isEqualTo(70);
+        }
 
-        assertThat(result.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
-        assertThat(count(Material.BREAD)).isEqualTo(70);
-    }
+        @Test
+        void dropsWhatDoesNotFitAtThePlayer() {
+            // Arrange
+            // MockBukkit's addItem also fills armor and off-hand slots, so every slot is occupied here.
+            ItemStack[] full = new ItemStack[player.getInventory().getContents().length];
+            Arrays.fill(full, new ItemStack(Material.STONE, 64));
+            player.getInventory().setContents(full);
 
-    @Test
-    void grantItems_ShouldDropWhatDoesNotFitAtThePlayer() {
-        // MockBukkit's addItem also fills armor and off-hand slots, so every slot is occupied here.
-        ItemStack[] full = new ItemStack[player.getInventory().getContents().length];
-        Arrays.fill(full, new ItemStack(Material.STONE, 64));
-        player.getInventory().setContents(full);
+            // Act
+            var result = adapter.grantItems(player.getUniqueId(), EXCALIBUR, 2);
 
-        var result = adapter.grantItems(player.getUniqueId(), EXCALIBUR, 2);
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
+            assertThat(player.getWorld().getEntitiesByClass(Item.class)).hasSize(2)
+                    .allSatisfy(item -> assertThat(item.getItemStack().getType()).isEqualTo(Material.NETHERITE_SWORD));
+        }
 
-        assertThat(result.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
-        assertThat(player.getWorld().getEntitiesByClass(Item.class)).hasSize(2)
-                .allSatisfy(item -> assertThat(item.getItemStack().getType()).isEqualTo(Material.NETHERITE_SWORD));
-    }
+        @Test
+        void reportsUnknownItemsAndOfflinePlayers() {
+            // Act
+            var unknown = adapter.grantItems(player.getUniqueId(),
+                    RewardItem.plain("rock", new ItemKey("minecraft:moon_rock")), 1);
+            var offline = adapter.grantItems(UUID.randomUUID(), BREAD, 1);
+            var check = adapter.checkPlayer(player.getUniqueId());
 
-    @Test
-    void grantItems_ShouldReportUnknownItemsAndOfflinePlayers() {
-        var unknown = adapter.grantItems(player.getUniqueId(),
-                RewardItem.plain("rock", new ItemKey("minecraft:moon_rock")), 1);
-        var offline = adapter.grantItems(UUID.randomUUID(), BREAD, 1);
-
-        assertThat(unknown.status()).isEqualTo(RewardDeliveryStatus.FAILED);
-        assertThat(unknown.detail()).contains("rock");
-        assertThat(offline.status()).isEqualTo(RewardDeliveryStatus.PLAYER_UNAVAILABLE);
-        assertThat(adapter.checkPlayer(player.getUniqueId()).status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
+            // Assert
+            assertThat(unknown.status()).isEqualTo(RewardDeliveryStatus.FAILED);
+            assertThat(unknown.detail()).contains("rock");
+            assertThat(offline.status()).isEqualTo(RewardDeliveryStatus.PLAYER_UNAVAILABLE);
+            assertThat(check.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);
+        }
     }
 
     private int count(Material material) {

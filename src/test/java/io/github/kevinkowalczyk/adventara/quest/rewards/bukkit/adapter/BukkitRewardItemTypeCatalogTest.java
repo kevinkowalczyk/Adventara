@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestB
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /** Checks the catalog and the bundled rewards against the registries of a mocked Paper server. */
@@ -18,30 +19,57 @@ class BukkitRewardItemTypeCatalogTest extends MockBukkitTestBase {
 
     private final BukkitRewardItemTypeCatalog catalog = new BukkitRewardItemTypeCatalog();
 
-    @Test
-    void catalog_ShouldKnowRegisteredItemsAndEnchantmentsOnly() {
-        assertThat(catalog.supportsItem(new ItemKey("minecraft:bread"))).isTrue();
-        assertThat(catalog.supportsItem(new ItemKey("minecraft:moon_rock"))).isFalse();
-        assertThat(catalog.supportsItem(new ItemKey("minecraft:air"))).isFalse();
-        assertThat(catalog.supportsItem(new ItemKey("Not A Key"))).isFalse();
-        assertThat(catalog.supportsEnchantment("minecraft:sharpness")).isTrue();
-        assertThat(catalog.supportsEnchantment("minecraft:durability")).isFalse();
+    @Nested
+    class Catalog {
+
+        @Test
+        void knowsRegisteredItemsAndEnchantmentsOnly() {
+            // Act
+            boolean bread = catalog.supportsItem(new ItemKey("minecraft:bread"));
+            boolean moonRock = catalog.supportsItem(new ItemKey("minecraft:moon_rock"));
+            boolean air = catalog.supportsItem(new ItemKey("minecraft:air"));
+            boolean malformed = catalog.supportsItem(new ItemKey("Not A Key"));
+            boolean sharpness = catalog.supportsEnchantment("minecraft:sharpness");
+            boolean durability = catalog.supportsEnchantment("minecraft:durability");
+
+            // Assert
+            assertThat(bread).isTrue();
+            assertThat(moonRock).isFalse();
+            assertThat(air).isFalse();
+            assertThat(malformed).isFalse();
+            assertThat(sharpness).isTrue();
+            assertThat(durability).isFalse();
+        }
+
+        @Test
+        void appliesTheServersEnchantmentRules() {
+            // Act
+            boolean swordCanSharpness = catalog.canEnchant(new ItemKey("minecraft:diamond_sword"), "minecraft:sharpness");
+            boolean bowCanSharpness = catalog.canEnchant(new ItemKey("minecraft:bow"), "minecraft:sharpness");
+
+            // Assert
+            assertThat(swordCanSharpness).isTrue();
+            assertThat(bowCanSharpness).isFalse();
+        }
     }
 
-    @Test
-    void catalog_ShouldApplyTheServersEnchantmentRules() {
-        assertThat(catalog.canEnchant(new ItemKey("minecraft:diamond_sword"), "minecraft:sharpness")).isTrue();
-        assertThat(catalog.canEnchant(new ItemKey("minecraft:bow"), "minecraft:sharpness")).isFalse();
-    }
+    @Nested
+    class BundledRewards {
 
-    @Test
-    void bundledRewards_ShouldBeValidOnTheServerRegistries() throws Exception {
-        var source = new InMemoryRewardItemDefinitionSource(() -> {
-            try (InputStream input = Files.newInputStream(Path.of("src/main/resources/rewards.yml"))) {
-                return new RewardsParserYamlImpl().parse(input);
-            }
-        }, new RewardDefinitionValidator(catalog), new RewardItemMapper());
+        @Test
+        void isValidOnTheServerRegistries() throws Exception {
+            // Arrange
+            var source = new InMemoryRewardItemDefinitionSource(() -> {
+                try (InputStream input = Files.newInputStream(Path.of("src/main/resources/rewards.yml"))) {
+                    return new RewardsParserYamlImpl().parse(input);
+                }
+            }, new RewardDefinitionValidator(catalog), new RewardItemMapper());
 
-        assertThat(source.getAll()).containsKey("excalibur");
+            // Act
+            var all = source.getAll();
+
+            // Assert
+            assertThat(all).containsKey("excalibur");
+        }
     }
 }
