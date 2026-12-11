@@ -19,7 +19,7 @@ into a `ConditionContext` for each evaluation. Skills are captured as immutable
 ## Why `Condition` is an interface
 
 The sealed `Condition` interface defines `isMet(ConditionContext)`. `QuestCondition` checks a set of accepted `QuestStatus` values (YAML `status` or `statuses`); an absent status is treated as `LOCKED`. `SkillCondition` finds the matching skill and requires at least the configured level.
-`EncounterCondition` matches an explicit `EncounterStatus` for its encounter ID;
+`EncounterCondition` matches an explicit `EncounterStatus` for its `EncounterId`;
 an absent cache entry satisfies no status, including `INCOMPLETE`. Unlike the quest
 condition, it has no fallback because missing data can indicate an unloaded player
 or a definition without cached progress. Both a dialogue and a choice use `allMatch`, so multiple requirements have AND semantics; an empty condition list means unconditional availability.
@@ -37,7 +37,7 @@ condition:
       status: COMPLETED
 ```
 
-The mapper produces `EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED)`.
+The mapper produces `EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED)`.
 Accepted outcomes are `INCOMPLETE`, `FAILED` and `COMPLETED`. Quest, skill and encounter
 entries in the same block are combined with AND semantics. The status service
 supplies an immutable cached map; selection does not load the database, create

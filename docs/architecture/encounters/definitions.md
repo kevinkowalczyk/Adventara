@@ -102,9 +102,9 @@ Paths use one-based wave and enemy positions, such as
 2. validate the complete loaded catalogue;
 3. aggregate semantic failures into one `EncounterException`;
 4. map accepted definitions with `EncounterMapper`;
-5. publish an unmodifiable map indexed by encounter ID.
+5. publish an unmodifiable map indexed by `EncounterId`.
 
-The mapper converts target strings to `EnemyKey`, missing delays to zero,
+The mapper converts the encounter ID to `EncounterId` and target strings to `EnemyKey`, missing delays to zero,
 and nested beans to immutable domain records. The domain constructors additionally
 enforce their own invariants and defensively copy collections. Mapping is not an
 alternative to contextual validation.

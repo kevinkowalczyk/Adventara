@@ -9,7 +9,7 @@ state, Bukkit objects or references to active entities.
 
 | Record | Meaning and invariants |
 | --- | --- |
-| `Encounter` | Nonblank ID, spawn definition, nonempty ordered waves and positive timeout value |
+| `Encounter` | `EncounterId` ID (nonblank), spawn definition, nonempty ordered waves and positive timeout value |
 | `EncounterSpawn` | Nonblank world name, horizontal center and positive finite radius |
 | `EncounterCenter` | Finite X and Z coordinates |
 | `EncounterWave` | Nonnegative delay and a nonempty ordered list of enemy groups |
@@ -27,6 +27,11 @@ Lists are copied with `List.copyOf`. A loaded definition can safely be shared
 between sessions without exposing mutable SnakeYAML configuration. The world
 name remains a string because it identifies server content, not a fixed enum.
 
+Encounter identifiers use the record `EncounterId` (`encounters.domain.model`) instead of
+`String`, like the quest and NPC identifiers. Definitions, statuses, sessions, events,
+the reservation map and dialogue encounter conditions all use it; plain strings are
+converted at the YAML mapper, database rows, Bukkit persistent data and dialogue configuration.
+
 Enemy definitions use the shared, platform-neutral `EnemyKey`. The encounter
 model has no dependency on a quest target enum or alias registry. The platform
 adapter resolves the actual entity type only at its spawn boundary.
@@ -35,7 +40,7 @@ adapter resolves the actual entity type only at its spawn boundary.
 
 Three IDs have different lifetimes:
 
-- **Encounter ID:** the configured content identity and exclusive reservation key.
+- **Encounter ID:** the configured content identity (`EncounterId`) and exclusive reservation key.
 - **Session UUID:** the identity of one particular run; a restart gets a new UUID.
 - **Entity UUID:** the identity of one spawned enemy owned by that run.
 
