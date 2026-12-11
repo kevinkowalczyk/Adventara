@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.database;
 import static io.github.kevinkowalczyk.adventara.jooq.generated.Tables.ENCOUNTER_DEFINITIONS;
 import static io.github.kevinkowalczyk.adventara.jooq.generated.Tables.ENCOUNTER_STATUS;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDao;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
@@ -33,7 +34,7 @@ public class EncounterDaoJooqImpl implements EncounterDao {
     public void savePlayer(PlayerEncounterStatuses outcomes) {
         UUID playerId = outcomes.player();
 
-        Map<String, EncounterStatus> snapshot = outcomes.statuses();
+        Map<EncounterId, EncounterStatus> snapshot = outcomes.statuses();
         if (snapshot.isEmpty()) {
             return;
         }
@@ -67,7 +68,7 @@ public class EncounterDaoJooqImpl implements EncounterDao {
         Objects.requireNonNull(playerId, "playerId");
 
         OptionalLong player = playerRepository.findId(playerId);
-        Map<String, EncounterStatus> statuses = new LinkedHashMap<>();
+        Map<EncounterId, EncounterStatus> statuses = new LinkedHashMap<>();
 
         dsl.select(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY, ENCOUNTER_STATUS.ENCOUNTER_STATUS_)
                 .from(ENCOUNTER_DEFINITIONS)
@@ -79,7 +80,7 @@ public class EncounterDaoJooqImpl implements EncounterDao {
                 .fetch()
                 .forEach(record -> {
                             String status = record.get(ENCOUNTER_STATUS.ENCOUNTER_STATUS_);
-                            statuses.put(record.get(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY),
+                            statuses.put(EncounterId.of(record.get(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY)),
                                     status == null
                                             ? EncounterStatus.INCOMPLETE
                                             : EncounterStatus.valueOf(status)
@@ -91,7 +92,7 @@ public class EncounterDaoJooqImpl implements EncounterDao {
     }
 
     /** Resolves registered definitions and ignores keys that have not been persisted. */
-    private Map<Long, EncounterStatus> resolveKnownStatuses(Map<String, EncounterStatus> statuses) {
+    private Map<Long, EncounterStatus> resolveKnownStatuses(Map<EncounterId, EncounterStatus> statuses) {
         Map<Long, EncounterStatus> knownStatuses = new LinkedHashMap<>();
         definitionRepository.getIdsWithNames().forEach((id, key) -> {
             EncounterStatus status = statuses.get(key);

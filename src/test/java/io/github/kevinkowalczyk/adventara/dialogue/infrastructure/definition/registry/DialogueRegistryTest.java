@@ -24,6 +24,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.val
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueEncountersRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueIdentityRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueNodesRule;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -61,14 +62,14 @@ class DialogueRegistryTest {
                 .node("greeting", "Help me!", startEncounterChoice("Yes", "farmer_rescue"))
                 .build();
         when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of("farmer_rescue"));
+        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of(EncounterId.of("farmer_rescue")));
 
         // Act
         List<Dialogue> dialogues = registry.loadValidatedDialogues();
 
         // Assert
         assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().encounter())
-                .isEqualTo("farmer_rescue");
+                .isEqualTo(EncounterId.of("farmer_rescue"));
     }
 
     @Test
@@ -111,16 +112,16 @@ class DialogueRegistryTest {
         DialogueConfig config = parser.parse(
                 new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
         when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
-        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of("farmer_rescue"));
+        when(encounterRegistry.encounterIds()).thenReturn(java.util.Set.of(EncounterId.of("farmer_rescue")));
 
         // Act
         var dialogues = registry.loadValidatedDialogues();
 
         // Assert
         assertThat(dialogues.getFirst().conditions()).containsExactly(
-                new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
         assertThat(dialogues.getFirst().nodes().get("greeting").choices().getFirst().conditions())
-                .containsExactly(new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+                .containsExactly(new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
     }
 
     @ParameterizedTest

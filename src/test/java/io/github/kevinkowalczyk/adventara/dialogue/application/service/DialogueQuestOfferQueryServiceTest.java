@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
@@ -67,7 +68,7 @@ class DialogueQuestOfferQueryServiceTest {
                         accept(QuestId.of("direct_offer")),
                         nextWithAction("Open quests", "unreachable_after_action", DialogueAction.OPEN_QUESTS),
                         choiceWithConditions("Hidden offer", QuestId.of("hidden_offer"),
-                                new EncounterCondition("farm_attack", EncounterStatus.COMPLETED))),
+                                new EncounterCondition(EncounterId.of("farm_attack"), EncounterStatus.COMPLETED))),
                 "details", node(
                         accept(QuestId.of("branch_offer")),
                         next("Back", "start"),
@@ -79,7 +80,7 @@ class DialogueQuestOfferQueryServiceTest {
         givenPlayerState(
                 Map.of(QuestId.of("supplies_quest"), QuestStatus.COMPLETED),
                 List.of(new Skill(4, 0, SkillType.COMBAT)),
-                Map.of("farm_attack", EncounterStatus.FAILED));
+                Map.of(EncounterId.of("farm_attack"), EncounterStatus.FAILED));
 
         // Act
         List<DialogueQuestOffer> offers = offerQuery.findReachableOffers(PLAYER_ID, NPC_ID);
@@ -104,18 +105,18 @@ class DialogueQuestOfferQueryServiceTest {
                         choiceWithConditions("Eligible", QuestId.of("eligible"),
                                 new QuestCondition(QuestId.of("earlier"), QuestStatus.COMPLETED),
                                 new SkillCondition(SkillType.MINING, 3),
-                                new EncounterCondition("mine_attack", EncounterStatus.FAILED)),
+                                new EncounterCondition(EncounterId.of("mine_attack"), EncounterStatus.FAILED)),
                         choiceWithConditions("Wrong quest state", QuestId.of("wrong_quest"),
                                 new QuestCondition(QuestId.of("earlier"), QuestStatus.ACTIVE)),
                         choiceWithConditions("Insufficient skill", QuestId.of("low_level"),
                                 new SkillCondition(SkillType.MINING, 4)),
                         choiceWithConditions("Wrong encounter result", QuestId.of("wrong_encounter"),
-                                new EncounterCondition("mine_attack", EncounterStatus.COMPLETED)))));
+                                new EncounterCondition(EncounterId.of("mine_attack"), EncounterStatus.COMPLETED)))));
         when(dialogueRepository.findByNpcId(NPC_ID)).thenReturn(List.of(dialogue));
         givenPlayerState(
                 Map.of(QuestId.of("earlier"), QuestStatus.COMPLETED),
                 List.of(new Skill(3, 0, SkillType.MINING)),
-                Map.of("mine_attack", EncounterStatus.FAILED));
+                Map.of(EncounterId.of("mine_attack"), EncounterStatus.FAILED));
 
         // Act
         List<DialogueQuestOffer> offers = offerQuery.findReachableOffers(PLAYER_ID, NPC_ID);
@@ -134,7 +135,7 @@ class DialogueQuestOfferQueryServiceTest {
                         nextWithConditions("Skill too low", "skill_branch",
                                 new SkillCondition(SkillType.MINING, 3)),
                         nextWithConditions("Encounter not finished", "encounter_branch",
-                                new EncounterCondition("mine_attack", EncounterStatus.COMPLETED))),
+                                new EncounterCondition(EncounterId.of("mine_attack"), EncounterStatus.COMPLETED))),
                 "quest_branch", node(accept(QuestId.of("quest_locked_offer"))),
                 "skill_branch", node(accept(QuestId.of("skill_locked_offer"))),
                 "encounter_branch", node(accept(QuestId.of("encounter_locked_offer"))),
@@ -143,7 +144,7 @@ class DialogueQuestOfferQueryServiceTest {
         givenPlayerState(
                 Map.of(QuestId.of("earlier"), QuestStatus.LOCKED),
                 List.of(new Skill(2, 0, SkillType.MINING)),
-                Map.of("mine_attack", EncounterStatus.FAILED));
+                Map.of(EncounterId.of("mine_attack"), EncounterStatus.FAILED));
 
         // Act
         List<DialogueQuestOffer> offers = offerQuery.findReachableOffers(PLAYER_ID, NPC_ID);
@@ -244,7 +245,7 @@ class DialogueQuestOfferQueryServiceTest {
     private void givenPlayerState(
             Map<QuestId, QuestStatus> questStatuses,
             List<Skill> skills,
-            Map<String, EncounterStatus> encounterStatuses
+            Map<EncounterId, EncounterStatus> encounterStatuses
     ) {
         when(statusService.allFor(PLAYER_ID)).thenReturn(new PlayerQuestStatuses(PLAYER_ID, questStatuses));
         when(skillService.snapshotsOf(PLAYER_ID)).thenAnswer(call ->

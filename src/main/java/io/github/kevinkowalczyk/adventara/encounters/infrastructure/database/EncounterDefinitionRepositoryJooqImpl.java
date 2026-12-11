@@ -1,11 +1,13 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import static io.github.kevinkowalczyk.adventara.jooq.generated.Tables.ENCOUNTER_DEFINITIONS;
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import java.util.OptionalLong;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
@@ -25,30 +27,32 @@ public class EncounterDefinitionRepositoryJooqImpl implements EncounterDefinitio
                 .onConflict(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY)
                 .doNothing()
                 .execute();
-        return findEncounterById(definition.definitionKey()).orElseThrow(() ->
+        return findEncounterById(EncounterId.of(definition.definitionKey())).orElseThrow(() ->
                 new IllegalStateException("Encounter definition was not created: "
                         + definition.definitionKey()));
     }
 
     @Override
-    public OptionalLong findEncounterById(String encounterId) {
+    public OptionalLong findEncounterById(EncounterId encounterId) {
         Objects.requireNonNull(encounterId, "encounterId");
         Long id = dsl.select(ENCOUNTER_DEFINITIONS.ID)
                 .from(ENCOUNTER_DEFINITIONS)
-                .where(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY.eq(encounterId))
+                .where(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY.eq(encounterId.value()))
                 .fetchOne(ENCOUNTER_DEFINITIONS.ID);
         return id == null ? OptionalLong.empty() : OptionalLong.of(id);
     }
 
     @Override
-    public Map<Long, String> getIdsWithNames() {
-        return Map.copyOf(
-                dsl.select(
+    public Map<Long, EncounterId> getIdsWithNames() {
+        return dsl.select(
                         ENCOUNTER_DEFINITIONS.ID,
                         ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY
                         )
-                        .from(ENCOUNTER_DEFINITIONS)
-                        .fetchMap(ENCOUNTER_DEFINITIONS.ID, ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY)
-        );
+                .from(ENCOUNTER_DEFINITIONS)
+                .fetch()
+                .stream()
+                .collect(Collectors.toUnmodifiableMap(
+                        record -> record.get(ENCOUNTER_DEFINITIONS.ID),
+                        record -> EncounterId.of(record.get(ENCOUNTER_DEFINITIONS.ENCOUNTER_KEY))));
     }
 }

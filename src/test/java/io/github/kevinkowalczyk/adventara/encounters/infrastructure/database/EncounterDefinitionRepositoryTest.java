@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,9 +28,9 @@ class EncounterDefinitionRepositoryTest extends DatabaseIntegrationTest {
         long id = repository.upsert(definition);
         // Assert
         assertThat(id).isPositive();
-        assertThat(repository.findEncounterById(definition.definitionKey())).hasValue(id);
+        assertThat(repository.findEncounterById(EncounterId.of(definition.definitionKey()))).hasValue(id);
         assertThat(repository.getIdsWithNames()).containsExactlyEntriesOf(
-                Map.of(id, definition.definitionKey()));
+                Map.of(id, EncounterId.of(definition.definitionKey())));
     }
 
     @Test
@@ -50,11 +51,11 @@ class EncounterDefinitionRepositoryTest extends DatabaseIntegrationTest {
         long firstId = repository.upsert(new EncounterDefinitionRecord("farmer_rescue"));
         long secondId = repository.upsert(new EncounterDefinitionRecord("guard_rescue"));
         // Act
-        Map<Long, String> definitions = repository.getIdsWithNames();
+        Map<Long, EncounterId> definitions = repository.getIdsWithNames();
         repository.upsert(new EncounterDefinitionRecord("later_rescue"));
         // Assert
         assertThat(definitions).containsExactlyInAnyOrderEntriesOf(
-                Map.of(firstId, "farmer_rescue", secondId, "guard_rescue"));
+                Map.of(firstId, EncounterId.of("farmer_rescue"), secondId, EncounterId.of("guard_rescue")));
         assertThatThrownBy(() -> definitions.clear())
                 .isInstanceOf(UnsupportedOperationException.class);
     }
@@ -63,7 +64,7 @@ class EncounterDefinitionRepositoryTest extends DatabaseIntegrationTest {
     void reads_ShouldReturnEmptyCatalogueWithoutCreatingRows() {
         // Arrange
         // Act
-        var missing = repository.findEncounterById("missing");
+        var missing = repository.findEncounterById(EncounterId.of("missing"));
         var definitions = repository.getIdsWithNames();
         // Assert
         assertThat(missing).isEmpty();
@@ -78,7 +79,7 @@ class EncounterDefinitionRepositoryTest extends DatabaseIntegrationTest {
         // Act
         long id = repository.upsert(definition);
         // Assert
-        assertThat(repository.findEncounterById(definition.definitionKey())).hasValue(id);
+        assertThat(repository.findEncounterById(EncounterId.of(definition.definitionKey()))).hasValue(id);
         assertThat(dsl.fetchCount(dsl.selectFrom("players"))).isZero();
     }
 
@@ -95,7 +96,7 @@ class EncounterDefinitionRepositoryTest extends DatabaseIntegrationTest {
             assertThatThrownBy(() -> repository.upsert(definition))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Encounter definition was not created: farmer_rescue");
-            assertThat(repository.findEncounterById(definition.definitionKey())).isEmpty();
+            assertThat(repository.findEncounterById(EncounterId.of(definition.definitionKey()))).isEmpty();
         } finally {
             dsl.execute("DROP TRIGGER ignore_encounter_definition");
         }

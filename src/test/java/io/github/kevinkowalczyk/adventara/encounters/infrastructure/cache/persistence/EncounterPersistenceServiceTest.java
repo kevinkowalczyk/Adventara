@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDao;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
@@ -40,7 +41,7 @@ class EncounterPersistenceServiceTest {
     @Test
     void prepareLoad_ShouldUseDatabaseWorkerAndDeferCacheApplication() {
         // Arrange
-        when(dao.readPlayerEncounters(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)));
+        when(dao.readPlayerEncounters(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.FAILED)));
         // Act
         var prepared = queuedService.prepareLoad(player);
         // Assert
@@ -49,7 +50,7 @@ class EncounterPersistenceServiceTest {
         database.runNext();
         assertThat(cache.getAll(player).statuses()).isEmpty();
         prepared.join().apply();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
         assertThat(dirty.isDirty(player)).isFalse();
     }
 
@@ -69,52 +70,52 @@ class EncounterPersistenceServiceTest {
     @Test
     void savePlayer_ShouldPersistStableSnapshotWhileNewChangesRemainDirty() {
         // Arrange
-        cache.put(player, "rescue", EncounterStatus.FAILED);
+        cache.put(player, EncounterId.of("rescue"), EncounterStatus.FAILED);
         doAnswer(invocation -> {
-            cache.put(player, "rescue", EncounterStatus.COMPLETED);
+            cache.put(player, EncounterId.of("rescue"), EncounterStatus.COMPLETED);
             PlayerEncounterStatuses snapshot = invocation.getArgument(0);
-            assertThat(snapshot.statuses()).containsEntry("rescue", EncounterStatus.FAILED);
+            assertThat(snapshot.statuses()).containsEntry(EncounterId.of("rescue"), EncounterStatus.FAILED);
             return null;
         }).when(dao).savePlayer(any(PlayerEncounterStatuses.class));
         // Act
         service.savePlayer(player);
         // Assert
-        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)));
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.FAILED)));
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
         assertThat(dirty.isDirty(player)).isTrue();
     }
 
     @Test
     void savePlayer_ShouldPropagateFailureAndRetainCachedData() {
         // Arrange
-        cache.put(player, "rescue", EncounterStatus.COMPLETED);
+        cache.put(player, EncounterId.of("rescue"), EncounterStatus.COMPLETED);
         var failure = new DataAccessException("write failed");
         doThrow(failure).when(dao).savePlayer(any(PlayerEncounterStatuses.class));
         // Act / Assert
         assertThatThrownBy(() -> service.savePlayer(player)).isSameAs(failure);
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
         assertThat(dirty.isDirty(player)).isTrue();
     }
 
     @Test
     void saveAll_ShouldAttemptOtherPlayersAndAggregateFailures() {
         // Arrange
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.COMPLETED)));
-        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.COMPLETED)));
+        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of(EncounterId.of("guard"), EncounterStatus.FAILED)));
         var failure = new DataAccessException("write failed");
         doThrow(failure).when(dao).savePlayer(new PlayerEncounterStatuses(player, cache.getAll(player).statuses()));
         // Act / Assert
         assertThatThrownBy(service::saveAll).isInstanceOf(IllegalStateException.class)
                 .satisfies(error -> assertThat(error.getSuppressed()).containsExactly(failure));
-        verify(dao).savePlayer(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
+        verify(dao).savePlayer(new PlayerEncounterStatuses(otherPlayer, Map.of(EncounterId.of("guard"), EncounterStatus.FAILED)));
         assertThat(cache.getAllCached()).hasSize(2);
     }
 
     @Test
     void saveAll_ShouldPersistEveryCachedPlayer() {
         // Arrange
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.COMPLETED)));
-        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.COMPLETED)));
+        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of(EncounterId.of("guard"), EncounterStatus.FAILED)));
         // Act
         service.saveAll();
         // Assert
@@ -126,14 +127,14 @@ class EncounterPersistenceServiceTest {
     @Test
     void unloadPlayer_ShouldRemoveOnlyRequestedCacheAndPreserveSharedDirtyState() {
         // Arrange
-        cache.put(player, "rescue", EncounterStatus.COMPLETED);
-        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
+        cache.put(player, EncounterId.of("rescue"), EncounterStatus.COMPLETED);
+        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of(EncounterId.of("guard"), EncounterStatus.FAILED)));
         // Act
         service.unloadPlayer(player);
         service.unloadPlayer(player);
         // Assert
         assertThat(cache.getAll(player).statuses()).isEmpty();
-        assertThat(cache.get(otherPlayer, "guard")).contains(EncounterStatus.FAILED);
+        assertThat(cache.get(otherPlayer, EncounterId.of("guard"))).contains(EncounterStatus.FAILED);
         assertThat(dirty.isDirty(player)).isTrue();
         verifyNoInteractions(dao);
     }

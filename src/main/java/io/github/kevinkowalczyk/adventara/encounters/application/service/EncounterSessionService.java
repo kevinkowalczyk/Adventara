@@ -10,6 +10,7 @@ import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.En
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionQuery;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStartUseCase;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterFinishedEvent;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
@@ -48,7 +49,7 @@ import org.springframework.stereotype.Service;
 public class EncounterSessionService implements EncounterStartUseCase, EncounterSessionControl,
         EncounterSessionQuery, EncounterSessionTermination {
 
-    private final ConcurrentMap<String, EncounterSessionRuntime> sessions =
+    private final ConcurrentMap<EncounterId, EncounterSessionRuntime> sessions =
             new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, EncounterSessionRuntime> entitySessions =
             new ConcurrentHashMap<>();
@@ -139,11 +140,11 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
     public CompletionStage<EncounterStartResult> start(
             UUID playerId,
             NpcId npcId,
-            String encounterId
+            EncounterId encounterId
     ) {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(npcId, "npcId");
-        requireIdentifier(encounterId, "encounterId");
+        Objects.requireNonNull(encounterId, "encounterId");
 
         Encounter encounter = registry.getAll().get(encounterId);
         if (encounter == null) {
@@ -179,7 +180,7 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
     }
 
     @Override
-    public void requestStart(UUID playerId, NpcId npcId, String encounterId) {
+    public void requestStart(UUID playerId, NpcId npcId, EncounterId encounterId) {
         try {
             start(playerId, npcId, encounterId).whenComplete((result, failure) -> {
                 if (failure != null) {
@@ -193,7 +194,7 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
         }
     }
 
-    private void reportStartFailure(UUID playerId, NpcId npcId, String encounterId,
+    private void reportStartFailure(UUID playerId, NpcId npcId, EncounterId encounterId,
                                     Throwable failure) {
         log.error("Cannot start encounter {} for player {} via NPC {}",
                 encounterId, playerId, npcId, failure);
@@ -230,7 +231,7 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
     }
 
     @Override
-    public Optional<EncounterSession> findSession(String encounterId) {
+    public Optional<EncounterSession> findSession(EncounterId encounterId) {
         return Optional.ofNullable(sessions.get(Objects.requireNonNull(encounterId, "encounterId")))
                 .map(EncounterSessionRuntime::snapshot);
     }
@@ -549,12 +550,6 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
     }
 
     /** Rejects missing or blank identifiers before a session can be reserved. */
-    private static void requireIdentifier(String value, String name) {
-        if (Objects.requireNonNull(value, name).isBlank()) {
-            throw new IllegalArgumentException(name + " must not be blank");
-        }
-    }
-
     /** Notifies observers outside session locks without allowing them to disrupt cleanup. */
     private void publishLifecycle(
             EncounterSessionRuntime session,

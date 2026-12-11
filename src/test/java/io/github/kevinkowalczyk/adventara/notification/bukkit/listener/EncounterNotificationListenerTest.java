@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.notification.bukkit.listener;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartAnsweredEvent;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
@@ -103,7 +104,7 @@ class EncounterNotificationListenerTest {
 
     /** Creates a result belonging to the login under test. */
     private EncounterFinishedEvent finished(EncounterOutcome outcome) {
-        return new EncounterFinishedEvent(UUID.randomUUID(), PLAYER_ID, ENCOUNTER_ID,
+        return new EncounterFinishedEvent(UUID.randomUUID(), PLAYER_ID, EncounterId.of(ENCOUNTER_ID),
                 login.generation(), outcome);
     }
 

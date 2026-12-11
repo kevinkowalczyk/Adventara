@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.service;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStartFeedback;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -78,13 +79,13 @@ class EncounterSessionServiceTest {
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), eq(spawn), any())).thenReturn(pendingSpawn);
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
-        var started = service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture();
+        var started = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture();
         // Act
         service.shutdown();
         pendingSpawn.complete(firstEntityId);
         // Assert
         assertEquals(EncounterStartResult.ABORTED, started.join());
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         verify(spawner).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")));
         verify(spawner).remove(firstEntityId);
     }
@@ -94,12 +95,12 @@ class EncounterSessionServiceTest {
         // Arrange
         when(registry.getAll()).thenReturn(Map.of());
         // Act
-        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), "unknown")
+        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("unknown"))
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.UNKNOWN_ENCOUNTER, result);
         verifyNoInteractions(spawner, eventPublisher);
-        assertTrue(service.findSession("unknown").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("unknown")).isEmpty());
     }
 
     @Test
@@ -113,7 +114,7 @@ class EncounterSessionServiceTest {
                 CompletableFuture.completedFuture(secondEntityId),
                 CompletableFuture.completedFuture(archerId));
         // Act
-        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), "rescue")
+        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.STARTED, result);
@@ -121,10 +122,10 @@ class EncounterSessionServiceTest {
         order.verify(spawner, times(2)).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("zombie")));
         order.verify(spawner).spawn(any(), eq(spawn), eq(EnemyKey.minecraft("skeleton")));
         order.verifyNoMoreInteractions();
-        EncounterSession session = service.findSession("rescue").orElseThrow();
+        EncounterSession session = service.findSession(EncounterId.of("rescue")).orElseThrow();
         assertEquals(playerId, session.playerId());
         assertEquals(NpcId.of("farmer"), session.npcId());
-        assertEquals("rescue", session.encounterId());
+        assertEquals(EncounterId.of("rescue"), session.encounterId());
         assertEquals(EncounterSessionState.RUNNING, session.state());
         assertEquals(Set.of(firstEntityId, secondEntityId, archerId), session.entityIds());
         assertEquals(session, service.findSessionByEntity(firstEntityId).orElseThrow());
@@ -144,14 +145,14 @@ class EncounterSessionServiceTest {
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         // Act
-        CompletableFuture<EncounterStartResult> result = service.start(playerId, NpcId.of("farmer"), "rescue")
+        CompletableFuture<EncounterStartResult> result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture();
         scheduler.advanceTimeBy(Duration.ofSeconds(4));
         // Assert
         assertFalse(result.isDone());
         verifyNoInteractions(spawner);
         assertEquals(EncounterSessionState.STARTING,
-                service.findSession("rescue").orElseThrow().state());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().state());
         scheduler.advanceTimeBy(Duration.ofSeconds(1));
         assertFalse(result.isDone());
         pendingSpawn.complete(firstEntityId);
@@ -161,20 +162,20 @@ class EncounterSessionServiceTest {
     @Test
     void findSessionsForPlayer_ShouldExcludeAnotherPlayersRunningEncounter() {
         UUID otherPlayer = UUID.randomUUID();
-        var first = new Encounter("rescue", spawn,
+        var first = new Encounter(EncounterId.of("rescue"), spawn,
                 List.of(new EncounterWave(0,
                         List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
-        var second = new Encounter("defend", spawn, first.waves(), 180);
-        when(registry.getAll()).thenReturn(Map.of("rescue", first, "defend", second));
+        var second = new Encounter(EncounterId.of("defend"), spawn, first.waves(), 180);
+        when(registry.getAll()).thenReturn(Map.of(EncounterId.of("rescue"), first, EncounterId.of("defend"), second));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedStage(firstEntityId),
                 CompletableFuture.completedStage(secondEntityId));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        service.start(otherPlayer, NpcId.of("guard"), "defend").toCompletableFuture().join();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        service.start(otherPlayer, NpcId.of("guard"), EncounterId.of("defend")).toCompletableFuture().join();
 
-        assertEquals(List.of(service.findSession("rescue").orElseThrow()),
+        assertEquals(List.of(service.findSession(EncounterId.of("rescue")).orElseThrow()),
                 service.findSessionsForPlayer(playerId));
-        assertEquals(List.of(service.findSession("defend").orElseThrow()),
+        assertEquals(List.of(service.findSession(EncounterId.of("defend")).orElseThrow()),
                 service.findSessionsForPlayer(otherPlayer));
         assertTrue(service.findSessionsForPlayer(UUID.randomUUID()).isEmpty());
     }
@@ -191,15 +192,15 @@ class EncounterSessionServiceTest {
                 .thenReturn(CompletableFuture.completedStage(firstEntityId));
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
 
-        var start = delayedService.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture();
+        var start = delayedService.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture();
         delayedCallback.getValue().run();
         assertEquals(EncounterStartResult.STARTED, start.join());
-        var session = delayedService.findSession("rescue").orElseThrow();
+        var session = delayedService.findSession(EncounterId.of("rescue")).orElseThrow();
         assertTrue(delayedService.stop(session.id()).toCompletableFuture().join());
 
         verify(delayHandle).cancel();
         verify(timeoutHandle).cancel();
-        assertTrue(delayedService.findSession("rescue").isEmpty());
+        assertTrue(delayedService.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(delayedService.findSessionByEntity(firstEntityId).isEmpty());
     }
 
@@ -208,17 +209,17 @@ class EncounterSessionServiceTest {
         registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         TaskHandle handle = mock(TaskHandle.class);
         when(failingScheduler.scheduleAsync(any(), any())).thenAnswer(invocation -> {
-            UUID sessionId = delayedService.findSession("rescue").orElseThrow().id();
+            UUID sessionId = delayedService.findSession(EncounterId.of("rescue")).orElseThrow().id();
             delayedService.stop(sessionId);
             return handle;
         });
 
-        var started = delayedService.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture();
+        var started = delayedService.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture();
 
         assertEquals(EncounterStartResult.ABORTED, started.join());
         verify(handle).cancel();
         verifyNoInteractions(spawner);
-        assertTrue(delayedService.findSession("rescue").isEmpty());
+        assertTrue(delayedService.findSession(EncounterId.of("rescue")).isEmpty());
     }
 
     @Test
@@ -229,16 +230,16 @@ class EncounterSessionServiceTest {
                 .thenReturn(CompletableFuture.completedStage(firstEntityId));
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedStage(null));
         when(failingScheduler.scheduleAsync(any(), any())).thenAnswer(invocation -> {
-            UUID sessionId = delayedService.findSession("rescue").orElseThrow().id();
+            UUID sessionId = delayedService.findSession(EncounterId.of("rescue")).orElseThrow().id();
             delayedService.stop(sessionId);
             return handle;
         });
 
-        delayedService.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        delayedService.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
 
         verify(handle).cancel();
         verify(spawner).remove(firstEntityId);
-        assertTrue(delayedService.findSession("rescue").isEmpty());
+        assertTrue(delayedService.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(delayedService.findSessionByEntity(firstEntityId).isEmpty());
     }
 
@@ -257,13 +258,13 @@ class EncounterSessionServiceTest {
             }
         };
         when(spawner.spawn(any(), any(), any())).thenReturn(spawning);
-        var started = service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture();
+        var started = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture();
 
         spawning.complete(firstEntityId);
 
         assertEquals(EncounterStartResult.STARTED, started.join());
         assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
-        var nextWave = service.findSession("rescue").orElseThrow();
+        var nextWave = service.findSession(EncounterId.of("rescue")).orElseThrow();
         assertEquals(EncounterSessionState.WAITING, nextWave.state());
         assertEquals(2, nextWave.wave().number());
         assertTrue(nextWave.entityIds().isEmpty());
@@ -280,11 +281,11 @@ class EncounterSessionServiceTest {
         try (var executor = Executors.newFixedThreadPool(2)) {
             var first = executor.submit(() -> {
                 startTogether.await();
-                return service.start(playerId, NpcId.of("farmer"), "rescue");
+                return service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"));
             });
             var second = executor.submit(() -> {
                 startTogether.await();
-                return service.start(UUID.randomUUID(), NpcId.of("farmer"), "rescue");
+                return service.start(UUID.randomUUID(), NpcId.of("farmer"), EncounterId.of("rescue"));
             });
             startTogether.countDown();
             CompletionStage<EncounterStartResult> firstResult = first.get();
@@ -307,17 +308,17 @@ class EncounterSessionServiceTest {
                 CompletableFuture.failedFuture(new IllegalStateException("chunk unavailable")));
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
         // Act
-        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), "rescue")
+        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.FAILED, result);
         verify(spawner).remove(firstEntityId);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
         when(spawner.spawn(any(), any(), any())).thenAnswer(
                 ignored -> CompletableFuture.completedFuture(UUID.randomUUID()));
         assertEquals(EncounterStartResult.STARTED,
-                service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join());
+                service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join());
     }
 
     @Test
@@ -327,11 +328,11 @@ class EncounterSessionServiceTest {
         when(spawner.spawn(any(), any(), any()))
                 .thenThrow(new IllegalStateException("spawn failed"));
         // Act
-        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), "rescue")
+        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.FAILED, result);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         verify(spawner, never()).remove(any());
     }
 
@@ -342,28 +343,28 @@ class EncounterSessionServiceTest {
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
-        CompletionStage<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), "rescue");
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        CompletionStage<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"));
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         // Act
         CompletableFuture<Boolean> stop = service.stop(sessionId).toCompletableFuture();
         // Assert
         assertFalse(stop.isDone());
         assertEquals(EncounterSessionState.STOPPING,
-                service.findSession("rescue").orElseThrow().state());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().state());
         pendingSpawn.complete(firstEntityId);
         assertTrue(stop.join());
         assertEquals(EncounterStartResult.ABORTED, start.toCompletableFuture().join());
         verify(spawner).spawn(any(), any(), any());
         verify(spawner).remove(firstEntityId);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
     }
 
     @Test
     void stop_ShouldCancelPendingDelayAndSettleStartWithoutSpawning() {
         // Arrange
         registerEncounter(5, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
-        CompletionStage<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), "rescue");
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        CompletionStage<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"));
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         // Act
         boolean stopped = service.stop(sessionId).toCompletableFuture().join();
         scheduler.advanceTimeBy(Duration.ofSeconds(10));
@@ -371,14 +372,14 @@ class EncounterSessionServiceTest {
         assertTrue(stopped);
         assertEquals(EncounterStartResult.ABORTED, start.toCompletableFuture().join());
         verifyNoInteractions(spawner);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
     }
 
     @Test
     void stop_ShouldShareCleanupAndKeepReservationUntilRemovalCompletes() {
         // Arrange
         startSingleEnemy();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         CompletableFuture<Void> pendingRemoval = new CompletableFuture<>();
         when(spawner.remove(firstEntityId)).thenReturn(pendingRemoval);
         // Act
@@ -388,7 +389,7 @@ class EncounterSessionServiceTest {
         assertFalse(first.isDone());
         assertFalse(second.isDone());
         assertEquals(EncounterStartResult.ALREADY_RUNNING,
-                service.start(UUID.randomUUID(), NpcId.of("farmer"), "rescue").toCompletableFuture().join());
+                service.start(UUID.randomUUID(), NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join());
         verify(spawner).remove(firstEntityId);
         pendingRemoval.complete(null);
         assertTrue(first.join());
@@ -404,8 +405,8 @@ class EncounterSessionServiceTest {
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
                 CompletableFuture.completedFuture(secondEntityId));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         var removalFailure = new IllegalStateException("remove failed");
         when(spawner.remove(firstEntityId)).thenThrow(removalFailure);
         when(spawner.remove(secondEntityId)).thenReturn(CompletableFuture.completedFuture(null));
@@ -414,16 +415,16 @@ class EncounterSessionServiceTest {
         // Assert
         assertEquals(removalFailure, assertThrows(CompletionException.class, stop::join).getCause());
         assertEquals(Set.of(firstEntityId),
-                service.findSession("rescue").orElseThrow().entityIds());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds());
         assertTrue(service.findSessionByEntity(firstEntityId).isPresent());
         assertTrue(service.findSessionByEntity(secondEntityId).isEmpty());
         assertEquals(EncounterStartResult.ALREADY_RUNNING,
-                service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join());
+                service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join());
         doReturn(CompletableFuture.completedFuture(null)).when(spawner).remove(firstEntityId);
         assertTrue(service.stop(sessionId).toCompletableFuture().join());
         verify(spawner, times(2)).remove(firstEntityId);
         verify(spawner).remove(secondEntityId);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
     }
 
     @Test
@@ -436,11 +437,11 @@ class EncounterSessionServiceTest {
         when(spawner.remove(firstEntityId)).thenReturn(
                 CompletableFuture.failedFuture(new IllegalStateException("remove failed")));
         // Act
-        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), "rescue")
+        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture();
         // Assert
         assertThrows(CompletionException.class, start::join);
-        EncounterSession session = service.findSession("rescue").orElseThrow();
+        EncounterSession session = service.findSession(EncounterId.of("rescue")).orElseThrow();
         assertEquals(EncounterSessionState.STOPPING, session.state());
         assertEquals(Set.of(firstEntityId), session.entityIds());
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
@@ -454,13 +455,13 @@ class EncounterSessionServiceTest {
         CompletableFuture<UUID> pendingSpawn = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         // Act
-        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), "rescue")
+        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture();
         start.cancel(false);
         pendingSpawn.complete(firstEntityId);
         // Assert
         assertEquals(EncounterSessionState.RUNNING,
-                service.findSession("rescue").orElseThrow().state());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().state());
         assertTrue(service.findSessionByEntity(firstEntityId).isPresent());
     }
 
@@ -468,14 +469,14 @@ class EncounterSessionServiceTest {
     void stop_ShouldContinueCleanupWhenCallerCancelsReturnedFuture() {
         // Arrange
         startSingleEnemy();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         CompletableFuture<Void> pendingRemoval = new CompletableFuture<>();
         when(spawner.remove(firstEntityId)).thenReturn(pendingRemoval);
         // Act
         service.stop(sessionId).toCompletableFuture().cancel(false);
         pendingRemoval.complete(null);
         // Assert
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
     }
 
@@ -483,18 +484,18 @@ class EncounterSessionServiceTest {
     void stop_ShouldNotStopReplacementSessionUsingOldSessionId() {
         // Arrange
         startSingleEnemy();
-        UUID oldSessionId = service.findSession("rescue").orElseThrow().id();
+        UUID oldSessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
         service.stop(oldSessionId).toCompletableFuture().join();
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(secondEntityId));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
         // Act
         boolean stopped = service.stop(oldSessionId).toCompletableFuture().join();
         // Assert
         assertFalse(stopped);
         assertEquals(Set.of(secondEntityId),
-                service.findSession("rescue").orElseThrow().entityIds());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds());
         verify(spawner, never()).remove(secondEntityId);
     }
 
@@ -505,11 +506,11 @@ class EncounterSessionServiceTest {
         when(failingScheduler.scheduleAsync(any(), any()))
                 .thenThrow(new IllegalStateException("shutdown"));
         // Act
-        EncounterStartResult result = delayedService.start(playerId, NpcId.of("farmer"), "rescue")
+        EncounterStartResult result = delayedService.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.FAILED, result);
-        assertTrue(delayedService.findSession("rescue").isEmpty());
+        assertTrue(delayedService.findSession(EncounterId.of("rescue")).isEmpty());
         verifyNoInteractions(spawner);
     }
 
@@ -521,8 +522,8 @@ class EncounterSessionServiceTest {
         when(spawner.spawn(any(), any(), any())).thenReturn(pendingSpawn);
         when(spawner.remove(firstEntityId)).thenReturn(
                 CompletableFuture.failedFuture(new IllegalStateException("remove failed")));
-        CompletionStage<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), "rescue");
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        CompletionStage<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"));
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         // Act
         CompletableFuture<Boolean> stop = service.stop(sessionId).toCompletableFuture();
         pendingSpawn.complete(firstEntityId);
@@ -531,7 +532,7 @@ class EncounterSessionServiceTest {
         assertThrows(CompletionException.class, () -> start.toCompletableFuture().join());
         verify(spawner).remove(firstEntityId);
         assertEquals(Set.of(firstEntityId),
-                service.findSession("rescue").orElseThrow().entityIds());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds());
     }
 
     @Test
@@ -543,26 +544,26 @@ class EncounterSessionServiceTest {
         when(failingScheduler.scheduleAsync(any(), delayedTask.capture())).thenReturn(handle);
         doThrow(new IllegalStateException("scheduler shutdown")).when(handle).cancel();
         CompletionStage<EncounterStartResult> start = delayedService.start(playerId, NpcId.of("farmer"),
-                "rescue");
-        UUID sessionId = delayedService.findSession("rescue").orElseThrow().id();
+                EncounterId.of("rescue"));
+        UUID sessionId = delayedService.findSession(EncounterId.of("rescue")).orElseThrow().id();
         // Act
         boolean stopped = delayedService.stop(sessionId).toCompletableFuture().join();
         delayedTask.getValue().run();
         // Assert
         assertTrue(stopped);
         assertEquals(EncounterStartResult.ABORTED, start.toCompletableFuture().join());
-        assertTrue(delayedService.findSession("rescue").isEmpty());
+        assertTrue(delayedService.findSession(EncounterId.of("rescue")).isEmpty());
         verifyNoInteractions(spawner);
     }
 
     @Test
     void start_ShouldKeepDifferentEncounterSessionsIndependent() {
         // Arrange
-        Encounter first = new Encounter("rescue", spawn,
+        Encounter first = new Encounter(EncounterId.of("rescue"), spawn,
                 List.of(new EncounterWave(0,
                         List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))),
                 180);
-        Encounter second = new Encounter("ambush", spawn, first.waves(), 180);
+        Encounter second = new Encounter(EncounterId.of("ambush"), spawn, first.waves(), 180);
         when(registry.getAll()).thenReturn(Map.of(first.id(), first, second.id(), second));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
@@ -588,8 +589,8 @@ class EncounterSessionServiceTest {
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId),
                 CompletableFuture.completedFuture(secondEntityId));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         CompletableFuture<Void> pendingRemoval = new CompletableFuture<>();
         when(spawner.remove(firstEntityId)).thenReturn(
                 CompletableFuture.failedFuture(new IllegalStateException("remove failed")));
@@ -601,7 +602,7 @@ class EncounterSessionServiceTest {
         pendingRemoval.complete(null);
         assertThrows(CompletionException.class, stop::join);
         assertEquals(Set.of(firstEntityId),
-                service.findSession("rescue").orElseThrow().entityIds());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds());
         verify(spawner).remove(firstEntityId);
         verify(spawner).remove(secondEntityId);
     }
@@ -623,12 +624,11 @@ class EncounterSessionServiceTest {
         // Arrange
         String blankId = " ";
         // Act / Assert
-        assertThrows(NullPointerException.class, () -> service.start(null, NpcId.of("farmer"), "rescue"));
-        assertThrows(NullPointerException.class, () -> service.start(playerId, null, "rescue"));
+        assertThrows(NullPointerException.class, () -> service.start(null, NpcId.of("farmer"), EncounterId.of("rescue")));
+        assertThrows(NullPointerException.class, () -> service.start(playerId, null, EncounterId.of("rescue")));
         assertThrows(NullPointerException.class, () -> service.start(playerId, NpcId.of("farmer"), null));
         assertThrows(IllegalArgumentException.class, () -> NpcId.of(blankId));
-        assertThrows(IllegalArgumentException.class, () -> service.start(playerId, NpcId.of("farmer"),
-                blankId));
+        assertThrows(IllegalArgumentException.class, () -> EncounterId.of(blankId));
         verifyNoInteractions(registry, spawner);
     }
 
@@ -639,7 +639,7 @@ class EncounterSessionServiceTest {
                 CompletableFuture.failedFuture(new IllegalStateException("remove failed")));
         try (var executor = Executors.newFixedThreadPool(2)) {
             for (int iteration = 0; iteration < 50; iteration++) {
-                String encounterId = "rescue_" + iteration;
+                EncounterId encounterId = EncounterId.of("rescue_" + iteration);
                 Encounter encounter = new Encounter(encounterId, spawn,
                         List.of(new EncounterWave(0,
                                 List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
@@ -687,17 +687,17 @@ class EncounterSessionServiceTest {
         when(spawner.remove(firstEntityId)).thenReturn(
                 CompletableFuture.failedFuture(new IllegalStateException("remove failed")));
         // Act
-        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), "rescue")
+        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture();
         // Assert
         assertThrows(CompletionException.class, start::join);
-        EncounterSession retained = service.findSession("rescue").orElseThrow();
+        EncounterSession retained = service.findSession(EncounterId.of("rescue")).orElseThrow();
         assertEquals(Set.of(firstEntityId), retained.entityIds());
         assertEquals(retained, service.findSessionByEntity(firstEntityId).orElseThrow());
         assertEquals(EncounterSessionState.STOPPING, retained.state());
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
         assertTrue(service.stop(retained.id()).toCompletableFuture().join());
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
     }
 
     @Test
@@ -709,12 +709,12 @@ class EncounterSessionServiceTest {
                         new IllegalStateException("partial spawn")));
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
         // Act
-        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), "rescue")
+        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.FAILED, result);
         verify(spawner).remove(firstEntityId);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
     }
 
@@ -724,17 +724,17 @@ class EncounterSessionServiceTest {
         registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenAnswer(
                 ignored -> CompletableFuture.completedFuture(UUID.randomUUID()));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        EncounterSession first = service.findSession("rescue").orElseThrow();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        EncounterSession first = service.findSession(EncounterId.of("rescue")).orElseThrow();
         List<UUID> enemies = List.copyOf(first.entityIds());
         // Act
         service.enemyDefeated(enemies.getFirst());
         // Assert
-        assertEquals(1, service.findSession("rescue").orElseThrow().entityIds().size());
+        assertEquals(1, service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds().size());
         assertEquals(EncounterSessionState.RUNNING,
-                service.findSession("rescue").orElseThrow().state());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().state());
         service.enemyDefeated(enemies.getLast());
-        EncounterSession waiting = service.findSession("rescue").orElseThrow();
+        EncounterSession waiting = service.findSession(EncounterId.of("rescue")).orElseThrow();
         assertEquals(EncounterSessionState.WAITING, waiting.state());
         assertEquals(2, waiting.wave().number());
         assertEquals(4, waiting.wave().totalEnemies());
@@ -743,33 +743,33 @@ class EncounterSessionServiceTest {
         scheduler.advanceTimeBy(Duration.ofSeconds(4));
         verify(spawner, times(2)).spawn(any(), any(), any());
         scheduler.advanceTimeBy(Duration.ofSeconds(1));
-        EncounterSession second = service.findSession("rescue").orElseThrow();
+        EncounterSession second = service.findSession(EncounterId.of("rescue")).orElseThrow();
         assertEquals(EncounterSessionState.RUNNING, second.state());
         assertEquals(4, second.entityIds().size());
         assertEquals(0, second.wave().secondsUntilSpawn());
         verify(spawner, times(4)).spawn(any(), any(), eq(EnemyKey.minecraft("skeleton")));
         second.entityIds().forEach(service::enemyDefeated);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
     }
 
     @Test
     void enemyDefeated_ShouldReleaseFinishedSessionAndIgnoreDuplicateDeaths() {
         // Arrange
-        Encounter encounter = new Encounter("rescue", spawn,
+        Encounter encounter = new Encounter(EncounterId.of("rescue"), spawn,
                 List.of(new EncounterWave(0,
                         List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))),
                 180);
-        when(registry.getAll()).thenReturn(Map.of("rescue", encounter));
+        when(registry.getAll()).thenReturn(Map.of(EncounterId.of("rescue"), encounter));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
         assertEquals(1, service.findSessionsForPlayer(playerId).size());
         // Act
         service.enemyDefeated(firstEntityId);
         service.enemyDefeated(firstEntityId);
         service.enemyDefeated(UUID.randomUUID());
         // Assert
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
         assertTrue(service.findSessionsForPlayer(playerId).isEmpty());
         verify(spawner).spawn(any(), any(), any());
@@ -780,7 +780,7 @@ class EncounterSessionServiceTest {
     void stop_ShouldCancelWaitingWaveWithoutCreatingFurtherEnemies() {
         // Arrange
         startSingleEnemy();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         service.enemyDefeated(firstEntityId);
         // Act
         boolean stopped = service.stop(sessionId).toCompletableFuture().join();
@@ -788,7 +788,7 @@ class EncounterSessionServiceTest {
         // Assert
         assertTrue(stopped);
         verify(spawner).spawn(any(), any(), any());
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         verify(spawner, never()).remove(any());
     }
 
@@ -801,13 +801,13 @@ class EncounterSessionServiceTest {
                 CompletableFuture.completedFuture(secondEntityId),
                 CompletableFuture.failedFuture(new IllegalStateException("second wave failed")));
         when(spawner.remove(secondEntityId)).thenReturn(CompletableFuture.completedFuture(null));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
         // Act
         service.enemyDefeated(firstEntityId);
         scheduler.advanceTimeBy(Duration.ofSeconds(5));
         // Assert
         verify(spawner).remove(secondEntityId);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(service.findSessionByEntity(secondEntityId).isEmpty());
     }
 
@@ -818,17 +818,17 @@ class EncounterSessionServiceTest {
         CompletableFuture<UUID> pendingSecondEnemy = new CompletableFuture<>();
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId), pendingSecondEnemy);
-        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), "rescue")
+        CompletableFuture<EncounterStartResult> start = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture();
         // Act
         service.enemyDefeated(firstEntityId);
         // Assert
         assertFalse(start.isDone());
-        assertEquals(1, service.findSession("rescue").orElseThrow().wave().number());
+        assertEquals(1, service.findSession(EncounterId.of("rescue")).orElseThrow().wave().number());
         pendingSecondEnemy.complete(secondEntityId);
         assertEquals(EncounterStartResult.STARTED, start.join());
         assertEquals(Set.of(secondEntityId),
-                service.findSession("rescue").orElseThrow().entityIds());
+                service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds());
     }
 
     @Test
@@ -839,8 +839,8 @@ class EncounterSessionServiceTest {
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId), pendingSpawn);
         when(spawner.remove(secondEntityId)).thenReturn(CompletableFuture.completedFuture(null));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         service.enemyDefeated(firstEntityId);
         scheduler.advanceTimeBy(Duration.ofSeconds(5));
         // Act
@@ -851,7 +851,7 @@ class EncounterSessionServiceTest {
         assertTrue(stop.join());
         verify(spawner).spawn(any(), any(), eq(EnemyKey.minecraft("skeleton")));
         verify(spawner).remove(secondEntityId);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(service.findSessionByEntity(secondEntityId).isEmpty());
     }
 
@@ -861,8 +861,8 @@ class EncounterSessionServiceTest {
         registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 2)));
         when(spawner.spawn(any(), any(), any())).thenAnswer(
                 ignored -> CompletableFuture.completedFuture(UUID.randomUUID()));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        List<UUID> enemies = List.copyOf(service.findSession("rescue").orElseThrow().entityIds());
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        List<UUID> enemies = List.copyOf(service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds());
         CountDownLatch runTogether = new CountDownLatch(1);
         // Act
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -883,7 +883,7 @@ class EncounterSessionServiceTest {
         scheduler.advanceTimeBy(Duration.ofSeconds(5));
         // Assert
         verify(spawner, times(4)).spawn(any(), any(), eq(EnemyKey.minecraft("skeleton")));
-        assertEquals(4, service.findSession("rescue").orElseThrow().entityIds().size());
+        assertEquals(4, service.findSession(EncounterId.of("rescue")).orElseThrow().entityIds().size());
     }
 
     @Test
@@ -895,8 +895,8 @@ class EncounterSessionServiceTest {
         ArgumentCaptor<EncounterSessionLifecycleEvent> lifecycle =
                 ArgumentCaptor.forClass(EncounterSessionLifecycleEvent.class);
         // Act
-        service.start(playerId, NpcId.of("farmer"), "rescue");
-        EncounterStartResult repeated = service.start(UUID.randomUUID(), NpcId.of("farmer"), "rescue")
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"));
+        EncounterStartResult repeated = service.start(UUID.randomUUID(), NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
         pendingSpawn.complete(firstEntityId);
         // Assert
@@ -910,14 +910,14 @@ class EncounterSessionServiceTest {
         assertEquals(playerId, reserved.session().playerId());
         assertEquals(EncounterSessionState.STARTING, reserved.session().state());
         assertTrue(reserved.session().entityIds().isEmpty());
-        assertEquals(reserved.session().id(), service.findSession("rescue").orElseThrow().id());
+        assertEquals(reserved.session().id(), service.findSession(EncounterId.of("rescue")).orElseThrow().id());
     }
 
     @Test
     void stop_ShouldPublishReleaseOnlyAfterPendingRemovalCompletes() {
         // Arrange
         startSingleEnemy();
-        EncounterSession session = service.findSession("rescue").orElseThrow();
+        EncounterSession session = service.findSession(EncounterId.of("rescue")).orElseThrow();
         CompletableFuture<Void> pendingRemoval = new CompletableFuture<>();
         when(spawner.remove(firstEntityId)).thenReturn(pendingRemoval);
         ArgumentCaptor<EncounterSessionLifecycleEvent> lifecycle =
@@ -934,14 +934,14 @@ class EncounterSessionServiceTest {
         assertEquals(EncounterSessionLifecycleEvent.Type.RELEASED, released.type());
         assertEquals(session.id(), released.session().id());
         assertTrue(released.session().entityIds().isEmpty());
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
     }
 
     @Test
     void stop_ShouldNotPublishReleaseForFailedCleanupUntilRetrySucceeds() {
         // Arrange
         startSingleEnemy();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         when(spawner.remove(firstEntityId)).thenReturn(
                 CompletableFuture.failedFuture(new IllegalStateException("remove failed")),
                 CompletableFuture.completedFuture(null));
@@ -952,7 +952,7 @@ class EncounterSessionServiceTest {
         // Assert
         assertThrows(CompletionException.class, failedStop::join);
         verify(eventPublisher).publish(any(EncounterSessionLifecycleEvent.class));
-        assertTrue(service.findSession("rescue").isPresent());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isPresent());
         assertTrue(service.stop(sessionId).toCompletableFuture().join());
         verify(eventPublisher, times(2)).publish(lifecycle.capture());
         assertEquals(EncounterSessionLifecycleEvent.Type.RELEASED,
@@ -971,11 +971,11 @@ class EncounterSessionServiceTest {
             return null;
         }).when(eventPublisher).publish(any(EncounterSessionLifecycleEvent.class));
         // Act
-        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), "rescue")
+        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.ABORTED, result);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         verifyNoInteractions(spawner);
         verify(eventPublisher, times(2)).publish(any(EncounterSessionLifecycleEvent.class));
     }
@@ -989,14 +989,14 @@ class EncounterSessionServiceTest {
         when(spawner.remove(firstEntityId)).thenReturn(CompletableFuture.completedFuture(null));
         doThrow(new IllegalStateException("observer failed")).when(eventPublisher).publish(any());
         // Act
-        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), "rescue")
+        EncounterStartResult result = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue"))
                 .toCompletableFuture().join();
-        UUID sessionId = service.findSession("rescue").orElseThrow().id();
+        UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
         boolean stopped = service.stop(sessionId).toCompletableFuture().join();
         // Assert
         assertEquals(EncounterStartResult.STARTED, result);
         assertTrue(stopped);
-        assertTrue(service.findSession("rescue").isEmpty());
+        assertTrue(service.findSession(EncounterId.of("rescue")).isEmpty());
         assertTrue(service.findSessionByEntity(firstEntityId).isEmpty());
     }
 
@@ -1004,11 +1004,11 @@ class EncounterSessionServiceTest {
         registerEncounter(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)));
         when(spawner.spawn(any(), any(), any())).thenReturn(
                 CompletableFuture.completedFuture(firstEntityId));
-        service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
     }
 
     private void registerEncounter(int delaySeconds, List<EncounterEnemy> enemies) {
-        Encounter encounter = new Encounter("rescue", spawn,
+        Encounter encounter = new Encounter(EncounterId.of("rescue"), spawn,
                 List.of(new EncounterWave(delaySeconds, enemies),
                         new EncounterWave(5,
                                 List.of(new EncounterEnemy(EnemyKey.minecraft("skeleton"), 4)))),

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionQuery;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import java.util.HashMap;
 import java.util.List;
@@ -10,7 +11,7 @@ import java.util.UUID;
 
 /** Small in-memory session query for encounter Bukkit adapter tests. */
 public final class InMemoryEncounterSessionQuery implements EncounterSessionQuery {
-    private final Map<String, EncounterSession> byEncounter = new HashMap<>();
+    private final Map<EncounterId, EncounterSession> byEncounter = new HashMap<>();
     private final Map<UUID, EncounterSession> byEntity = new HashMap<>();
 
     public void put(EncounterSession session) {
@@ -31,7 +32,7 @@ public final class InMemoryEncounterSessionQuery implements EncounterSessionQuer
     }
 
     @Override
-    public Optional<EncounterSession> findSession(String encounterId) {
+    public Optional<EncounterSession> findSession(EncounterId encounterId) {
         return Optional.ofNullable(byEncounter.get(encounterId));
     }
 

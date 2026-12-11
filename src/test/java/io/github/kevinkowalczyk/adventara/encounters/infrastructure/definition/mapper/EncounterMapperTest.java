@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.parser.EncounterParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
@@ -30,7 +31,7 @@ class EncounterMapperTest {
             var encounter = mapper.apply(config);
 
             // Assert
-            assertThat(encounter.id()).isEqualTo("farmer_rescue");
+            assertThat(encounter.id()).isEqualTo(EncounterId.of("farmer_rescue"));
             assertThat(encounter.spawn().center().x()).isEqualTo(122.0);
             assertThat(encounter.spawn().center().z()).isEqualTo(-340.0);
             assertThat(encounter.spawn().world()).isEqualTo("world");

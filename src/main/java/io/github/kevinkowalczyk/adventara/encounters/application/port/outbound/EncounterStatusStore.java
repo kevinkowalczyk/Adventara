@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.port.outbound;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import java.util.Optional;
@@ -15,7 +16,7 @@ public interface EncounterStatusStore {
      * @param encounterId configured encounter
      * @return the cached status, or empty when the player is not loaded or the encounter unknown
      */
-    Optional<EncounterStatus> get(UUID player, String encounterId);
+    Optional<EncounterStatus> get(UUID player, EncounterId encounterId);
 
     /**
      * @param player owner of the statuses
@@ -29,6 +30,6 @@ public interface EncounterStatusStore {
      *
      * @return whether the status was replaced; false for unloaded players or a different status
      */
-    boolean compareAndSet(UUID player, String encounterId,
+    boolean compareAndSet(UUID player, EncounterId encounterId,
                           EncounterStatus expected, EncounterStatus status);
 }

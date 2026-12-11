@@ -49,7 +49,7 @@ Syntax or binding failures become `DialogueParseException`. The loader logs and 
 ## Validation before mapping
 
 `DialogueRegistry` obtains known quest IDs from `QuestCatalogQuery` and encounter IDs
-from `EncounterRegistry`, then validates all loaded configs before invoking `DialogueMapper`. `DialogueValidatorImpl` gathers results from four rules:
+from `EncounterCatalogQuery` (as raw strings for the validator), then validates all loaded configs before invoking `DialogueMapper`. `DialogueValidatorImpl` gathers results from four rules:
 
 | Rule                     | Checks                                                                                                                                               |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -62,7 +62,7 @@ Validation covers both dialogue-level and choice-level conditions. The registry 
 
 ## Mapping and indexes
 
-`DialogueMapper` implements `Function<DialogueConfig, Dialogue>`. It converts action strings to `DialogueAction`, status strings to `QuestStatus` or `EncounterStatus`, and skill strings to `SkillType`. It also turns condition entries into `QuestCondition`, `SkillCondition` and `EncounterCondition` objects. The runtime records copy node, choice, and condition collections so a conversation does not depend on mutable SnakeYAML beans.
+`DialogueMapper` implements `Function<DialogueConfig, Dialogue>`. It converts action strings to `DialogueAction`, status strings to `QuestStatus` or `EncounterStatus`, and skill strings to `SkillType`. Encounter IDs of `START_ENCOUNTER` choices and of encounter conditions become `EncounterId` values after validation. It also turns condition entries into `QuestCondition`, `SkillCondition` and `EncounterCondition` objects. The runtime records copy node, choice, and condition collections so a conversation does not depend on mutable SnakeYAML beans.
 
 `InMemoryDialogueDefinitionSource` (the adapter of `DialogueDefinitionSource`) builds two startup indexes: `DialogueId` to `Dialogue`, and `NpcId` to the NPC's candidate dialogue list. It rejects duplicate dialogue IDs, blank NPC dialogue references and NPC references to missing dialogue IDs.
 

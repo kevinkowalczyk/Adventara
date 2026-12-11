@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
@@ -74,7 +75,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         when(campaigns.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
         when(discoveries.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
         when(achievements.prepareLoad(any())).thenReturn(CompletableFuture.completedFuture(() -> { }));
-        when(dao.readPlayerEncounters(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
+        when(dao.readPlayerEncounters(player)).thenReturn(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.INCOMPLETE)));
     }
 
     @Test
@@ -87,7 +88,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         assertThat(cache.getAll(player).statuses()).isEmpty();
         runDatabase();
         assertThat(load.join()).isTrue();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
         assertThat(dirty.isDirty(player)).isFalse();
     }
 
@@ -109,8 +110,8 @@ class EncounterPlayerLifecyclePersistenceTest {
     void rejoinDuringRead_ShouldDiscardOlderLoginResult() {
         // Arrange
         when(dao.readPlayerEncounters(player)).thenReturn(
-                new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)),
-                new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.COMPLETED)));
+                new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.FAILED)),
+                new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.COMPLETED)));
         var oldLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
         // Act
         var newLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
@@ -118,14 +119,14 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThat(oldLoad.join()).isFalse();
         assertThat(newLoad.join()).isTrue();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
     }
 
     @Test
     void rejoinDuringLeave_ShouldWaitForSaveAndRetainNewSessionCache() {
         // Arrange
         PlayerLogins.join(coordinator, player);
-        cache.put(player, "rescue", EncounterStatus.COMPLETED);
+        cache.put(player, EncounterId.of("rescue"), EncounterStatus.COMPLETED);
         var leave = lifecycle.saveAndRemove(player);
         // Act
         var newLoad = PlayerLogins.joinAndLoad(coordinator, lifecycle, player);
@@ -134,8 +135,8 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThat(leave).isCompleted();
         assertThat(newLoad.join()).isTrue();
-        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.COMPLETED)));
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.COMPLETED)));
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
     }
 
     @Test
@@ -160,7 +161,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     void failedSave_ShouldRetainDirtyCacheForAutosaveRetry() {
         // Arrange
         PlayerLogins.join(coordinator, player);
-        cache.put(player, "rescue", EncounterStatus.COMPLETED);
+        cache.put(player, EncounterId.of("rescue"), EncounterStatus.COMPLETED);
         doThrow(new DataAccessException("write failed")).doNothing()
                 .when(dao).savePlayer(any(PlayerEncounterStatuses.class));
         // Act
@@ -169,7 +170,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThatThrownBy(leave::join).isInstanceOf(CompletionException.class);
         assertThat(dirty.isDirty(player)).isTrue();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
         var retry = lifecycle.saveDirtyPlayers();
         runDatabase();
         assertThat(retry).isCompleted();
@@ -181,9 +182,9 @@ class EncounterPlayerLifecyclePersistenceTest {
     void changeDuringLeaveSave_ShouldRetainOfflineDataUntilNextSuccessfulSave() {
         // Arrange
         PlayerLogins.join(coordinator, player);
-        cache.put(player, "rescue", EncounterStatus.FAILED);
+        cache.put(player, EncounterId.of("rescue"), EncounterStatus.FAILED);
         doAnswer(invocation -> {
-            cache.put(player, "rescue", EncounterStatus.COMPLETED);
+            cache.put(player, EncounterId.of("rescue"), EncounterStatus.COMPLETED);
             return null;
         }).doNothing().when(dao).savePlayer(any(PlayerEncounterStatuses.class));
         // Act
@@ -192,12 +193,12 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThat(leave).isCompleted();
         assertThat(dirty.isDirty(player)).isTrue();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
-        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.FAILED)));
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
+        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.FAILED)));
         var retry = lifecycle.save(player);
         runDatabase();
         assertThat(retry.join()).isTrue();
-        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.COMPLETED)));
+        verify(dao).savePlayer(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.COMPLETED)));
         assertThat(cache.getAll(player).statuses()).isEmpty();
     }
 
@@ -205,10 +206,10 @@ class EncounterPlayerLifecyclePersistenceTest {
     void offlineAutosave_ShouldRetainNewChangesAndAllowAnotherCleanupRetry() {
         // Arrange
         PlayerLogins.join(coordinator, player);
-        cache.put(player, "rescue", EncounterStatus.FAILED);
+        cache.put(player, EncounterId.of("rescue"), EncounterStatus.FAILED);
         doThrow(new DataAccessException("write failed"))
                 .doAnswer(invocation -> {
-                    cache.put(player, "rescue", EncounterStatus.COMPLETED);
+                    cache.put(player, EncounterId.of("rescue"), EncounterStatus.COMPLETED);
                     return null;
                 }).doNothing().when(dao).savePlayer(any(PlayerEncounterStatuses.class));
         var leave = lifecycle.saveAndRemove(player);
@@ -220,7 +221,7 @@ class EncounterPlayerLifecyclePersistenceTest {
         // Assert
         assertThat(firstRetry.join()).isTrue();
         assertThat(dirty.isDirty(player)).isTrue();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
         var finalRetry = lifecycle.save(player);
         runDatabase();
         assertThat(finalRetry.join()).isTrue();
@@ -252,14 +253,14 @@ class EncounterPlayerLifecyclePersistenceTest {
         runDatabase();
         load.join();
         UUID otherPlayer = UUID.randomUUID();
-        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of("guard", EncounterStatus.FAILED)));
+        cache.putAll(new PlayerEncounterStatuses(otherPlayer, Map.of(EncounterId.of("guard"), EncounterStatus.FAILED)));
         // Act
         var leave = lifecycle.saveAndRemove(player);
         runDatabase();
         // Assert
         assertThat(leave).isCompleted();
         assertThat(cache.getAll(player).statuses()).isEmpty();
-        assertThat(cache.get(otherPlayer, "guard")).contains(EncounterStatus.FAILED);
+        assertThat(cache.get(otherPlayer, EncounterId.of("guard"))).contains(EncounterStatus.FAILED);
         verify(dao, never()).savePlayer(any(PlayerEncounterStatuses.class));
     }
 }

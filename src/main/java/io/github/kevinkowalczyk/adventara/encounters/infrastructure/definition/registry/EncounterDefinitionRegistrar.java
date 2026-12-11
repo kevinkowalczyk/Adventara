@@ -15,6 +15,6 @@ public class EncounterDefinitionRegistrar {
 
     public void registerDefinitions() {
         registry.getAll().keySet().stream().sorted()
-                .map(EncounterDefinitionRecord::new).forEach(definitions::upsert);
+                .map(id -> new EncounterDefinitionRecord(id.value())).forEach(definitions::upsert);
     }
 }

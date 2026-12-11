@@ -82,7 +82,7 @@ partially created entity and assigns plugin-namespaced persistent-data fields:
 | --- | --- |
 | `encounter_session` | Session UUID string |
 | `encounter_player` | Assigned player UUID string |
-| `encounter_id` | Configured encounter ID |
+| `encounter_id` | Configured encounter ID as its raw string (`EncounterId.value()`) |
 
 The entity is marked nonpersistent and invisible by default; mobs additionally
 disable distance-based despawning. Session metadata is assigned even if the player

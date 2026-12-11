@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
@@ -27,7 +28,7 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 class BukkitEncounterEntitySpawnerTest extends MockBukkitTestBase {
     private EncounterSession session(UUID playerId) {
-        return new EncounterSession(UUID.randomUUID(), playerId, NpcId.of("guide"), "forest",
+        return new EncounterSession(UUID.randomUUID(), playerId, NpcId.of("guide"), EncounterId.of("forest"),
                 EncounterSessionState.STARTING, Set.of(), new EncounterWaveProgress(1, 1, 2, 0, 0));
     }
 

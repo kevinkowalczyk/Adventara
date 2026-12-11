@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -20,12 +21,12 @@ public interface EncounterDefinitionRepository {
      * @param encounterId the YAML definition key, not the numeric database ID
      * @return the database ID, or empty when no definition exists
      */
-    OptionalLong findEncounterById(String encounterId);
+    OptionalLong findEncounterById(EncounterId encounterId);
 
     /**
      * Lists the persisted catalogue without modifying it.
      *
-     * @return an immutable map of database IDs to YAML definition keys
+     * @return an immutable map of database IDs to YAML definition IDs
      */
-    Map<Long, String> getIdsWithNames();
+    Map<Long, EncounterId> getIdsWithNames();
 }

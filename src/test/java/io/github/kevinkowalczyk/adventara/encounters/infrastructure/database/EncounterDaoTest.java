@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.database;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,8 +28,8 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
             UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00e1");
     private static final UUID OTHER_PLAYER_ID =
             UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00e2");
-    private static final String FARMER = "farmer_rescue";
-    private static final String GUARD = "guard_rescue";
+    private static final EncounterId FARMER = EncounterId.of("farmer_rescue");
+    private static final EncounterId GUARD = EncounterId.of("guard_rescue");
 
     @Autowired
     private EncounterDao dao;
@@ -41,7 +42,7 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @EnumSource(EncounterStatus.class)
     void savePlayer_ShouldRoundTripEveryStatus(EncounterStatus status) {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
         // Act
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, status)));
         // Assert
@@ -52,7 +53,7 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void savePlayer_ShouldUpdateInsteadOfDuplicatingStatuses() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
         // Act
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
@@ -66,12 +67,12 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void savePlayer_ShouldRetainOmittedStatusesAndIgnoreUnknownKeys() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        definitions.upsert(new EncounterDefinitionRecord(GUARD));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
+        definitions.upsert(new EncounterDefinitionRecord(GUARD.value()));
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(GUARD, EncounterStatus.FAILED,
-                "unknown", EncounterStatus.COMPLETED)));
+                EncounterId.of("unknown"), EncounterStatus.COMPLETED)));
         // Assert
         assertThat(dao.readPlayerEncounters(PLAYER_ID).statuses()).containsExactlyInAnyOrderEntriesOf(
                 Map.of(FARMER, EncounterStatus.COMPLETED, GUARD, EncounterStatus.FAILED));
@@ -82,10 +83,10 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void emptyOrUnknownOnlySave_ShouldNotCreatePlayerOrOverwriteStatus() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
         // Act
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of()));
-        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of("unknown", EncounterStatus.COMPLETED)));
+        dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(EncounterId.of("unknown"), EncounterStatus.COMPLETED)));
         // Assert
         assertThat(players.findId(PLAYER_ID)).isEmpty();
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_status"))).isZero();
@@ -94,11 +95,11 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void readPlayerEncounters_ShouldDefaultUnknownPlayerWithoutCreatingRows() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        definitions.upsert(new EncounterDefinitionRecord(GUARD));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
+        definitions.upsert(new EncounterDefinitionRecord(GUARD.value()));
         dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act
-        Map<String, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID).statuses();
+        Map<EncounterId, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID).statuses();
         // Assert
         assertThat(statuses).containsExactlyInAnyOrderEntriesOf(
                 Map.of(FARMER, EncounterStatus.INCOMPLETE, GUARD, EncounterStatus.INCOMPLETE));
@@ -109,12 +110,12 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void readPlayerEncounters_ShouldDefaultMissingStatusesForExistingPlayer() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        definitions.upsert(new EncounterDefinitionRecord(GUARD));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
+        definitions.upsert(new EncounterDefinitionRecord(GUARD.value()));
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
         dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.COMPLETED)));
         // Act
-        Map<String, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID).statuses();
+        Map<EncounterId, EncounterStatus> statuses = dao.readPlayerEncounters(PLAYER_ID).statuses();
         // Assert
         assertThat(statuses).containsExactlyInAnyOrderEntriesOf(
                 Map.of(FARMER, EncounterStatus.FAILED, GUARD, EncounterStatus.INCOMPLETE));
@@ -136,7 +137,7 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void savePlayer_ShouldKeepPlayersIndependentForSameEncounter() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act
         dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
@@ -150,10 +151,10 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void readPlayerEncounters_ShouldReturnImmutableDetachedSnapshot() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.FAILED)));
         // Act
-        Map<String, EncounterStatus> snapshot = dao.readPlayerEncounters(PLAYER_ID).statuses();
+        Map<EncounterId, EncounterStatus> snapshot = dao.readPlayerEncounters(PLAYER_ID).statuses();
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Assert
         assertThat(snapshot).containsEntry(FARMER, EncounterStatus.FAILED);
@@ -163,8 +164,8 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void savePlayer_ShouldRollBackWholeBatchIfAnInsertFails() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        definitions.upsert(new EncounterDefinitionRecord(GUARD));
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
+        definitions.upsert(new EncounterDefinitionRecord(GUARD.value()));
         dsl.execute("""
                 CREATE TRIGGER reject_second_encounter BEFORE INSERT ON encounter_status
                 WHEN (SELECT COUNT(*) FROM encounter_status) > 0
@@ -183,8 +184,8 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void deletion_ShouldCascadeOnlyAssociatedStatuses() {
         // Arrange
-        long farmerId = definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        definitions.upsert(new EncounterDefinitionRecord(GUARD));
+        long farmerId = definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
+        definitions.upsert(new EncounterDefinitionRecord(GUARD.value()));
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED,
                 GUARD, EncounterStatus.FAILED)));
         dao.savePlayer(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.COMPLETED)));
@@ -200,7 +201,7 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void schema_ShouldRejectInvalidStatusesDuplicatesAndMissingParents() {
         // Arrange
-        long definitionId = definitions.upsert(new EncounterDefinitionRecord(FARMER));
+        long definitionId = definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
         long playerId = players.getOrCreate(PLAYER_ID);
         dao.savePlayer(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
         // Act / Assert
@@ -221,10 +222,10 @@ class EncounterDaoTest extends DatabaseIntegrationTest {
     @Test
     void nullArguments_ShouldBeRejectedBeforeAnyWrites() {
         // Arrange
-        definitions.upsert(new EncounterDefinitionRecord(FARMER));
-        Map<String, EncounterStatus> nullStatus = new HashMap<>();
+        definitions.upsert(new EncounterDefinitionRecord(FARMER.value()));
+        Map<EncounterId, EncounterStatus> nullStatus = new HashMap<>();
         nullStatus.put(FARMER, null);
-        Map<String, EncounterStatus> nullKey = new HashMap<>();
+        Map<EncounterId, EncounterStatus> nullKey = new HashMap<>();
         nullKey.put(null, EncounterStatus.FAILED);
         // Act / Assert
         assertThatThrownBy(() -> dao.savePlayer(new PlayerEncounterStatuses(null, Map.of())))

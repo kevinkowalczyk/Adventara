@@ -247,7 +247,7 @@ public class BukkitEncounterEntitySpawner implements EncounterEntitySpawner, Lis
         var data = entity.getPersistentDataContainer();
         data.set(sessionKey, PersistentDataType.STRING, session.id().toString());
         data.set(playerKey, PersistentDataType.STRING, session.playerId().toString());
-        data.set(encounterKey, PersistentDataType.STRING, session.encounterId());
+        data.set(encounterKey, PersistentDataType.STRING, session.encounterId().value());
         // Encounter entities are runtime state and must not survive a server restart.
         entity.setPersistent(false);
         if (entity instanceof Mob mob) {

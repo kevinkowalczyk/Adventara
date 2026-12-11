@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
 import io.github.kevinkowalczyk.adventara.encounters.domain.exception.EncounterException;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.loader.EncounterLoader;
@@ -35,8 +36,8 @@ class EncounterRegistryTest {
         var registry = new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES);
 
         // Assert
-        assertThat(registry.getAll()).containsOnlyKeys(config.getId());
-        assertThat(registry.getAll().get(config.getId())).isEqualTo(mapper.apply(config));
+        assertThat(registry.getAll()).containsOnlyKeys(EncounterId.of(config.getId()));
+        assertThat(registry.getAll().get(EncounterId.of(config.getId()))).isEqualTo(mapper.apply(config));
         Throwable mutation = catchThrowable(() -> registry.getAll().clear());
         assertThat(mutation).isInstanceOf(UnsupportedOperationException.class);
     }

@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.domain.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,7 +21,7 @@ class EncounterDomainTest {
         var spawn = new EncounterSpawn("world", new EncounterCenter(0, 0), 20);
 
         // Act
-        var encounter = new Encounter("rescue", spawn, waves, 180);
+        var encounter = new Encounter(EncounterId.of("rescue"), spawn, waves, 180);
         enemies.clear();
         waves.clear();
 
@@ -54,8 +55,8 @@ class EncounterDomainTest {
                 () -> new EncounterEnemy(EnemyKey.minecraft("zombie"), 0),
                 () -> new EncounterWave(-1, List.of(enemy)),
                 () -> new EncounterWave(0, List.of()),
-                () -> new Encounter(" ", spawn, List.of(wave), 180),
-                () -> new Encounter("rescue", spawn, List.of(), 180),
-                () -> new Encounter("rescue", spawn, List.of(wave), 0));
+                () -> new Encounter(EncounterId.of(" "), spawn, List.of(wave), 180),
+                () -> new Encounter(EncounterId.of("rescue"), spawn, List.of(), 180),
+                () -> new Encounter(EncounterId.of("rescue"), spawn, List.of(wave), 0));
     }
 }

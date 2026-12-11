@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.adapter;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
@@ -202,14 +203,14 @@ class PlayerProgressConditionSourceTest {
         // Arrange
         DialogueChoice leave = choice("Leave");
         DialogueChoice incomplete = choice("Help",
-                new EncounterCondition("farmer_rescue", EncounterStatus.INCOMPLETE));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.INCOMPLETE));
         DialogueChoice failed = choice("Try again",
-                new EncounterCondition("farmer_rescue", EncounterStatus.FAILED));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.FAILED));
         DialogueChoice completed = choice("Thank you",
-                new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
         givenPlayerProgress(Map.of());
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", status)));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of(EncounterId.of("farmer_rescue"), status)));
 
         // Act
         var choices = getPlayerChoices(node(incomplete, failed, leave, completed));
@@ -228,12 +229,12 @@ class PlayerProgressConditionSourceTest {
         // Arrange
         Dialogue fallback = dialogue("fallback", 0);
         Dialogue matching = dialogue("matching", 10,
-                new EncounterCondition("farmer_rescue", status));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), status));
         Dialogue unrelated = dialogue("unrelated", 20,
-                new EncounterCondition("other_rescue", status));
+                new EncounterCondition(EncounterId.of("other_rescue"), status));
         givenPlayerProgress(Map.of());
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", status)));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of(EncounterId.of("farmer_rescue"), status)));
 
         // Act
         var selected = getPlayerDialogue(List.of(fallback, unrelated, matching));
@@ -248,10 +249,10 @@ class PlayerProgressConditionSourceTest {
         // Arrange
         Dialogue fallback = dialogue("fallback", 0);
         Dialogue conditional = dialogue("conditional", 10,
-                new EncounterCondition("farmer_rescue", status));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), status));
         DialogueChoice leave = choice("Leave");
         DialogueChoice conditionalChoice = choice("Help",
-                new EncounterCondition("farmer_rescue", status));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), status));
         givenPlayerProgress(Map.of());
         when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of()));
 
@@ -267,7 +268,7 @@ class PlayerProgressConditionSourceTest {
     @Test
     void encounterCondition_ShouldNotBypassQuestAndSkillConditions() {
         // Arrange
-        Condition encounter = new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED);
+        Condition encounter = new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED);
         DialogueChoice eligible = choice("Continue", encounter,
                 questStatus(MATERIALS_QUEST, QuestStatus.COMPLETED), skillLevel(SkillType.COMBAT, 3));
         DialogueChoice wrongQuest = choice("Other quest", encounter,
@@ -277,7 +278,7 @@ class PlayerProgressConditionSourceTest {
                 skillLevel(SkillType.COMBAT, 4));
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), skill(SkillType.COMBAT, 3));
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.COMPLETED)));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED)));
 
         // Act
         var choices = getPlayerChoices(node(wrongQuest, eligible, wrongSkill));
@@ -292,11 +293,11 @@ class PlayerProgressConditionSourceTest {
     void getPlayerChoices_ShouldReevaluateUpdatedEncounterProgress() {
         // Arrange
         DialogueChoice completed = choice("Thank you",
-                new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
         givenPlayerProgress(Map.of());
         when(encounterStatusService.allFor(PLAYER_ID)).thenReturn(
-                new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.INCOMPLETE)),
-                new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.COMPLETED)));
+                new PlayerEncounterStatuses(PLAYER_ID, Map.of(EncounterId.of("farmer_rescue"), EncounterStatus.INCOMPLETE)),
+                new PlayerEncounterStatuses(PLAYER_ID, Map.of(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED)));
 
         // Act
         var before = getPlayerChoices(node(completed));
@@ -313,7 +314,7 @@ class PlayerProgressConditionSourceTest {
         Skill mutableSkill = skill(SkillType.COMBAT, 3);
         givenPlayerProgress(Map.of(MATERIALS_QUEST, QuestStatus.COMPLETED), mutableSkill);
         when(encounterStatusService.allFor(PLAYER_ID))
-                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of("farmer_rescue", EncounterStatus.FAILED)));
+                .thenReturn(new PlayerEncounterStatuses(PLAYER_ID, Map.of(EncounterId.of("farmer_rescue"), EncounterStatus.FAILED)));
 
         // Act
         ConditionContext context = conditions.snapshot(PLAYER_ID);
@@ -328,7 +329,7 @@ class PlayerProgressConditionSourceTest {
                 .as("later skill mutations must not change the captured condition result")
                 .isFalse();
         assertThat(context.encounterStatuses())
-                .containsEntry("farmer_rescue", EncounterStatus.FAILED);
+                .containsEntry(EncounterId.of("farmer_rescue"), EncounterStatus.FAILED);
         verify(statusService).allFor(PLAYER_ID);
         verify(skillService).snapshotsOf(PLAYER_ID);
         verify(encounterStatusService).allFor(PLAYER_ID);

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.e2e;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
@@ -101,7 +102,7 @@ import org.springframework.test.context.ContextConfiguration;
 @ContextConfiguration(classes = EncounterE2ETest.TestConfig.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 public class EncounterE2ETest extends DatabaseIntegrationTest {
-    private static final String ENCOUNTER = "rescue";
+    private static final EncounterId ENCOUNTER = EncounterId.of("rescue");
     private final UUID player = UUID.randomUUID();
     @Autowired
     private PlayerLoginUseCase logins;

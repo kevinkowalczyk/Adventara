@@ -37,7 +37,7 @@ nodes:
         action: CLOSE
 ```
 
-`DialogueRegistry` passes the loaded encounter IDs to `DialogueValidatorImpl`.
+`DialogueRegistry` passes the loaded encounter IDs to `DialogueValidatorImpl` as raw strings, converted from the `EncounterId` catalogue.
 `DialogueEncountersRule` requires a nonblank, known `encounter` reference for
 `START_ENCOUNTER` and rejects encounter references on other actions. Existing
 dialogue rules continue to enforce valid choices and mutually exclusive outcomes.
