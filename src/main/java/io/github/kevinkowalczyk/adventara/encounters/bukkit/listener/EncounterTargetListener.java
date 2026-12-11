@@ -40,7 +40,7 @@ public class EncounterTargetListener implements Listener {
             return;
         }
         String storedEncounterId = data.get(encounterKey, PersistentDataType.STRING);
-        EncounterSession session = storedEncounterId == null
+        EncounterSession session = storedEncounterId == null || storedEncounterId.isBlank()
                 ? null
                 : encounters.findSession(EncounterId.of(storedEncounterId)).filter(current -> current.id().toString().equals(sessionId)).orElse(null);
 
