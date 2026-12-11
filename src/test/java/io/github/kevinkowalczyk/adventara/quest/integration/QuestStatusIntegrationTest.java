@@ -51,6 +51,7 @@ class QuestStatusIntegrationTest {
         void playerCanAcceptAnUnlockedQuest() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
+            assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.UNLOCKED);
 
             // Act
             quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
