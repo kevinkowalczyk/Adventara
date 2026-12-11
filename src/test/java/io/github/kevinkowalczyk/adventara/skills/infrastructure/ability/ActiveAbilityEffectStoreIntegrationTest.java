@@ -1,69 +1,65 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.ability;
 
-import io.github.kevinkowalczyk.adventara.TestConfig;
-import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
-import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
-
-import java.time.Duration;
-import java.util.UUID;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class ActiveAbilityEffectStoreIntegrationTest {
+import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
+import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
+import io.github.kevinkowalczyk.adventara.testsupport.MutableClock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 
-    @Autowired
-    ActiveAbilityEffectStore effectService;
+class ActiveAbilityEffectStoreIntegrationTest {
 
-    @Test
-    public void activatingAbility_ShouldBeIndependent_ForDifferentPlayers() {
-        UUID firstPlayer = UUID.randomUUID();
-        UUID secondPlayer = UUID.randomUUID();
+    private final ActiveAbilityEffectStore effects =
+            new InMemoryActiveAbilityEffectStore(new MutableClock(Instant.parse("2026-10-05T12:00:00Z")));
 
-        effectService.activate(
-                firstPlayer,
-                AbilityType.SUPER_BREAKER,
-                Duration.ofMinutes(1)
-        );
+    @Nested
+    class Activate {
 
-        assertThat(effectService.isActive(
-                firstPlayer,
-                AbilityType.SUPER_BREAKER
-        )).isTrue();
+        @Test
+        void isIndependentForEachPlayer() {
+            // Arrange
+            UUID firstPlayer = UUID.randomUUID();
+            UUID secondPlayer = UUID.randomUUID();
 
-        assertThat(effectService.isActive(
-                secondPlayer,
-                AbilityType.SUPER_BREAKER
-        )).isFalse();
+            // Act
+            effects.activate(firstPlayer, AbilityType.SUPER_BREAKER, Duration.ofMinutes(1));
+
+            // Assert
+            assertThat(effects.isActive(firstPlayer, AbilityType.SUPER_BREAKER)).isTrue();
+            assertThat(effects.isActive(secondPlayer, AbilityType.SUPER_BREAKER)).isFalse();
+        }
+
+        @Test
+        void activatesAValidAbility() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            Duration duration = Duration.ofMinutes(1);
+
+            // Act
+            effects.activate(player, AbilityType.SUPER_BREAKER, duration);
+
+            // Assert
+            assertThat(effects.isActive(player, AbilityType.SUPER_BREAKER)).isTrue();
+        }
     }
 
-    @Test
-    public void activatingAbility_ShouldActivate_WhenAbilityIsValid() {
-        UUID player = UUID.randomUUID();
-        Duration duration = Duration.ofMinutes(1);
+    @Nested
+    class IsActive {
 
-        effectService.activate(player, AbilityType.SUPER_BREAKER, duration);
+        @Test
+        void returnsFalseWhenTheAbilityIsNotActive() {
+            // Arrange
+            UUID player = UUID.randomUUID();
 
-        assertThat(effectService.isActive(
-                player,
-                AbilityType.SUPER_BREAKER)
-        ).isTrue();
+            // Act
+            boolean active = effects.isActive(player, AbilityType.SUPER_BREAKER);
+
+            // Assert
+            assertThat(active).isFalse();
+        }
     }
-
-    @Test
-    public void checkingAbility_ShouldReturnFalse_WhenAbilityIsNotActive() {
-        UUID player = UUID.randomUUID();
-
-        assertThat(effectService.isActive(
-                player,
-                AbilityType.SUPER_BREAKER
-        )).isFalse();
-    }
-
 }

@@ -1,145 +1,99 @@
 package io.github.kevinkowalczyk.adventara.skills.integration;
 
-import io.github.kevinkowalczyk.adventara.TestConfig;
-import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.ActiveAbilityEffectStore;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.AbilityActivationUseCase;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.github.kevinkowalczyk.adventara.skills.application.model.ActivationResult;
-import io.github.kevinkowalczyk.adventara.skills.application.port.outbound.AbilityCooldownStore;
 import io.github.kevinkowalczyk.adventara.skills.domain.ability.model.AbilityType;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
-
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
+class AbilityActivationIntegrationTest {
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class AbilityActivationIntegrationTest {
+    private final SkillsTestFixture fixture = new SkillsTestFixture();
 
-    @Autowired
-    AbilityActivationUseCase activationService;
+    @Nested
+    class Activate {
 
-    @Autowired
-    SkillCache skillCache;
+        @Test
+        void returnsActivatedWhenTheAbilityIsAvailable() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(50, 0, SkillType.MINING));
 
-    @Autowired
-    ActiveAbilityEffectStore activeEffectService;
+            // Act
+            ActivationResult result = fixture.abilityActivation.activate(player, AbilityType.SUPER_BREAKER).result();
 
-    @Autowired
-    AbilityCooldownStore cooldownService;
+            // Assert
+            assertThat(result).isEqualTo(ActivationResult.ACTIVATED);
+            assertThat(fixture.activeEffects.isActive(player, AbilityType.SUPER_BREAKER)).isTrue();
+            assertThat(fixture.cooldowns.isAvailable(player, AbilityType.SUPER_BREAKER)).isFalse();
+        }
 
-    @Test
-    public void activatingAbility_ShouldReturnActivated_WhenAbilityIsAvailable() {
-        UUID player = UUID.randomUUID();
+        @Test
+        void returnsLockedWhenTheLevelIsTooLow() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(1, 0, SkillType.MINING));
 
-        Skill skill = new Skill(50, 0, SkillType.MINING);
+            // Act
+            ActivationResult result = fixture.abilityActivation.activate(player, AbilityType.SUPER_BREAKER).result();
 
-        skillCache.saveSkill(player, skill);
+            // Assert
+            assertThat(result).isEqualTo(ActivationResult.LOCKED);
+            assertThat(fixture.activeEffects.isActive(player, AbilityType.SUPER_BREAKER)).isFalse();
+        }
 
-        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
+        @Test
+        void returnsOnCooldownWhenTheAbilityIsStillCoolingDown() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(50, 0, SkillType.MINING));
+            fixture.abilityActivation.activate(player, AbilityType.SUPER_BREAKER).result();
 
-        assertThat(result).isEqualTo(ActivationResult.ACTIVATED);
+            // Act
+            ActivationResult result = fixture.abilityActivation.activate(player, AbilityType.SUPER_BREAKER).result();
 
-        assertThat(activeEffectService.isActive(
-                player,
-                AbilityType.SUPER_BREAKER)
-        ).isTrue();
+            // Assert
+            assertThat(result).isEqualTo(ActivationResult.ON_COOLDOWN);
+            assertThat(fixture.activeEffects.isActive(player, AbilityType.SUPER_BREAKER)).isTrue();
+            assertThat(fixture.cooldowns.isAvailable(player, AbilityType.SUPER_BREAKER)).isFalse();
+        }
 
-        assertThat(cooldownService.isAvailable(
-                player,
-                AbilityType.SUPER_BREAKER)
-        ).isFalse();
-    }
+        @Test
+        void returnsAbilityNotFoundWhenTheAbilityDoesNotExist() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(50, 0, SkillType.COMBAT));
+            fixture.abilityActivation.activate(player, AbilityType.ATTACK_DAMAGE).result();
 
-    @Test
-    public void activatingAbility_ShouldReturnUnlocked_WhenLevelIsTooLow() {
-        UUID player = UUID.randomUUID();
+            // Act
+            ActivationResult result = fixture.abilityActivation.activate(player, AbilityType.ATTACK_DAMAGE).result();
 
-        Skill skill = new Skill(1, 0, SkillType.MINING);
+            // Assert
+            assertThat(result).isEqualTo(ActivationResult.ABILITY_NOT_FOUND);
+        }
 
-        skillCache.saveSkill(player, skill);
+        @Test
+        void keepsSeparateAbilitiesActiveAtTheSameTime() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(50, 0, SkillType.MINING));
+            fixture.skillCache.saveSkill(player, new Skill(50, 0, SkillType.WOODCUTTING));
 
-        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
+            // Act
+            ActivationResult superBreakerResult =
+                    fixture.abilityActivation.activate(player, AbilityType.SUPER_BREAKER).result();
+            ActivationResult treeFellerResult =
+                    fixture.abilityActivation.activate(player, AbilityType.TREE_FELLER).result();
 
-        assertThat(result).isEqualTo(ActivationResult.LOCKED);
-
-        assertThat(activeEffectService.isActive(
-                player,
-                AbilityType.SUPER_BREAKER)
-        ).isFalse();
-    }
-
-    @Test
-    public void activatingAbility_ShouldReturnOnCooldown_WhenAbilityIsOnCooldown() {
-        UUID player = UUID.randomUUID();
-
-        Skill skill = new Skill(50, 0, SkillType.MINING);
-
-        skillCache.saveSkill(player, skill);
-
-        activationService.activate(player, AbilityType.SUPER_BREAKER).result();
-
-        ActivationResult result = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
-
-        assertThat(result).isEqualTo(ActivationResult.ON_COOLDOWN);
-
-        assertThat(activeEffectService.isActive(
-                player,
-                AbilityType.SUPER_BREAKER)
-        ).isTrue();
-
-        assertThat(cooldownService.isAvailable(
-                player,
-                AbilityType.SUPER_BREAKER)
-        ).isFalse();
-    }
-
-    @Test
-    public void activatingAbility_ShouldReturnAbilityNotFound_WhenAbilityDoesNotExist() {
-        UUID player = UUID.randomUUID();
-
-        Skill skill = new Skill(50, 0, SkillType.COMBAT);
-
-        skillCache.saveSkill(player, skill);
-
-        activationService.activate(player, AbilityType.ATTACK_DAMAGE).result();
-
-        ActivationResult result = activationService.activate(player, AbilityType.ATTACK_DAMAGE).result();
-
-        assertThat(result).isEqualTo(ActivationResult.ABILITY_NOT_FOUND);
-    }
-
-    @Test
-    public void activatingAbilities_ShouldNotOverwriteEachOther() {
-        UUID player = UUID.randomUUID();
-
-        Skill miningSkill = new Skill(50, 0, SkillType.MINING);
-        Skill woodcuttingSkill = new Skill(50, 0, SkillType.WOODCUTTING);
-
-        skillCache.saveSkill(player, miningSkill);
-        skillCache.saveSkill(player, woodcuttingSkill);
-
-        ActivationResult superBreakerResult = activationService.activate(player, AbilityType.SUPER_BREAKER).result();
-        ActivationResult treeFellerResult = activationService.activate(player, AbilityType.TREE_FELLER).result();
-
-        assertThat(superBreakerResult).isEqualTo(ActivationResult.ACTIVATED);
-        assertThat(treeFellerResult).isEqualTo(ActivationResult.ACTIVATED);
-
-        assertThat(activeEffectService.isActive(
-                player,
-                AbilityType.SUPER_BREAKER)
-        ).isTrue();
-
-        assertThat(activeEffectService.isActive(
-                player,
-                AbilityType.TREE_FELLER)
-        ).isTrue();
+            // Assert
+            assertThat(superBreakerResult).isEqualTo(ActivationResult.ACTIVATED);
+            assertThat(treeFellerResult).isEqualTo(ActivationResult.ACTIVATED);
+            assertThat(fixture.activeEffects.isActive(player, AbilityType.SUPER_BREAKER)).isTrue();
+            assertThat(fixture.activeEffects.isActive(player, AbilityType.TREE_FELLER)).isTrue();
+        }
     }
 }

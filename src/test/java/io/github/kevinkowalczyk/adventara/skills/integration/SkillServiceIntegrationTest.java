@@ -2,189 +2,138 @@ package io.github.kevinkowalczyk.adventara.skills.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.TestConfig;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillSnapshotQuery;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.XpSource;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillProgressQuery;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
 import java.util.UUID;
-import org.greenrobot.eventbus.EventBus;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@ExtendWith(SpringExtension.class)
-@ContextConfiguration(classes = {TestConfig.class})
-public class SkillServiceIntegrationTest {
+class SkillServiceIntegrationTest {
 
-    @Autowired
-    SkillProgressQuery skillProgress;
+    private final SkillsTestFixture fixture = new SkillsTestFixture();
 
-    @Autowired
-    SkillExperienceRecorder experienceRecorder;
+    @Nested
+    class ProgressOf {
 
-    @Autowired
-    SkillSnapshotQuery skillSnapshots;
+        @Test
+        void returnsTheDefaultLevelWhenTheSkillDoesNotExist() {
+            // Arrange
+            UUID player = UUID.randomUUID();
 
-    @Autowired
-    SkillCache skillCache;
+            // Act
+            int level = fixture.skillQueries.progressOf(player, SkillType.MINING).level();
 
-    @Autowired
-    SkillsDao skillsDao;
+            // Assert
+            assertThat(level).isEqualTo(1);
+        }
 
-    @Autowired
-    EventBus eventBus;
+        @Test
+        void returnsTheCachedLevelWhenTheSkillExists() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(10, 500, SkillType.MINING));
 
-    @Test
-    void progressOf_ShouldReturnDefaultLevel_WhenAbilityDoesNotExist() {
-        UUID player = UUID.randomUUID();
+            // Act
+            int level = fixture.skillQueries.progressOf(player, SkillType.MINING).level();
 
-        assertThat(skillProgress.progressOf(player, SkillType.MINING).level())
-                .isEqualTo(1);
+            // Assert
+            assertThat(level).isEqualTo(10);
+        }
     }
 
-    @Test
-    void progressOf_ShouldReturnCachedLevel_WhenAbilityExists() {
-        UUID player = UUID.randomUUID();
+    @Nested
+    class SnapshotsOf {
 
-        skillCache.saveSkill(
-                player,
-                new Skill(10, 500, SkillType.MINING)
-        );
+        @Test
+        void returnsAllCachedSkills() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            Skill mining = new Skill(10, 500, SkillType.MINING);
+            Skill combat = new Skill(5, 200, SkillType.COMBAT);
+            fixture.skillCache.saveSkill(player, mining);
+            fixture.skillCache.saveSkill(player, combat);
 
-        assertThat(skillProgress.progressOf(player, SkillType.MINING).level())
-                .isEqualTo(10);
+            // Act
+            var snapshots = fixture.skillQueries.snapshotsOf(player);
+
+            // Assert
+            assertThat(snapshots).containsExactlyInAnyOrder(mining.snapshot(), combat.snapshot());
+        }
+
+        @Test
+        void returnsOnlyCachedSkills() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(10, 500, SkillType.MINING));
+
+            // Act
+            var snapshots = fixture.skillQueries.snapshotsOf(player);
+
+            // Assert
+            assertThat(snapshots)
+                    .extracting(SkillSnapshot::skillType)
+                    .containsExactly(SkillType.MINING);
+        }
     }
 
-    @Test
-    void getAbilities_ShouldReturnAllCachedAbilities() {
-        UUID player = UUID.randomUUID();
+    @Nested
+    class AddExperience {
 
-        Skill mining = new Skill(
-                10,
-                500,
-                SkillType.MINING
-        );
+        @Test
+        void createsTheSkillWhenItDoesNotExist() {
+            // Arrange
+            UUID player = UUID.randomUUID();
 
-        Skill combat = new Skill(
-                5,
-                200,
-                SkillType.COMBAT
-        );
+            // Act
+            fixture.skillProgression.addExperience(player, 50, SkillType.MINING, XpSource.BLOCK_BREAK);
 
-        skillCache.saveSkill(player, mining);
-        skillCache.saveSkill(player, combat);
+            // Assert
+            assertThat(fixture.skillCache.getSkill(player, SkillType.MINING))
+                    .as("the earned skill should be created")
+                    .isPresent();
+            assertThat(fixture.skillQueries.snapshotsOf(player))
+                    .anySatisfy(ability -> {
+                        assertThat(ability.skillType())
+                                .as("the newly created skill should be mining")
+                                .isEqualTo(SkillType.MINING);
+                        assertThat(ability.currentExperience())
+                                .as("50 XP should be stored in hundredths")
+                                .isEqualTo(5_000L);
+                    });
+        }
 
-        assertThat(skillSnapshots.snapshotsOf(player))
-                .containsExactlyInAnyOrder(
-                        mining.snapshot(),
-                        combat.snapshot()
-                );
-    }
+        @Test
+        void increasesTheExperienceOfAnExistingSkill() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(1, 0, SkillType.MINING));
 
-    @Test
-    void getAbilities_ShouldNotReturnAbilities_ThatAreNotCached() {
-        UUID player = UUID.randomUUID();
+            // Act
+            fixture.skillProgression.addExperience(player, 50, SkillType.MINING, XpSource.BLOCK_BREAK);
 
-        skillCache.saveSkill(
-                player,
-                new Skill(10, 500, SkillType.MINING)
-        );
+            // Assert
+            Skill skill = fixture.skillCache.getSkill(player, SkillType.MINING).orElseThrow();
+            assertThat(skill.getCurrentExperience())
+                    .as("50 XP should increase progress by 5,000 units")
+                    .isEqualTo(5_000L);
+        }
 
-        assertThat(skillSnapshots.snapshotsOf(player))
-                .extracting(SkillSnapshot::skillType)
-                .containsExactly(SkillType.MINING);
-    }
+        @Test
+        void appliesTheXpMultiplier() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            fixture.skillCache.saveSkill(player, new Skill(1, 0, SkillType.MINING));
 
-    @Test
-    void addExperience_ShouldCreateAbility_WhenItDoesNotExist() {
-        // Arrange
-        UUID player = UUID.randomUUID();
+            // Act
+            fixture.skillProgression.addExperience(player, 50, SkillType.MINING, XpSource.BLOCK_BREAK);
 
-        // Act
-        experienceRecorder.addExperience(
-                player,
-                50,
-                SkillType.MINING,
-                XpSource.BLOCK_BREAK
-        );
-
-        // Assert
-        assertThat(skillCache.getSkill(player, SkillType.MINING))
-                .as("the earned skill should be created")
-                .isPresent();
-
-        assertThat(skillSnapshots.snapshotsOf(player))
-                .anySatisfy(ability -> {
-                    assertThat(ability.skillType())
-                            .as("the newly created skill should be mining")
-                            .isEqualTo(SkillType.MINING);
-                    assertThat(ability.currentExperience())
-                            .as("50 XP should be stored in hundredths")
-                            .isEqualTo(5_000L);
-                });
-    }
-
-    @Test
-    void addExperience_ShouldIncreaseExperience() {
-        // Arrange
-        UUID player = UUID.randomUUID();
-
-        skillCache.saveSkill(
-                player,
-                new Skill(1, 0, SkillType.MINING)
-        );
-
-        // Act
-        experienceRecorder.addExperience(
-                player,
-                50,
-                SkillType.MINING,
-                XpSource.BLOCK_BREAK
-        );
-
-        // Assert
-        Skill skill1 = skillCache
-                .getSkill(player, SkillType.MINING)
-                .orElseThrow();
-
-        assertThat(skill1.getCurrentExperience())
-                .as("50 XP should increase progress by 5,000 units")
-                .isEqualTo(5_000L);
-    }
-
-    @Test
-    void addExperience_ShouldApplyXpMultiplier() {
-        // Arrange
-        UUID player = UUID.randomUUID();
-
-        skillCache.saveSkill(
-                player,
-                new Skill(1, 0, SkillType.MINING)
-        );
-
-        // Act
-        experienceRecorder.addExperience(
-                player,
-                50,
-                SkillType.MINING,
-                XpSource.BLOCK_BREAK
-        );
-
-        // Assert
-        Skill skill = skillCache
-                .getSkill(player, SkillType.MINING)
-                .orElseThrow();
-
-        assertThat(skill.getCurrentExperience())
-                .as("the multiplier should not reduce the scaled base XP")
-                .isGreaterThanOrEqualTo(5_000L);
+            // Assert
+            Skill skill = fixture.skillCache.getSkill(player, SkillType.MINING).orElseThrow();
+            assertThat(skill.getCurrentExperience())
+                    .as("the multiplier should not reduce the scaled base XP")
+                    .isGreaterThanOrEqualTo(5_000L);
+        }
     }
 }
