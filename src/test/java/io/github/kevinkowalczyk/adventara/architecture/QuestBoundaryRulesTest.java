@@ -8,6 +8,13 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlockedEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import java.util.UUID;
 
 /** Guards the public surface of the quest feature after its ports-and-adapters migration. */
 @AnalyzeClasses(
@@ -34,6 +41,35 @@ class QuestBoundaryRulesTest {
                         || packageName.startsWith(QUEST + ".application.service")
                         || packageName.startsWith(QUEST + ".infrastructure");
             });
+
+    /**
+     * Only {@code QuestLog} creates the status events, so every status change goes through the
+     * aggregate's transition rules. Production classes are analysed; tests may build events freely.
+     */
+    private static final String QUEST_LOG = QUEST + ".domain.log.QuestLog";
+
+    @ArchTest
+    static final ArchRule onlyQuestLogCreatesStatusUpdatedEvents = onlyQuestLogCreates(
+            QuestStatusUpdatedEvent.class, UUID.class, QuestId.class, QuestStatus.class);
+
+    @ArchTest
+    static final ArchRule onlyQuestLogCreatesUnlockedEvents = onlyQuestLogCreates(
+            QuestUnlockedEvent.class, UUID.class, QuestId.class);
+
+    @ArchTest
+    static final ArchRule onlyQuestLogCreatesActivatedEvents = onlyQuestLogCreates(
+            QuestActivatedEvent.class, UUID.class, QuestId.class);
+
+    @ArchTest
+    static final ArchRule onlyQuestLogCreatesCompletedEvents = onlyQuestLogCreates(
+            QuestCompletedEvent.class, UUID.class, QuestId.class);
+
+    private static ArchRule onlyQuestLogCreates(Class<?> event, Class<?>... constructorParameters) {
+        return noClasses()
+                .that().doNotHaveFullyQualifiedName(QUEST_LOG)
+                .should().callConstructor(event, constructorParameters)
+                .because("quest status events are recorded by QuestLog, so transitions stay guarded");
+    }
 
     @ArchTest
     static final ArchRule questMenusShouldOnlyUseInboundPorts = noClasses()
