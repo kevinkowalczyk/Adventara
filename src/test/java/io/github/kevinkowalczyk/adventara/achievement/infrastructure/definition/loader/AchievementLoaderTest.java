@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 public class AchievementLoaderTest {
@@ -42,49 +43,64 @@ public class AchievementLoaderTest {
     AchievementLoader loader = new YamlAchievementLoaderImpl(parser, validator,
             new AchievementConfigMapper(), Path.of("src/test/resources"));
 
-    @Test
-    public void loadingAchievements_ShouldReturnEmptyOptional_WhenAchievementDoesntExist() {
-        assertThat(loader.loadAchievement("QUEST_HUNTER"))
-                .isEqualTo(Optional.empty());
-    }
+    @Nested
+    class Load {
 
-    @Test
-    public void loadingAchievements_ShouldThrow_WhenFileDoesntExist() {
-        loader = new YamlAchievementLoaderImpl(parser, validator, new AchievementConfigMapper(),
-                Path.of("src/test"));
+        @Test
+        public void returnsEmptyOptionalWhenAchievementDoesntExist() {
+            // Act
+            Optional<Achievement> achievement = loader.loadAchievement("QUEST_HUNTER");
 
-        assertThatThrownBy(() ->
-                        loader.loadAllAchievements()
-                ).isInstanceOf(AchievementException.class);
-    }
+            // Assert
+            assertThat(achievement)
+                    .isEqualTo(Optional.empty());
+        }
 
-    @Test
-    public void loadingAchievements_ShouldReturnCorrectValues() {
-        Map<String, Achievement> achievementMap = loader.loadAllAchievements();
+        @Test
+        public void throwsWhenFileDoesntExist() {
+            // Arrange
+            loader = new YamlAchievementLoaderImpl(parser, validator, new AchievementConfigMapper(),
+                    Path.of("src/test"));
 
-        Achievement achievement = new Achievement("Woodcutting Master",
-                "You completed 5 wood related quests", AchievementRank.BEGINNER,
-                new QuestRequirements.Wood(5));
+            // Act & Assert
+            assertThatThrownBy(() ->
+                            loader.loadAllAchievements()
+                    ).isInstanceOf(AchievementException.class);
+        }
 
-        assertThat(achievementMap.get("WOODCUTTING_MASTER"))
-                .usingRecursiveComparison()
-                .isEqualTo(achievement);
-    }
+        @Test
+        public void returnsCorrectValues() {
+            // Arrange
+            Achievement achievement = new Achievement("Woodcutting Master",
+                    "You completed 5 wood related quests", AchievementRank.BEGINNER,
+                    new QuestRequirements.Wood(5));
 
-    @Test
-    void loadAll_ShouldNeverMapDomainObjectsWhenValidationFails() {
-        var raw = new AchievementFileConfig();
-        raw.setAchievements(Map.of("broken", new AchievementDefinitionConfig()));
-        var rawParser = mock(AchievementParser.class);
-        when(rawParser.parse(any())).thenReturn(raw);
-        var mapper = mock(AchievementConfigMapper.class);
-        var invalidLoader = new YamlAchievementLoaderImpl(rawParser, validator, mapper,
-                Path.of("src/test/resources"));
+            // Act
+            Map<String, Achievement> achievementMap = loader.loadAllAchievements();
 
-        assertThatThrownBy(invalidLoader::loadAllAchievements)
-                .isInstanceOf(AchievementValidationException.class)
-                .hasMessageContaining("broken.title")
-                .hasMessageContaining("broken.requirement");
-        verifyNoInteractions(mapper);
+            // Assert
+            assertThat(achievementMap.get("WOODCUTTING_MASTER"))
+                    .usingRecursiveComparison()
+                    .isEqualTo(achievement);
+        }
+
+        @Test
+        void neverMapsDomainObjectsWhenValidationFails() {
+            // Arrange
+            var raw = new AchievementFileConfig();
+            raw.setAchievements(Map.of("broken", new AchievementDefinitionConfig()));
+            var rawParser = mock(AchievementParser.class);
+            when(rawParser.parse(any())).thenReturn(raw);
+            var mapper = mock(AchievementConfigMapper.class);
+            var invalidLoader = new YamlAchievementLoaderImpl(rawParser, validator, mapper,
+                    Path.of("src/test/resources"));
+
+            // Act & Assert
+            assertThatThrownBy(invalidLoader::loadAllAchievements)
+                    .isInstanceOf(AchievementValidationException.class)
+                    .hasMessageContaining("broken.title")
+                    .hasMessageContaining("broken.requirement");
+            verifyNoInteractions(mapper);
+        }
     }
 }

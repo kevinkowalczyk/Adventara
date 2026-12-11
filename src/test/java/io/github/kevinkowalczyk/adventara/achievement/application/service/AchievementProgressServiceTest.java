@@ -16,8 +16,6 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.QuestRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.SkillRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementDefinitionSource;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementStateStore;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.registry.AchievementRegistry;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
@@ -35,6 +33,7 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 public class AchievementProgressServiceTest {
@@ -104,197 +103,260 @@ public class AchievementProgressServiceTest {
         service.observeSource(player, sourceKey(), identity, 1);
     }
 
-    @Test
-    void completeLoad_ShouldUnlockFromExistingSourcesWithoutGuiAndRetainHistory() {
-        givenService(Map.of("quests", definition(Set.of())));
-        sourceValues.set(requirement.progressKey(), 5);
-        service.completeLoad(player);
-        service.completeLoad(player);
-        assertThat(progressOf("quests")).isEqualTo(5);
-        assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("quests");
-        sourceValues.set(requirement.progressKey(), 0);
-        observeQuest("quest-a");
+    @Nested
+    class CompleteLoad {
 
-        assertThat(events).hasSize(1);
-        assertThat(cache.snapshot(player).unlocks()).containsEntry("quests", time);
-        assertThat(dirty.isDirty(player)).isTrue();
+        @Test
+        void unlocksFromExistingSourcesWithoutGuiAndRetainsHistory() {
+            // Arrange
+            givenService(Map.of("quests", definition(Set.of())));
+            sourceValues.set(requirement.progressKey(), 5);
+
+            // Act
+            service.completeLoad(player);
+            service.completeLoad(player);
+
+            // Assert
+            assertThat(progressOf("quests")).isEqualTo(5);
+            assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("quests");
+
+            // Arrange
+            sourceValues.set(requirement.progressKey(), 0);
+
+            // Act
+            observeQuest("quest-a");
+
+            // Assert
+            assertThat(events).hasSize(1);
+            assertThat(cache.snapshot(player).unlocks()).containsEntry("quests", time);
+            assertThat(dirty.isDirty(player)).isTrue();
+        }
+
+        @Test
+        void reevaluatesDependentsAndNeverReplaysStoredUnlocks() {
+            // Arrange
+            cache.replace(player, new AchievementSnapshot(
+                    Map.of("first", time.minusSeconds(60)), Map.of()));
+            givenService(Map.of(
+                    "first", definition(Set.of()), "second", definition(Set.of("first"))));
+            sourceValues.set(requirement.progressKey(), 5);
+
+            // Act
+            service.completeLoad(player);
+
+            // Assert
+            assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
+                    .containsExactly("second");
+            assertThat(cache.snapshot(player).unlocks()).hasSize(2);
+        }
+
+        @Test
+        void clearsFailureAfterSuccessfulRetry() {
+            // Arrange
+            givenService(Map.of("quests", definition(Set.of())));
+            cache.withPlayer(player, state -> {
+                state.setLoadFailed(true);
+                return null;
+            });
+            assertThat(overviewService.overview(player).failed()).isTrue();
+
+            // Act
+            service.completeLoad(player);
+
+            // Assert
+            assertThat(overviewService.overview(player).ready()).isTrue();
+            boolean loadFailed = cache.withPlayer(player, state -> state.loadFailed());
+            assertThat(loadFailed).isFalse();
+            assertThat(overviewService.overview(player).failed()).isFalse();
+        }
+
+        @Test
+        void measuresSharedSourceOnceAndEvaluatesEachThresholdIndependently() {
+            // Arrange
+            var first = new Achievement("First", "Complete quests", AchievementRank.BRONZE,
+                    new QuestRequirements.Completed(3));
+            var second = new Achievement("Second", "Complete more quests", AchievementRank.SILVER,
+                    new QuestRequirements.Completed(5));
+            givenService(Map.of("first", first, "second", second));
+            var key = first.requirement().progressKey();
+            sourceValues.set(key, 3);
+
+            // Act
+            service.completeLoad(player);
+
+            // Assert
+            assertThat(sourceValues.reads(key)).isEqualTo(1);
+            assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("first");
+            assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
+                    .containsExactly("first");
+        }
+
+        @Test
+        void skipsUnreadableDependentSourcesUntilPrerequisitesAreMet() {
+            // Arrange
+            var skill = new SkillRequirements.Level(SkillType.MINING, 10);
+            var dependent = new Achievement("Mining", "Reach level ten", "Skills",
+                    AchievementRank.BRONZE, 0, skill, Set.of("first"));
+            givenService(Map.of("first", definition(Set.of()), "dependent", dependent));
+            sourceValues.set(requirement.progressKey(), 0);
+            sourceValues.fail(skill.progressKey(),
+                    new IllegalStateException("Skill source unavailable"));
+
+            // Act
+            service.completeLoad(player);
+
+            // Assert
+            assertThat(sourceValues.reads(skill.progressKey())).isZero();
+            assertThat(cache.snapshot(player).unlocks()).isEmpty();
+        }
+
+        @Test
+        void eventsDuringLoadWaitAndApplyToLoadedCounters() {
+            // Arrange
+            givenService(Map.of("quests", definition(Set.of())));
+            service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                    new AchievementTarget.Block(BlockKey.minecraft("oak_log"))));
+            service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                    new AchievementTarget.Block(BlockKey.minecraft("oak_log"))));
+            var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                    new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
+            cache.replace(player, new AchievementSnapshot(Map.of(), Map.of(key, 8L)));
+
+            // Assert
+            assertThat(events).isEmpty();
+            assertThat(dirty.isDirty(player)).isFalse();
+
+            // Act
+            service.completeLoad(player);
+
+            // Assert
+            assertThat(cache.snapshot(player).statistics())
+                    .containsEntry(key, 10L)
+                    .containsEntry(key.aggregate(), 2L);
+            assertThat(dirty.isDirty(player)).isTrue();
+        }
+
+        @Test
+        void storedUnlockBypassesUnreadableSourcesAndRetainsHistoricalIdentifiers() {
+            // Arrange
+            cache.replace(player, new AchievementSnapshot(
+                    Map.of("quests", time, "removed-definition", time.minusSeconds(60)), Map.of()));
+            givenService(Map.of("quests", definition(Set.of())));
+            sourceValues.fail(requirement.progressKey(),
+                    new IllegalStateException("Quest source unavailable"));
+
+            // Act
+            service.completeLoad(player);
+
+            // Assert
+            assertThat(sourceValues.reads(requirement.progressKey())).isZero();
+            assertThat(cache.snapshot(player).unlocks())
+                    .containsEntry("removed-definition", time.minusSeconds(60));
+            assertThat(events).isEmpty();
+        }
     }
 
-    @Test
-    void observation_ShouldProduceOneTransitionUnderConcurrentAttempts() throws Exception {
-        givenService(Map.of("quests", definition(Set.of())));
-        service.completeLoad(player);
-        sourceValues.set(requirement.progressKey(), 5);
+    @Nested
+    class Observation {
 
-        ConcurrentTestActions.runConcurrently(
-                () -> observeQuest("quest-a"),
-                () -> observeQuest("quest-b"));
-        assertThat(events).hasSize(1);
-        assertThat(cache.snapshot(player).unlocks()).containsEntry("quests", time);
+        @Test
+        void producesOneTransitionUnderConcurrentAttempts() throws Exception {
+            // Arrange
+            givenService(Map.of("quests", definition(Set.of())));
+            service.completeLoad(player);
+            sourceValues.set(requirement.progressKey(), 5);
+
+            // Act
+            ConcurrentTestActions.runConcurrently(
+                    () -> observeQuest("quest-a"),
+                    () -> observeQuest("quest-b"));
+
+            // Assert
+            assertThat(events).hasSize(1);
+            assertThat(cache.snapshot(player).unlocks()).containsEntry("quests", time);
+        }
+
+        @Test
+        void unlocksNewlySatisfiedAchievementsAndNotifiesOnlyAffectedProgress() {
+            // Arrange
+            var unrelated = new Achievement("Mining", "Reach level ten", AchievementRank.BRONZE,
+                    new SkillRequirements.Level(SkillType.MINING, 10));
+            givenService(Map.of("quests", definition(Set.of()), "mining", unrelated));
+            service.completeLoad(player);
+            sourceValues.set(requirement.progressKey(), 5);
+
+            // Act
+            observeQuest("quest-a");
+
+            // Assert
+            assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("quests");
+            assertThat(events).containsExactly(new AchievementUnlockedEvent(player, "quests", time));
+            assertThat(progressEvents).containsExactly(
+                    new AchievementProgressChangedEvent(player, "quests"));
+            assertThat(dirty.isDirty(player)).isTrue();
+        }
+
+        @Test
+        void evaluatesDependentsImmediatelyInTheSamePass() {
+            // Arrange
+            givenService(Map.of(
+                    "first", definition(Set.of()), "second", definition(Set.of("first"))));
+            service.completeLoad(player);
+            sourceValues.set(requirement.progressKey(), 5);
+
+            // Act
+            observeQuest("quest-a");
+
+            // Assert
+            assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("first", "second");
+            assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
+                    .containsExactly("first", "second");
+        }
+
+        @Test
+        void propagatesSourceFailuresRatherThanTreatingThemAsUnmetRequirements() {
+            // Arrange
+            givenService(Map.of("quests", definition(Set.of())));
+            service.completeLoad(player);
+            sourceValues.fail(requirement.progressKey(),
+                    new IllegalStateException("Source unavailable"));
+
+            // Act & Assert
+            assertThatThrownBy(() -> observeQuest("quest-a"))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Source unavailable");
+
+            // Assert
+            assertThat(cache.snapshot(player).unlocks()).isEmpty();
+            assertThat(events).isEmpty();
+        }
     }
 
-    @Test
-    void observation_ShouldUnlockNewlySatisfiedAchievementsAndNotifyOnlyAffectedProgress() {
-        var unrelated = new Achievement("Mining", "Reach level ten", AchievementRank.BRONZE,
-                new SkillRequirements.Level(SkillType.MINING, 10));
-        givenService(Map.of("quests", definition(Set.of()), "mining", unrelated));
-        service.completeLoad(player);
-        sourceValues.set(requirement.progressKey(), 5);
+    @Nested
+    class Overview {
 
-        observeQuest("quest-a");
+        @Test
+        void reflectsLoadingProgressAndBlockedPrerequisites() {
+            // Arrange
+            givenService(Map.of(
+                    "first", definition(Set.of()), "second", definition(Set.of("first"))));
+            sourceValues.set(requirement.progressKey(), 4);
 
-        assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("quests");
-        assertThat(events).containsExactly(new AchievementUnlockedEvent(player, "quests", time));
-        assertThat(progressEvents).containsExactly(
-                new AchievementProgressChangedEvent(player, "quests"));
-        assertThat(dirty.isDirty(player)).isTrue();
-    }
+            // Assert
+            assertThat(overviewService.overview(player).ready()).isFalse();
+            assertThat(overviewService.overview(player).entries()).isEmpty();
 
-    @Test
-    void overview_ShouldReflectLoadingProgressAndBlockedPrerequisites() {
-        givenService(Map.of(
-                "first", definition(Set.of()), "second", definition(Set.of("first"))));
-        sourceValues.set(requirement.progressKey(), 4);
-        assertThat(overviewService.overview(player).ready()).isFalse();
-        assertThat(overviewService.overview(player).entries()).isEmpty();
+            // Act
+            service.completeLoad(player);
 
-        service.completeLoad(player);
-
-        var overview = overviewService.overview(player);
-        assertThat(overview.ready()).isTrue();
-        assertThat(overview.entries()).hasSize(2).allSatisfy(entry -> {
-            assertThat(entry.progress()).isEqualTo(4);
-            assertThat(entry.unlockedAt()).isNull();
-            assertThat(entry.prerequisitesMet()).isEqualTo(entry.achievementId().equals("first"));
-        });
-    }
-
-    @Test
-    void completeLoad_ShouldClearFailureAfterSuccessfulRetry() {
-        givenService(Map.of("quests", definition(Set.of())));
-        cache.withPlayer(player, state -> {
-            state.setLoadFailed(true);
-            return null;
-        });
-        assertThat(overviewService.overview(player).failed()).isTrue();
-
-        service.completeLoad(player);
-
-        assertThat(overviewService.overview(player).ready()).isTrue();
-        boolean loadFailed = cache.withPlayer(player, state -> state.loadFailed());
-        assertThat(loadFailed).isFalse();
-        assertThat(overviewService.overview(player).failed()).isFalse();
-    }
-
-    @Test
-    void observation_ShouldEvaluateDependentsImmediatelyInTheSamePass() {
-        givenService(Map.of(
-                "first", definition(Set.of()), "second", definition(Set.of("first"))));
-        service.completeLoad(player);
-        sourceValues.set(requirement.progressKey(), 5);
-
-        observeQuest("quest-a");
-
-        assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("first", "second");
-        assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
-                .containsExactly("first", "second");
-    }
-
-    @Test
-    void completeLoad_ShouldReevaluateDependentsAndNeverReplayStoredUnlocks() {
-        cache.replace(player, new AchievementSnapshot(
-                Map.of("first", time.minusSeconds(60)), Map.of()));
-        givenService(Map.of(
-                "first", definition(Set.of()), "second", definition(Set.of("first"))));
-        sourceValues.set(requirement.progressKey(), 5);
-        service.completeLoad(player);
-
-        assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
-                .containsExactly("second");
-        assertThat(cache.snapshot(player).unlocks()).hasSize(2);
-    }
-
-    @Test
-    void eventsDuringLoad_ShouldWaitAndApplyToLoadedCounters() {
-        givenService(Map.of("quests", definition(Set.of())));
-        service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(BlockKey.minecraft("oak_log"))));
-        service.recordAction(player, new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(BlockKey.minecraft("oak_log"))));
-        var key = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(BlockKey.minecraft("oak_log")));
-        cache.replace(player, new AchievementSnapshot(Map.of(), Map.of(key, 8L)));
-        assertThat(events).isEmpty();
-        assertThat(dirty.isDirty(player)).isFalse();
-
-        service.completeLoad(player);
-        assertThat(cache.snapshot(player).statistics())
-                .containsEntry(key, 10L)
-                .containsEntry(key.aggregate(), 2L);
-        assertThat(dirty.isDirty(player)).isTrue();
-    }
-
-    @Test
-    void observation_ShouldPropagateSourceFailuresRatherThanTreatThemAsUnmetRequirements() {
-        givenService(Map.of("quests", definition(Set.of())));
-        service.completeLoad(player);
-        sourceValues.fail(requirement.progressKey(),
-                new IllegalStateException("Source unavailable"));
-
-        assertThatThrownBy(() -> observeQuest("quest-a"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Source unavailable");
-        assertThat(cache.snapshot(player).unlocks()).isEmpty();
-        assertThat(events).isEmpty();
-    }
-
-    @Test
-    void completeLoad_ShouldMeasureSharedSourceOnceAndEvaluateEachThresholdIndependently() {
-        var first = new Achievement("First", "Complete quests", AchievementRank.BRONZE,
-                new QuestRequirements.Completed(3));
-        var second = new Achievement("Second", "Complete more quests", AchievementRank.SILVER,
-                new QuestRequirements.Completed(5));
-        givenService(Map.of("first", first, "second", second));
-        var key = first.requirement().progressKey();
-        sourceValues.set(key, 3);
-
-        service.completeLoad(player);
-
-        assertThat(sourceValues.reads(key)).isEqualTo(1);
-        assertThat(cache.snapshot(player).unlocks()).containsOnlyKeys("first");
-        assertThat(events).extracting(AchievementUnlockedEvent::achievementId)
-                .containsExactly("first");
-    }
-
-    @Test
-    void completeLoad_ShouldSkipUnreadableDependentSourcesUntilPrerequisitesAreMet() {
-        var skill = new SkillRequirements.Level(SkillType.MINING, 10);
-        var dependent = new Achievement("Mining", "Reach level ten", "Skills",
-                AchievementRank.BRONZE, 0, skill, Set.of("first"));
-        givenService(Map.of("first", definition(Set.of()), "dependent", dependent));
-        sourceValues.set(requirement.progressKey(), 0);
-        sourceValues.fail(skill.progressKey(),
-                new IllegalStateException("Skill source unavailable"));
-
-        service.completeLoad(player);
-
-        assertThat(sourceValues.reads(skill.progressKey())).isZero();
-        assertThat(cache.snapshot(player).unlocks()).isEmpty();
-    }
-
-    @Test
-    void storedUnlock_ShouldBypassUnreadableSourcesAndRetainHistoricalIdentifiers() {
-        cache.replace(player, new AchievementSnapshot(
-                Map.of("quests", time, "removed-definition", time.minusSeconds(60)), Map.of()));
-        givenService(Map.of("quests", definition(Set.of())));
-        sourceValues.fail(requirement.progressKey(),
-                new IllegalStateException("Quest source unavailable"));
-
-        service.completeLoad(player);
-
-        assertThat(sourceValues.reads(requirement.progressKey())).isZero();
-        assertThat(cache.snapshot(player).unlocks())
-                .containsEntry("removed-definition", time.minusSeconds(60));
-        assertThat(events).isEmpty();
+            // Assert
+            var overview = overviewService.overview(player);
+            assertThat(overview.ready()).isTrue();
+            assertThat(overview.entries()).hasSize(2).allSatisfy(entry -> {
+                assertThat(entry.progress()).isEqualTo(4);
+                assertThat(entry.unlockedAt()).isNull();
+                assertThat(entry.prerequisitesMet()).isEqualTo(entry.achievementId().equals("first"));
+            });
+        }
     }
 }

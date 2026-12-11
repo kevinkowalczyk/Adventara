@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -44,66 +45,92 @@ public class AchievementRegistryUnitTest {
         registry = new AchievementRegistry(loader.loadAllAchievements());
     }
 
-    @Test
-    void shouldReturnAchievementByType() {
-        Optional<Achievement> result =
-                registry.getAchievement(
-                        "WOODCUTTING_MASTER"
-                );
+    @Nested
+    class Lookup {
 
-        assertThat(result)
-                .isPresent();
+        @Test
+        void returnsAchievementByType() {
+            // Act
+            Optional<Achievement> result =
+                    registry.getAchievement(
+                            "WOODCUTTING_MASTER"
+                    );
 
-        assertThat(result.orElseThrow().title())
-                .isEqualTo("Woodcutting Master");
+            // Assert
+            assertThat(result)
+                    .isPresent();
+
+            assertThat(result.orElseThrow().title())
+                    .isEqualTo("Woodcutting Master");
+        }
+
+        @Test
+        void returnsEmptyWhenAchievementDoesNotExist() {
+            // Act
+            Optional<Achievement> result =
+                    registry.getAchievement(
+                            "QUEST_HUNTER"
+                    );
+
+            // Assert
+            assertThat(result)
+                    .isEmpty();
+        }
     }
 
-    @Test
-    void shouldReturnEmptyWhenAchievementDoesNotExist() {
-        Optional<Achievement> result =
-                registry.getAchievement(
-                        "QUEST_HUNTER"
-                );
+    @Nested
+    class GetAllAchievements {
 
-        assertThat(result)
-                .isEmpty();
+        @Test
+        void returnsAllLoadedAchievements() {
+            // Act
+            Collection<Achievement> result =
+                    registry.getAllAchievements();
+
+            // Assert
+            assertThat(result)
+                    .hasSize(1);
+
+            assertThat(result)
+                    .extracting(Achievement::title)
+                    .containsExactly("Woodcutting Master");
+        }
     }
 
-    @Test
-    void shouldReturnAllLoadedAchievements() {
-        Collection<Achievement> result =
-                registry.getAllAchievements();
+    @Nested
+    class Loading {
 
-        assertThat(result)
-                .hasSize(1);
-
-        assertThat(result)
-                .extracting(Achievement::title)
-                .containsExactly("Woodcutting Master");
+        @Test
+        void loadsAchievementsFromLoader() {
+            // Assert
+            verify(loader).loadAllAchievements();
+        }
     }
 
-    @Test
-    void shouldLoadAchievementsFromLoader() {
-        verify(loader).loadAllAchievements();
-    }
-    @Test
-    void registry_ShouldProtectIndexesFromCallerMutationAndSortByStableId() {
-        var requirement = new QuestRequirements.Completed(5);
-        var parent = new Achievement(
-                "Same title", "Complete quests", AchievementRank.BRONZE, requirement);
-        var child = new Achievement("Same title", "Complete quests", "Quests",
-                AchievementRank.BRONZE, 0, requirement, Set.of("a"));
-        var definitions = new HashMap<String, Achievement>();
-        definitions.put("b", child);
-        definitions.put("a", parent);
-        var registry = new AchievementRegistry(definitions);
-        definitions.clear();
+    @Nested
+    class Indexes {
 
-        assertThat(registry.getIds()).containsExactly("a", "b");
-        assertThatThrownBy(() -> registry.dependentsOf("a").clear())
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> registry.getIds().clear())
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThat(registry.dependentsOf("a")).containsExactly("b");
+        @Test
+        void protectFromCallerMutationAndSortByStableId() {
+            // Arrange
+            var requirement = new QuestRequirements.Completed(5);
+            var parent = new Achievement(
+                    "Same title", "Complete quests", AchievementRank.BRONZE, requirement);
+            var child = new Achievement("Same title", "Complete quests", "Quests",
+                    AchievementRank.BRONZE, 0, requirement, Set.of("a"));
+            var definitions = new HashMap<String, Achievement>();
+            definitions.put("b", child);
+            definitions.put("a", parent);
+            var registry = new AchievementRegistry(definitions);
+            definitions.clear();
+
+            // Assert
+            assertThat(registry.getIds()).containsExactly("a", "b");
+            assertThatThrownBy(() -> registry.dependentsOf("a").clear())
+                    .isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> registry.getIds().clear())
+                    .isInstanceOf(UnsupportedOperationException.class);
+            assertThat(registry.dependentsOf("a")).containsExactly("b");
+        }
     }
 }

@@ -10,27 +10,44 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.A
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class AchievementTypedTargetsTest {
-    @Test
-    void measurement_ShouldRejectTargetFromAnotherSource() {
-        assertThatThrownBy(() -> new AchievementProgressKey(
-                AchievementRequirementType.BLOCK_BROKEN,
-                new AchievementTarget.Skill(SkillType.MINING)))
-                .isInstanceOf(IllegalArgumentException.class);
+
+    @Nested
+    class Measurement {
+
+        @Test
+        void rejectsTargetFromAnotherSource() {
+            // Act & Assert
+            assertThatThrownBy(() -> new AchievementProgressKey(
+                    AchievementRequirementType.BLOCK_BROKEN,
+                    new AchievementTarget.Skill(SkillType.MINING)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
-    @Test
-    void statistic_ShouldRejectEntityTargetForBlockCounter() {
-        assertThatThrownBy(() -> new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Entity(EnemyKey.minecraft("zombie"))))
-                .isInstanceOf(IllegalArgumentException.class);
+    @Nested
+    class Statistic {
+
+        @Test
+        void rejectsEntityTargetForBlockCounter() {
+            // Act & Assert
+            assertThatThrownBy(() -> new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                    new AchievementTarget.Entity(EnemyKey.minecraft("zombie"))))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
-    @Test
-    void blockTarget_ShouldRejectEntityEnumeration() {
-        assertThatThrownBy(() -> new AchievementTarget.Block(new BlockKey("GOBLIN")))
-                .isInstanceOf(IllegalArgumentException.class);
+    @Nested
+    class BlockTarget {
+
+        @Test
+        void rejectsEntityEnumeration() {
+            // Act & Assert
+            assertThatThrownBy(() -> new AchievementTarget.Block(new BlockKey("GOBLIN")))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 }
