@@ -10,12 +10,15 @@ import org.junit.jupiter.api.Test;
 class QuestNpcMenuAdapterMockBukkitTest extends MockBukkitTestBase {
     @Test
     void npcAdapterDelegatesNpcIdentityAndDisplayNameToTheQuestMenuFacade() {
+        // Arrange
         var menus = new RecordingNpcQuestMenus();
         var adapter = new QuestNpcMenuAdapter(menus);
         var player = server.addPlayer();
 
+        // Act
         adapter.open(player.getUniqueId(), NpcId.of("farmer"), "Farmer Elin");
 
+        // Assert
         assertThat(menus.calls()).containsExactly(new RecordingNpcQuestMenus.Open(
                 player.getUniqueId(), NpcId.of("farmer"), "Farmer Elin"));
     }

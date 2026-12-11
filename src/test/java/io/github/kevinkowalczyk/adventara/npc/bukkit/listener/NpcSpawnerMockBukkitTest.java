@@ -21,16 +21,19 @@ import org.junit.jupiter.api.Test;
 class NpcSpawnerMockBukkitTest extends MockBukkitTestBase {
     @Test
     void chunkEventsAndShutdownPassOnlyWorldNameAndChunkCoordinates() {
+        // Arrange
         var world = server.addSimpleWorld("village");
         var chunk = world.getChunkAt(-2, 6);
         var useCase = new RecordingNpcPresentationUseCase();
         var listener = new NpcSpawner(useCase);
         server.getPluginManager().registerEvents(listener, plugin);
 
+        // Act
         server.getPluginManager().callEvent(new ChunkLoadEvent(chunk, false));
         server.getPluginManager().callEvent(new ChunkUnloadEvent(chunk));
         listener.destroy();
 
+        // Assert
         assertThat(useCase.initialized()).containsExactly(
                 new RecordingNpcPresentationUseCase.Chunk("village", -2, 6));
         assertThat(useCase.removed()).containsExactly(
@@ -40,6 +43,7 @@ class NpcSpawnerMockBukkitTest extends MockBukkitTestBase {
 
     @Test
     void destroyRemovesNpcCreatedThroughTheRealPresentationAdapter() {
+        // Arrange
         var world = server.addSimpleWorld("world");
         var chunk = world.getChunkAt(0, 0);
         // MockBukkit treats the primary test thread as owner of every region.
@@ -51,20 +55,24 @@ class NpcSpawnerMockBukkitTest extends MockBukkitTestBase {
         var spawner = new NpcSpawner(presentationService);
         server.getPluginManager().registerEvents(spawner, plugin);
 
+        // Act
         // The load event reaches initializeChunk -> service -> real Bukkit presentation adapter.
         server.getPluginManager().callEvent(new ChunkLoadEvent(chunk, false));
         server.getScheduler().performTicks(1);
 
+        // Assert
         var villager = world.getEntitiesByClass(Villager.class).iterator().next();
         assertThat(world.getEntitiesByClass(Villager.class)).hasSize(1);
         assertThat(villager.getPersistentDataContainer().get(
                 NpcKeys.npcId(plugin), PersistentDataType.STRING)).isEqualTo("farmer");
         assertThat(villager.isValid()).isTrue();
 
+        // Act
         // Exercise the actual lifecycle chain: NpcSpawner.destroy -> service.shutdown -> adapter.remove.
         spawner.destroy();
         server.getScheduler().performTicks(1);
 
+        // Assert
         assertThat(villager.isValid()).isFalse();
         assertThat(world.getEntitiesByClass(Villager.class)).isEmpty();
     }
