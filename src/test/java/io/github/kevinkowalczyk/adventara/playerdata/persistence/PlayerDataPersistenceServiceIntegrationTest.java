@@ -37,7 +37,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.Quest
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
@@ -70,7 +70,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
     private final AchievementDao achievementDao = fixture.daos.achievements;
     private final SkillCache skillCache = fixture.skillCache;
     private final SkillsDao skillsDao = fixture.daos.skills;
-    private final QuestStatusCache statusCache = fixture.questStatusCache;
+    private final QuestLogCache logCache = fixture.questLogCache;
     private final QuestProgressDao progressDao = fixture.daos.questProgress;
     private final QuestStatusDao statusDao = fixture.daos.questStatuses;
     private final QuestDefinitionRepository questDefinitionRepository = fixture.daos.questDefinitions;
@@ -95,8 +95,8 @@ class PlayerDataPersistenceServiceIntegrationTest {
             QuestLog dirtyLog = QuestLog.restore(
                     new PlayerQuestStatuses(dirtyPlayer, Map.of(quest.id(), QuestStatus.ACTIVE)),
                     new PlayerQuestProgress(dirtyPlayer, Map.of(quest.id(), dirtyProgress)));
-            statusCache.put(dirtyLog);
-            statusCache.changed(dirtyLog);
+            logCache.put(dirtyLog);
+            logCache.changed(dirtyLog);
             campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
             skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
 
@@ -139,10 +139,10 @@ class PlayerDataPersistenceServiceIntegrationTest {
             // Assert
             assertThat(skillCache.getSkill(player, SkillType.MINING))
                     .hasValueSatisfying(skill -> assertThat(skill.snapshot()).isEqualTo(persistedSkill));
-            assertThat(statusCache.find(player).orElseThrow().progressSnapshot().find(quest.id()))
+            assertThat(logCache.find(player).orElseThrow().progressSnapshot().find(quest.id()))
                     .hasValueSatisfying(progress ->
                             assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
-            assertThat(QuestStatusSetup.get(statusCache, player, quest.id())).contains(QuestStatus.ACTIVE);
+            assertThat(QuestStatusSetup.get(logCache, player, quest.id())).contains(QuestStatus.ACTIVE);
             assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
             assertThat(playerDataCache.isDirty(player)).isFalse();
         }

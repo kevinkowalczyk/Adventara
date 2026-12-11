@@ -254,7 +254,7 @@ class CampaignLifecycleIntegrationTest {
         void rejectsAQuestFromACampaignThatIsNotInProgress() {
             // Arrange
             fixture.initializePlayerData(playerId);
-            QuestStatusSetup.put(fixture.persistence.questStatusCache, playerId, START_QUEST, QuestStatus.READY);
+            QuestStatusSetup.put(fixture.persistence.questLogCache, playerId, START_QUEST, QuestStatus.READY);
 
             // Act
             fixture.questLifecycle.interact(playerId, START_QUEST);
@@ -301,7 +301,7 @@ class CampaignLifecycleIntegrationTest {
     private void progressQuestToReady(CampaignId campaignId, String questName) {
         fixture.campaignLifecycle.interact(playerId, campaignId);
         fixture.questLifecycle.interact(playerId, QuestId.of(questName));
-        QuestStatusSetup.put(fixture.persistence.questStatusCache, playerId, QuestId.of(questName), QuestStatus.READY);
+        QuestStatusSetup.put(fixture.persistence.questLogCache, playerId, QuestId.of(questName), QuestStatus.READY);
     }
 
     /**

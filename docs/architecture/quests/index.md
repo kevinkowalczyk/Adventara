@@ -35,7 +35,7 @@ Ports are cut by caller role rather than one interface per method:
 | Outbound port | Adapter |
 | --- | --- |
 | `QuestDefinitionSource` | `InMemoryQuestDefinitionSource` (validated YAML snapshot) |
-| `QuestLogRepository` / `QuestStatusRepository` | `QuestStatusCache` / `QuestStatusDao` (progress is saved by the quest log persistence service through `QuestProgressDao`) |
+| `QuestLogRepository` / `QuestStatusRepository` | `QuestLogCache` / `QuestStatusDao` (progress is saved by the quest log persistence service through `QuestProgressDao`) |
 | `CampaignQuestPlayability` | `CampaignQuestPlayabilityAdapter` (campaign feature) |
 | `RequirementContextSource` | `SkillRequirementContextSource` (skill feature) |
 | `QuestSourceCatalog` | `BukkitQuestSourceCatalog` |

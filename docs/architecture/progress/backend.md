@@ -86,6 +86,6 @@ Callers never receive the live `QuestProgress` tracker, so presentation and othe
 
 ## Cache and persistence
 
-Progress is not cached on its own. It is part of the `QuestLog` held by `QuestStatusCache`, one log per loaded player. Marking the player dirty goes through `QuestLogRepository.changed`, which delegates to the shared `PlayerDataCache`, so progress does not keep an independent dirty-player set.
+Progress is not cached on its own. It is part of the `QuestLog` held by `QuestLogCache`, one log per loaded player. Marking the player dirty goes through `QuestLogRepository.changed`, which delegates to the shared `PlayerDataCache`, so progress does not keep an independent dirty-player set.
 
 Saving takes one `persistenceSnapshot()` of the log, so the statuses and the progress written together describe the same moment. The details are in [persistence](persistence.md).

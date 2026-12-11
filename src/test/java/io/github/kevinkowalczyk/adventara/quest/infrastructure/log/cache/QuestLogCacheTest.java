@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
+package io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,14 +20,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class QuestStatusCacheTest {
+class QuestLogCacheTest {
 
-    private QuestStatusCache cache;
+    private QuestLogCache cache;
 
     @BeforeEach
     void setUp() {
         PlayerDataCache playerDataCache = new PlayerDataCache();
-        cache = new QuestStatusCache(playerDataCache);
+        cache = new QuestLogCache(playerDataCache);
     }
 
     @Nested

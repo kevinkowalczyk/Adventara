@@ -20,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLogSnapshot;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
@@ -47,7 +47,7 @@ class PlayerCacheConcurrencyTest {
         @Test
         void questLogSnapshotsDoNotExposeLiveProgress() {
             // Arrange
-            QuestStatusCache cache = new QuestStatusCache(new PlayerDataCache());
+            QuestLogCache cache = new QuestLogCache(new PlayerDataCache());
             QuestLog log = QuestLog.empty(PLAYER_ID);
             log.overrideStatus(TIMBER_QUEST, QuestStatus.ACTIVE);
             cache.put(log);
@@ -95,7 +95,7 @@ class PlayerCacheConcurrencyTest {
         @Test
         void questLogReadsTolerateConcurrentPlayerRemoval() throws Exception {
             // Arrange
-            QuestStatusCache cache = new QuestStatusCache(new PlayerDataCache());
+            QuestLogCache cache = new QuestLogCache(new PlayerDataCache());
             QuestLog log = QuestLog.empty(PLAYER_ID);
             AtomicInteger reads = new AtomicInteger();
 

@@ -24,7 +24,7 @@ This prevents:
 - saving a counter from one logical moment and a milestone map from another;
 - holding a tracker lock throughout database I/O.
 
-Progress lives in the player's `QuestLog`, and every `QuestLog` method is synchronized, so a status change and its progress change are one atomic step. The `QuestStatusCache` is a `ConcurrentHashMap` of logs keyed by player. Reads from the cache return copies: progress queries return immutable maps, and `progressSnapshot` and `persistenceSnapshot` copy the trackers, so callers never hold a live tracker.
+Progress lives in the player's `QuestLog`, and every `QuestLog` method is synchronized, so a status change and its progress change are one atomic step. The `QuestLogCache` is a `ConcurrentHashMap` of logs keyed by player. Reads from the cache return copies: progress queries return immutable maps, and `progressSnapshot` and `persistenceSnapshot` copy the trackers, so callers never hold a live tracker.
 
 ## Dirty-version protocol
 

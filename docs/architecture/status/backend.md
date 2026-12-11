@@ -26,7 +26,7 @@ Status access is split by caller role. All ports live in `quest.application.port
 | `QuestStatusQuery` | inbound, read-only | achievements, campaign, dialogue, delivery, notifications, quest and NPC menus |
 | `QuestStatusInitializer` | inbound | `PlayerDataLoader` |
 | `QuestStatusAdministration` | inbound | `QuestStatusCommand` |
-| `QuestLogRepository` | outbound | implemented by `QuestStatusCache` |
+| `QuestLogRepository` | outbound | implemented by `QuestLogCache` |
 | `QuestStatusRepository` | outbound | implemented by `QuestStatusDao` |
 
 Only the lifecycle use cases, the initializer and the administration port write
@@ -82,7 +82,7 @@ Progress follows the status: forcing `ACTIVE` creates fresh zeroed progress, and
 other status drops it. It records and publishes only `QuestStatusUpdatedEvent`, even when
 the status does not change. Unknown quest keys are rejected.
 
-## `QuestStatusCache`
+## `QuestLogCache`
 
 The cache implements `QuestLogRepository` and holds one live `QuestLog` per loaded player:
 

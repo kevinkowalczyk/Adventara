@@ -69,12 +69,12 @@ final class CampaignTestFixture {
         campaignRepository = new InMemoryCampaignRepository(campaigns, standaloneQuests);
         questCatalog = new QuestCatalogService(new InMemoryQuestDefinitions(quests));
         campaignState = new CampaignStateQueryService(persistence.campaignCache);
-        questStatuses = new QuestStatusQueryService(persistence.questStatusCache);
+        questStatuses = new QuestStatusQueryService(persistence.questLogCache);
 
-        questProgress = new QuestProgressService(persistence.questStatusCache, questCatalog, publisher);
+        questProgress = new QuestProgressService(persistence.questLogCache, questCatalog, publisher);
         questLifecycle = new QuestLifecycleService(
                 questCatalog,
-                persistence.questStatusCache,
+                persistence.questLogCache,
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
                         questStatuses, campaignState, campaignRepository, questCatalog)),
@@ -84,7 +84,7 @@ final class CampaignTestFixture {
         campaignStatusInitializer = new CampaignStatusInitializationService(
                 campaignRepository, persistence.campaignCache, persistence.daos.campaigns);
         questStatusInitializer = new QuestStatusMaintenanceService(
-                questCatalog, persistence.questStatusCache, persistence.daos.questStatuses, publisher);
+                questCatalog, persistence.questLogCache, persistence.daos.questStatuses, publisher);
 
         // Startup order of the plugin: quest definitions are stored before any player data is loaded.
         new QuestDefinitionSynchronizer(questCatalog, persistence.daos.questDefinitions).synchronize();

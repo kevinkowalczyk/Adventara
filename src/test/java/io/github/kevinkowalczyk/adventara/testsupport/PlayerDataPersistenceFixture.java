@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersist
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.persistence.QuestLogPersistenceService;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
@@ -42,7 +42,7 @@ public final class PlayerDataPersistenceFixture {
     public final PlayerLoadCoordinator coordinator = new PlayerLoadCoordinator();
 
     public final SkillCache skillCache = new SkillCache(playerData);
-    public final QuestStatusCache questStatusCache = new QuestStatusCache(playerData);
+    public final QuestLogCache questLogCache = new QuestLogCache(playerData);
     public final CampaignCache campaignCache = new CampaignCache(playerData);
     public final PlayerDiscoveryCache discoveryCache = new PlayerDiscoveryCache(playerData);
     public final AchievementCache achievementCache = new AchievementCache(playerData);
@@ -61,7 +61,7 @@ public final class PlayerDataPersistenceFixture {
         daos = new TestDaos(builder.database);
         worker = builder.worker;
         skills = new SkillPersistenceService(skillCache, daos.skills, worker);
-        questLogs = new QuestLogPersistenceService(questStatusCache, daos.questStatuses, daos.questProgress, worker);
+        questLogs = new QuestLogPersistenceService(questLogCache, daos.questStatuses, daos.questProgress, worker);
         campaigns = new CampaignPersistenceService(campaignCache, daos.campaigns, worker);
         discoveries = new PlayerDiscoveryPersistenceService(discoveryCache, daos.exploration, worker);
         achievements = new AchievementPersistenceService(achievementCache, daos.achievements, worker);

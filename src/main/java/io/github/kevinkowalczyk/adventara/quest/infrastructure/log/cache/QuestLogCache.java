@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
+package io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache;
 
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Holds one live {@link QuestLog} per loaded player, plus the bulk operations used by load, save and unload. */
 @Component
 @RequiredArgsConstructor
-public final class QuestStatusCache implements QuestLogRepository {
+public final class QuestLogCache implements QuestLogRepository {
 
     private final Map<UUID, QuestLog> logs = new ConcurrentHashMap<>();
 

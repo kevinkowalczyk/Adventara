@@ -64,7 +64,7 @@ public final class QuestServicesFixture {
 
     private QuestServicesFixture(TestDatabase database, List<String> questResourceNames) {
         persistence = PlayerDataPersistenceFixture.create(database);
-        statusStore = persistence.questStatusCache;
+        statusStore = persistence.questLogCache;
 
         eventBus = new AppConfig().eventBus();
         DomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);

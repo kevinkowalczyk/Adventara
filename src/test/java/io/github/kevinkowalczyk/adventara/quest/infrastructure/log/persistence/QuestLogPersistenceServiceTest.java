@@ -23,7 +23,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import java.util.HashMap;
@@ -43,14 +43,14 @@ class QuestLogPersistenceServiceTest {
     private static final ObjectiveKey OBJECTIVE = ObjectiveKey.of("oak_logs");
 
     private final UUID player = UUID.randomUUID();
-    private QuestStatusCache cache;
+    private QuestLogCache cache;
     private QuestStatusDao statusDao;
     private QuestProgressDao progressDao;
     private QuestLogPersistenceService persistence;
 
     @BeforeEach
     void setup() {
-        cache = new QuestStatusCache(new PlayerDataCache());
+        cache = new QuestLogCache(new PlayerDataCache());
         statusDao = mock(QuestStatusDao.class);
         progressDao = mock(QuestProgressDao.class);
         persistence = new QuestLogPersistenceService(cache, statusDao, progressDao, DatabaseWorkers.inline());

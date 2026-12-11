@@ -31,7 +31,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestProgressListener;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
@@ -59,7 +59,7 @@ public class QuestSourceProgressIntegrationTest {
             new VanillaBlockSkillRewards()::resolve, new VanillaEnemySkillRewards()::resolve, skills);
     private final PlayerDataCache playerDataCache = mock(PlayerDataCache.class);
     private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
-    private final QuestStatusCache cache = new QuestStatusCache(playerDataCache);
+    private final QuestLogCache cache = new QuestLogCache(playerDataCache);
     private final QuestProgressService progressService = new QuestProgressService(
             cache, questService,
             new GreenrobotDomainEventPublisher(eventBus));
