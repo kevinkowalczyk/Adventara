@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * Starts tracking for chunks that were already loaded when the plugin was enabled and whose
  * {@code ChunkLoadEvent} was therefore missed. Worlds need no registration: the tracker
- * addresses them by UUID.
+ * addresses them by {@code WorldId}.
  */
 @Component
 @RequiredArgsConstructor

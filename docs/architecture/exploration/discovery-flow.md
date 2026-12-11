@@ -27,7 +27,7 @@ identity:
 
 ```text
 player UUID
-  + world UUID
+  + world id (`WorldId`)
   + structure type
   + structure key
 ```
@@ -114,7 +114,7 @@ objective semantic. It should not weaken discovery deduplication.
 The event contains only framework-independent values:
 
 * player UUID,
-* world UUID,
+* world id (`WorldId`),
 * `StructureType`,
 * compact structure key.
 

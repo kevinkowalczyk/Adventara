@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Stored placed-block markers per world and chunk. Worlds are addressed by their UUID;
+ * Stored placed-block markers per world and chunk. Worlds are addressed by their {@code WorldId};
  * implementations resolve the internal database id themselves.
  */
 public interface PlacedBlockRepository {

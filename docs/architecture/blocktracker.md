@@ -10,7 +10,7 @@ protocol.
 
 | Package / type | Responsibility |
 |---|---|
-| `blocktracker.domain.BlockPosition` | World UUID plus block coordinates. Derives the chunk key and the index inside the chunk, so callers never pass chunk coordinates. The index encoding is part of the stored format. |
+| `blocktracker.domain.BlockPosition` | `WorldId` plus block coordinates. Derives the chunk key and the index inside the chunk, so callers never pass chunk coordinates. The index encoding is part of the stored format. |
 | `blocktracker.domain.BlockPlacementStatus` | `PLACED`, `NATURAL` or `UNKNOWN` (see [Classification](#classification)) |
 | `blocktracker.domain.TrackedChunk` | The state machine of one chunk: markers, load overlay, generations and revisions. Pure rules, no locks. |
 | `blocktracker.application.port.inbound.PlacedBlockQuery` | `statusAt(position)`; used by tree felling |
@@ -19,12 +19,12 @@ protocol.
 | `blocktracker.application.port.outbound.PlacedBlockStore` | Outgoing in-memory markers; implemented by `PlacedBlockCache` |
 | `blocktracker.application.port.outbound.PlacedBlockSync` | Outgoing "please load and save" request; implemented by `BlockPersistenceCoordinator` |
 | `blocktracker.application.service.PlacedBlockTrackingService` | Implements the three inbound ports over the two outgoing ones |
-| `blocktracker.infrastructure.cache.PlacedBlockCache` | Map and 64 lock stripes per world around `TrackedChunk`; keyed by world UUID |
+| `blocktracker.infrastructure.cache.PlacedBlockCache` | Map and 64 lock stripes per world around `TrackedChunk`; keyed by `WorldId` |
 | `blocktracker.infrastructure.persistence.BlockPersistenceCoordinator` | Executor, coalescing, retry and shutdown barrier |
-| `blocktracker.infrastructure.persistence.PlacedBlockRepositoryJooqImpl` | `placed_blocks` rows addressed by world UUID; resolves the database id itself |
+| `blocktracker.infrastructure.persistence.PlacedBlockRepositoryJooqImpl` | `placed_blocks` rows addressed by `WorldId`; resolves the database id itself |
 | `blocktracker.infrastructure.scheduling.BlockAutosaveTask` | Requests a sync every two minutes |
 | `blocktracker.bukkit.LoadedChunkInitializer` | Starts tracking chunks that were already loaded when the plugin was enabled |
-| `shared.domain.ChunkKeys`, `shared.infrastructure.persistence.WorldRepository` | Chunk key packing and the world UUID ↔ id mapping, shared with `npc` and `exploration` |
+| `shared.domain.ChunkKeys`, `shared.infrastructure.persistence.WorldRepository` | Chunk key packing and the `WorldId` ↔ database id mapping, shared with `npc` and `exploration` |
 
 `BlockTrackerBoundaryRulesTest` guards the boundary: other features depend only on the inbound
 ports and the domain values, platform code does not reach application services or infrastructure,
@@ -32,7 +32,7 @@ and the application layer does not touch Bukkit, jOOQ or fastutil.
 
 ## Worlds
 
-Everything in memory is keyed by the world's UUID. The database id of a world is resolved by
+Everything in memory is keyed by the world's `WorldId`. The database id of a world is resolved by
 `PlacedBlockRepositoryJooqImpl` on the blocktracker executor and remembered in a map. A read for a
 world without a row returns nothing and creates nothing; the first save creates the row. Worlds
 that are loaded after startup are therefore tracked without any registration, and no database
