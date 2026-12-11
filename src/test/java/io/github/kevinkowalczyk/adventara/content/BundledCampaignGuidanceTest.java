@@ -51,6 +51,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataRead
 import io.github.kevinkowalczyk.adventara.quest.application.service.NpcQuestOfferQueryService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
@@ -65,7 +66,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillSnapshotQuery;
@@ -73,7 +74,6 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryDialogueDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressStore;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
 import java.io.InputStream;
 import java.time.Duration;
@@ -110,7 +110,7 @@ class BundledCampaignGuidanceTest {
     private final Map<QuestId, Quest> quests = new LinkedHashMap<>();
     private final PlayerDataCache playerData = new PlayerDataCache();
     private final CampaignCache campaignCache = new CampaignCache(playerData);
-    private final QuestStatusCache questStatuses = new QuestStatusCache(playerData);
+    private final QuestLogCache questStatuses = new QuestLogCache(playerData);
     private CampaignStateQueryService campaignState;
     private CampaignLifecycleService campaignLifecycle;
     private CampaignGuidanceQuery guidanceQuery;
@@ -165,20 +165,19 @@ class BundledCampaignGuidanceTest {
                 new SkillSnapshot(100, 0, type)).toList());
         EncounterStatusQuery encounterStatuses = mock(EncounterStatusQuery.class);
         when(encounterStatuses.allFor(PLAYER)).thenReturn(new PlayerEncounterStatuses(PLAYER, Map.of()));
-        var progress = new QuestProgressService(new InMemoryQuestProgressStore(),
-                questCatalog, publisher);
+        QuestProgressQuery progressQuery = new QuestProgressService(questStatuses, questCatalog, publisher);
         questLifecycle = new QuestLifecycleService(
-                questCatalog, questStatuses, progress,
+                questCatalog, questStatuses,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope), publisher);
-        subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));
+        subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle));
         campaignLifecycle = new CampaignLifecycleService(
                 campaignCache, campaigns, questLifecycle, publisher);
         var conditions = new PlayerProgressConditionSource(skills, statuses, encounterStatuses);
         var dialogueSelection = new DialogueSelectionQueryService(conditions, dialogues);
         guidanceQuery = new CampaignGuidanceQueryService(
                 readiness, campaignState, campaigns, questCatalog, statuses,
-                progress, npcs,
+                progressQuery, npcs,
                 new NpcQuestOfferQueryService(questCatalog, questCatalog, scope, dialogueSelection,
                         new DialogueQuestMenuQueryService(dialogues)),
                 new DialogueQuestOfferQueryService(dialogues, conditions));
@@ -267,7 +266,7 @@ class BundledCampaignGuidanceTest {
                     });
 
                     // Act
-                    questLifecycle.markReady(PLAYER, QuestId.of(id.value()));
+                    QuestStatusSetup.put(questStatuses, PLAYER, QuestId.of(id.value()), QuestStatus.READY);
 
                     // Assert
                     assertThat(guidanceQuery.getGuidance(PLAYER).steps()).anySatisfy(step -> {

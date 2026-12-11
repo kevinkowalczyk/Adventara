@@ -3,6 +3,8 @@ package io.github.kevinkowalczyk.adventara.campaign.integration;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,7 +33,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQ
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache.QuestStatusCache;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -62,7 +64,7 @@ class CampaignQuestLifecycleIntegrationTest {
     private CampaignRepository campaignRepository;
     private QuestCatalogQuery questService;
     private CampaignCache campaignCache;
-    private QuestStatusCache questStatusCache;
+    private QuestLogCache questLogCache;
     private PlayerCampaignStateReader campaignState;
     private QuestStatusQuery questStatuses;
     private QuestLifecycleService questLifecycleService;
@@ -78,21 +80,20 @@ class CampaignQuestLifecycleIntegrationTest {
         campaignRepository = mock(CampaignRepository.class);
         questService = mock(QuestCatalogQuery.class);
         campaignCache = new CampaignCache(playerDataCache);
-        questStatusCache = new QuestStatusCache(playerDataCache);
+        questLogCache = new QuestLogCache(playerDataCache);
 
         campaignState = new CampaignStateQueryService(campaignCache);
-        questStatuses = new QuestStatusQueryService(questStatusCache);
+        questStatuses = new QuestStatusQueryService(questLogCache);
         questLifecycleService = new QuestLifecycleService(
                 questService,
-                questStatusCache,
-                mock(QuestProgressService.class),
+                questLogCache,
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
                         questStatuses, campaignState, campaignRepository, questService)),
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         questLifecycleEvents = new QuestLifecycleEventListener(
-                mock(DomainEventSubscriptions.class), questLifecycleService, questLifecycleService);
+                mock(DomainEventSubscriptions.class), questLifecycleService);
         campaignLifecycleService = new CampaignLifecycleService(
                 campaignCache,
                 campaignRepository,
@@ -338,6 +339,7 @@ class CampaignQuestLifecycleIntegrationTest {
     }
 
     private void putStatuses(UUID player, Map<QuestId, QuestStatus> statuses) {
-        questStatusCache.putAll(new PlayerQuestStatuses(player, statuses));
+        questLogCache.put(QuestLog.restore(
+                new PlayerQuestStatuses(player, statuses), PlayerQuestProgress.empty(player)));
     }
 }

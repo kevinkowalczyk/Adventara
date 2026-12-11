@@ -1,11 +1,25 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.log;
 
+import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.MilestonePolicy;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
@@ -18,10 +32,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 
 /**
- * The quest statuses of one player, with their lifecycle rules.
+ * The quest statuses and objective progress of one player, with their lifecycle rules.
  *
  * <p>Lifecycle: {@code LOCKED -> UNLOCKED -> ACTIVE -> READY -> COMPLETED}, one step at a time, with
  * no backward moves. Each transition method returns {@code false} when the quest is unknown or not in
@@ -29,30 +44,54 @@ import java.util.stream.Collectors;
  * a {@link QuestStatusUpdatedEvent} followed by its specific event, if it has one, in pending order.
  * The caller pulls the pending events with {@link #pullEvents()} and publishes them.</p>
  *
- * <p>The log knows nothing about quest definitions, requirements, campaign scope or progress. The
- * application decides when a transition is wanted and what happens around it. Every method is
- * synchronized, so the log can be shared by the cache and the services.</p>
+ * <p>Progress exists for a quest exactly while it is {@code ACTIVE}. Activation creates zeroed progress
+ * for every objective. When the last objective of an active quest is done, the quest moves to
+ * {@code READY} in the same call and its progress is dropped. Recording methods take the quest
+ * definitions they need as parameters; the log itself knows no catalog, campaign scope or requirement.
+ * Every method is synchronized, so the log can be shared by the cache and the services. Live
+ * {@link QuestProgress} trackers never leave the log: queries return copies.</p>
  */
 public final class QuestLog {
 
     private final UUID player;
     private final Map<QuestId, QuestStatus> statuses;
+    private final Map<QuestId, QuestProgress> progress;
     private final List<DomainEvent> pendingEvents = new ArrayList<>();
 
-    private QuestLog(UUID player, Map<QuestId, QuestStatus> statuses) {
+    private QuestLog(UUID player, Map<QuestId, QuestStatus> statuses, Map<QuestId, QuestProgress> progress) {
         this.player = Objects.requireNonNull(player, "player");
         this.statuses = new HashMap<>(statuses);
+        this.progress = new HashMap<>(progress);
     }
 
-    /** @return a log without any quest status */
+    /** @return a log without any quest status or progress */
     public static QuestLog empty(UUID player) {
-        return new QuestLog(player, Map.of());
+        return new QuestLog(player, Map.of(), Map.of());
     }
 
-    /** @return a log holding the statuses of the snapshot, without pending events */
-    public static QuestLog restore(PlayerQuestStatuses snapshot) {
-        Objects.requireNonNull(snapshot, "snapshot");
-        return new QuestLog(snapshot.player(), snapshot.statuses());
+    /**
+     * Rebuilds a log from persisted data, without pending events. Progress of quests that are not
+     * active is dropped. An active quest without stored progress starts with empty progress.
+     *
+     * @param statuses persisted statuses of the player
+     * @param progress persisted progress of the player; its trackers are copied
+     */
+    public static QuestLog restore(PlayerQuestStatuses statuses, PlayerQuestProgress progress) {
+        Objects.requireNonNull(statuses, "statuses");
+        Objects.requireNonNull(progress, "progress");
+        if (!statuses.player().equals(progress.player())) {
+            throw new IllegalArgumentException("statuses and progress belong to different players");
+        }
+
+        Map<QuestId, QuestProgress> restored = new HashMap<>();
+        statuses.statuses().forEach((questId, status) -> {
+            if (status == QuestStatus.ACTIVE) {
+                restored.put(questId, progress.find(questId)
+                        .map(QuestProgress::copy)
+                        .orElseGet(QuestLog::emptyProgress));
+            }
+        });
+        return new QuestLog(statuses.player(), statuses.statuses(), restored);
     }
 
     public UUID player() {
@@ -109,18 +148,19 @@ public final class QuestLog {
         return true;
     }
 
-    /** UNLOCKED -> ACTIVE. */
-    public synchronized boolean activate(QuestId questId) {
-        if (!move(questId, QuestStatus.UNLOCKED, QuestStatus.ACTIVE)) {
+    /** UNLOCKED -> ACTIVE. Creates zeroed progress for every objective of the quest before recording. */
+    public synchronized boolean activate(Quest quest) {
+        Objects.requireNonNull(quest, "quest");
+        QuestId questId = quest.id();
+        if (statuses.get(questId) != QuestStatus.UNLOCKED) {
             return false;
         }
+
+        progress.put(questId, zeroedProgress(quest));
+        statuses.put(questId, QuestStatus.ACTIVE);
+        pendingEvents.add(new QuestStatusUpdatedEvent(player, questId, QuestStatus.ACTIVE));
         pendingEvents.add(new QuestActivatedEvent(player, questId));
         return true;
-    }
-
-    /** ACTIVE -> READY. Only the status update is recorded. */
-    public synchronized boolean markReady(QuestId questId) {
-        return move(questId, QuestStatus.ACTIVE, QuestStatus.READY);
     }
 
     /** READY -> COMPLETED. */
@@ -151,14 +191,101 @@ public final class QuestLog {
     }
 
     /**
-     * Sets any status, bypassing the lifecycle rules. Used by administrators. Records only
-     * {@link QuestStatusUpdatedEvent}, even when the status does not change.
+     * Sets any status, bypassing the lifecycle rules. Used by administrators. Progress follows the
+     * status: an active quest gets fresh zeroed progress that replaces any existing progress, and any
+     * other status drops the progress. Records only {@link QuestStatusUpdatedEvent}, even when the
+     * status does not change.
      */
-    public synchronized void overrideStatus(QuestId questId, QuestStatus status) {
+    public synchronized void overrideStatus(Quest quest, QuestStatus status) {
+        Objects.requireNonNull(quest, "quest");
         Objects.requireNonNull(status, "status");
-        Objects.requireNonNull(questId, "questId");
+        QuestId questId = quest.id();
         statuses.put(questId, status);
+        if (status == QuestStatus.ACTIVE) {
+            progress.put(questId, zeroedProgress(quest));
+        } else {
+            progress.remove(questId);
+        }
         pendingEvents.add(new QuestStatusUpdatedEvent(player, questId, status));
+    }
+
+    /**
+     * Counts one block break for every given quest that is active in this log. Each matching objective
+     * advances at most once.
+     *
+     * @param quests definitions of the quests that may take progress; quests that are not active are ignored
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean recordBlockBreak(BlockSource source, Collection<Quest> quests) {
+        Objects.requireNonNull(source, "source");
+        return advanceActive(quests, (quest, tracker) -> tracker.registerBlockBreak(source, quest.objectives()));
+    }
+
+    /**
+     * Counts one enemy kill for every given quest that is active in this log.
+     *
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean recordEntityKill(
+            EnemyKey source, WorldPosition deathPosition, Collection<Quest> quests
+    ) {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(deathPosition, "deathPosition");
+        return advanceActive(quests, (quest, tracker) ->
+                tracker.registerEntityKill(source, quest.objectives(), deathPosition));
+    }
+
+    /**
+     * Counts one discovery of a structure type for every given quest that is active in this log.
+     *
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean recordStructureDiscovery(StructureType structure, Collection<Quest> quests) {
+        Objects.requireNonNull(structure, "structure");
+        return advanceActive(quests, (quest, tracker) ->
+                tracker.registerStructureDiscovery(structure, quest.objectives()));
+    }
+
+    /**
+     * Adds handed-in items to one objective of an active quest, capped at its required amount. Unknown
+     * objective keys, non-positive amounts and quests that are not active are ignored.
+     *
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean addDeliveryProgress(Quest quest, ObjectiveKey objectiveKey, int amount) {
+        Objects.requireNonNull(quest, "quest");
+        Objects.requireNonNull(objectiveKey, "objectiveKey");
+        if (amount <= 0) {
+            return false;
+        }
+
+        Optional<Objective> objective = quest.objectives().stream()
+                .filter(candidate -> candidate.getKey().equals(objectiveKey))
+                .findFirst();
+        if (objective.isEmpty()) {
+            return false;
+        }
+
+        return advanceActive(List.of(quest), (ignored, tracker) -> tracker.increaseProgress(objective.get(), amount));
+    }
+
+    /** @return the objective counts of one active quest, empty when the quest is not active */
+    public synchronized Map<ObjectiveKey, Integer> progressOf(QuestId questId) {
+        QuestProgress tracker = progress.get(Objects.requireNonNull(questId, "questId"));
+        return tracker == null ? Map.of() : tracker.asMap();
+    }
+
+    /** @return the current count of one objective, zero when the quest is not active */
+    public synchronized int amountOf(QuestId questId, ObjectiveKey objectiveKey) {
+        QuestProgress tracker = progress.get(Objects.requireNonNull(questId, "questId"));
+        return tracker == null ? 0 : tracker.getProgress(Objects.requireNonNull(objectiveKey, "objectiveKey"));
+    }
+
+    /** @return an immutable copy of the progress of all active quests */
+    public synchronized PlayerQuestProgress progressSnapshot() {
+        Map<QuestId, QuestProgress> copies = new HashMap<>();
+        progress.forEach((questId, tracker) -> copies.put(questId, tracker.copy()));
+        return new PlayerQuestProgress(player, copies);
     }
 
     /** @return the events recorded since the last call, in order, and clears them from the log */
@@ -173,6 +300,11 @@ public final class QuestLog {
         return new PlayerQuestStatuses(player, statuses);
     }
 
+    /** @return statuses and progress of the player taken together, for persistence */
+    public synchronized QuestLogSnapshot persistenceSnapshot() {
+        return new QuestLogSnapshot(snapshot(), progressSnapshot());
+    }
+
     /** Moves one quest from {@code from} to {@code to} and records the status update. */
     private boolean move(QuestId questId, QuestStatus from, QuestStatus to) {
         Objects.requireNonNull(questId, "questId");
@@ -182,5 +314,81 @@ public final class QuestLog {
         statuses.put(questId, to);
         pendingEvents.add(new QuestStatusUpdatedEvent(player, questId, to));
         return true;
+    }
+
+    /** Applies one update to every given quest that is active here; other quests are ignored. */
+    private boolean advanceActive(Collection<Quest> quests, BiPredicate<Quest, QuestProgress> update) {
+        boolean changed = false;
+        for (Quest quest : quests) {
+            if (statuses.get(quest.id()) == QuestStatus.ACTIVE) {
+                QuestProgress tracker = progress.computeIfAbsent(quest.id(), ignored -> zeroedProgress(quest));
+                changed |= advanceQuest(quest, tracker, update);
+            }
+        }
+        return changed;
+    }
+
+    /**
+     * Applies one update to an active quest, then records its milestones, its progress change and, when
+     * it just became complete, its readiness. The order of the events is milestones, progress update,
+     * status update to {@code READY}, then the readiness event.
+     */
+    private boolean advanceQuest(Quest quest, QuestProgress tracker, BiPredicate<Quest, QuestProgress> update) {
+        boolean wasCompleted = tracker.isCompleted(quest.objectives());
+        boolean changed = update.test(quest, tracker);
+        boolean isCompleted = tracker.isCompleted(quest.objectives());
+
+        boolean milestoneChanged = recordNewMilestones(quest, tracker);
+
+        if (changed) {
+            pendingEvents.add(new ProgressUpdatedEvent(player, quest.id()));
+        }
+        if (!wasCompleted && isCompleted) {
+            becomeReady(quest.id());
+        }
+        return changed || milestoneChanged;
+    }
+
+    /** Records each milestone reached for the first time and returns whether any was new. */
+    private boolean recordNewMilestones(Quest quest, QuestProgress tracker) {
+        boolean changed = false;
+        for (Objective objective : quest.objectives()) {
+            ObjectiveKey key = objective.getKey();
+            int currentProgress = tracker.getProgress(key);
+            int requiredProgress = objective.getAmount();
+
+            Optional<QuestProgressMileStone> milestone = MilestonePolicy.reached(currentProgress, requiredProgress);
+            if (milestone.isEmpty() || tracker.hasReachedMilestone(key, milestone.get())) {
+                continue;
+            }
+
+            tracker.updateMilestone(key, milestone.get());
+            changed = true;
+            pendingEvents.add(new ObjectiveProgressMilestoneEvent(
+                    player, quest.id(), key, currentProgress, requiredProgress, milestone.get()));
+        }
+        return changed;
+    }
+
+    /** ACTIVE -> READY, dropping the progress, which only lives while the quest is active. */
+    private void becomeReady(QuestId questId) {
+        statuses.put(questId, QuestStatus.READY);
+        progress.remove(questId);
+        pendingEvents.add(new QuestStatusUpdatedEvent(player, questId, QuestStatus.READY));
+        pendingEvents.add(new QuestReadyEvent(player, questId));
+    }
+
+    private static QuestProgress zeroedProgress(Quest quest) {
+        Map<ObjectiveKey, Integer> counts = new HashMap<>();
+        Map<ObjectiveKey, QuestProgressMileStone> milestones = new HashMap<>();
+        for (Objective objective : quest.objectives()) {
+            counts.put(objective.getKey(), 0);
+            milestones.put(objective.getKey(), QuestProgressMileStone.NONE);
+        }
+        return new QuestProgress(counts, milestones);
+    }
+
+    private static QuestProgress emptyProgress() {
+        return new QuestProgress(new HashMap<>(), new HashMap<>());
     }
 }

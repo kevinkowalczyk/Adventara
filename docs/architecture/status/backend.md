@@ -26,7 +26,7 @@ Status access is split by caller role. All ports live in `quest.application.port
 | `QuestStatusQuery` | inbound, read-only | achievements, campaign, dialogue, delivery, notifications, quest and NPC menus |
 | `QuestStatusInitializer` | inbound | `PlayerDataLoader` |
 | `QuestStatusAdministration` | inbound | `QuestStatusCommand` |
-| `QuestLogRepository` | outbound | implemented by `QuestStatusCache` |
+| `QuestLogRepository` | outbound | implemented by `QuestLogCache` |
 | `QuestStatusRepository` | outbound | implemented by `QuestStatusDao` |
 
 Only the lifecycle use cases, the initializer and the administration port write
@@ -50,15 +50,21 @@ updates the status and records its events:
 | --- | --- | --- |
 | `unlock` | `LOCKED -> UNLOCKED` | `QuestStatusUpdatedEvent`, `QuestUnlockedEvent` |
 | `activate` | `UNLOCKED -> ACTIVE` | `QuestStatusUpdatedEvent`, `QuestActivatedEvent` |
-| `markReady` | `ACTIVE -> READY` | `QuestStatusUpdatedEvent` |
 | `complete` | `READY -> COMPLETED` | `QuestStatusUpdatedEvent`, `QuestCompletedEvent` |
+
+`activate` creates the zeroed objective progress before it records anything, so the
+activation listeners already see the progress.
+
+`ACTIVE -> READY` has no public method. It happens inside the progress recording methods
+(`recordBlockBreak`, `recordEntityKill`, `recordStructureDiscovery`, `addDeliveryProgress`)
+when the last objective of an active quest is done. The log then records
+`QuestStatusUpdatedEvent` and `QuestReadyEvent`, after any milestone and progress
+events, and drops the quest's progress. See [progress backend](../progress/backend.md).
 
 A method returns `false` for an unknown quest or a status other than the one it moves
 from, and then nothing changes and nothing is recorded. The caller then calls
 `QuestLogRepository.changed`, which marks the player dirty, and publishes the pulled
-events before any side effect that must follow them. `QuestLifecycleService` starts
-tracking between the status update and the activation event, and stops it after the
-ready update, so listeners see the same order as before.
+events in the order they were recorded.
 
 ### Missing quest initialization
 
@@ -71,12 +77,12 @@ applied. `addMissing` records no events; unlocking follows through the unlock us
 ### Administrative overrides
 
 `QuestStatusAdministration.forceStatus` calls `QuestLog.overrideStatus` for a known quest.
-It deliberately bypasses the lifecycle: no progress tracker is created or removed and no
-activation or completion events are published. It records and publishes only
-`QuestStatusUpdatedEvent`, even when the status does not change. Unknown quest keys are
-rejected.
+It deliberately bypasses the lifecycle: no activation or completion events are published.
+Progress follows the status: forcing `ACTIVE` creates fresh zeroed progress, and forcing any
+other status drops it. It records and publishes only `QuestStatusUpdatedEvent`, even when
+the status does not change. Unknown quest keys are rejected.
 
-## `QuestStatusCache`
+## `QuestLogCache`
 
 The cache implements `QuestLogRepository` and holds one live `QuestLog` per loaded player:
 
@@ -87,12 +93,12 @@ UUID -> QuestLog (quest key -> QuestStatus, pending events)
 - `of(player)` returns the live log and registers an empty one for an unknown player, so writes are kept;
 - `find(player)` returns the live log only for a cached player and never registers one;
 - `changed(log)` marks the player dirty; the services call it after every successful change;
-- `putAll(PlayerQuestStatuses)` restores one player's complete snapshot as a new log, without marking dirty;
-- `getAll` and `remove` return `PlayerQuestStatuses` snapshots with immutable copies, empty when the player is not cached;
-- `getAllCached` returns an immutable list with one `PlayerQuestStatuses` per cached player;
-- `empty` clears all players.
+- `put(log)` replaces the cached log of the log's player without marking dirty; it is the load path;
+- `snapshotOf(player)` returns statuses and progress taken together as a `QuestLogSnapshot`, empty when the player is not cached;
+- `getAllCached` returns an immutable list with one `QuestLogSnapshot` per cached player;
+- `remove` drops the player's log, and `empty` clears all players.
 
-`putAll` is reserved for applying persisted state. Replacement semantics ensure a current accepted load defines the complete cached status set rather than merging stale entries.
+`put` is reserved for applying persisted state. Replacement semantics ensure a current accepted load defines the complete cached state rather than merging stale entries.
 
 ## Lifecycle ownership
 
@@ -100,12 +106,12 @@ UUID -> QuestLog (quest key -> QuestStatus, pending events)
 `QuestLog` aggregate, after checking the requirements and campaign scope:
 
 - quest requirements unlock `LOCKED -> UNLOCKED`;
-- interaction activates `UNLOCKED -> ACTIVE` and starts progress tracking;
-- `QuestReadyEvent` causes `ACTIVE -> READY` and removes progress;
+- interaction activates `UNLOCKED -> ACTIVE`, which also creates the objective progress;
+- completing the objectives of an active quest moves it to `READY` inside the progress recording (no lifecycle decision is needed);
 - interaction completes `READY -> COMPLETED` only when campaign scope permits it.
 
 `QuestLifecycleEventListener` in `quest.infrastructure.listener` translates the
-interaction and readiness events into use-case calls, so the lifecycle itself is
-tested without an event bus. The status subsystem records those decisions and exposes
+interaction events into use-case calls, so the lifecycle itself is tested without an
+event bus. The status subsystem records those decisions and exposes
 them to other features. It does not replicate the rules, which prevents lifecycle policy
 from diverging between cache and database code.

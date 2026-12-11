@@ -9,7 +9,6 @@ import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignS
 import io.github.kevinkowalczyk.adventara.campaign.application.service.PlayerQuestScopeService;
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestProgressStore;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
@@ -57,7 +56,6 @@ public final class QuestServicesFixture {
     public final QuestCatalogService catalog;
     public final QuestDefinitionSynchronizer synchronizer;
     public final QuestLogRepository statusStore;
-    public final QuestProgressStore progressStore;
     public final QuestStatusQueryService statusQuery;
     public final QuestStatusMaintenanceService statusAdministration;
     public final QuestProgressService progress;
@@ -66,8 +64,7 @@ public final class QuestServicesFixture {
 
     private QuestServicesFixture(TestDatabase database, List<String> questResourceNames) {
         persistence = PlayerDataPersistenceFixture.create(database);
-        statusStore = persistence.questStatusCache;
-        progressStore = persistence.questProgressCache;
+        statusStore = persistence.questLogCache;
 
         eventBus = new AppConfig().eventBus();
         DomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
@@ -82,7 +79,7 @@ public final class QuestServicesFixture {
         statusQuery = new QuestStatusQueryService(statusStore);
         statusAdministration = new QuestStatusMaintenanceService(
                 catalog, statusStore, persistence.daos.questStatuses, publisher);
-        progress = new QuestProgressService(progressStore, catalog, publisher);
+        progress = new QuestProgressService(statusStore, catalog, publisher);
 
         // Quest scope without campaigns: every quest is standalone and therefore playable.
         var campaigns = new InMemoryCampaignRepository(List.of(), catalog.allQuests().keySet());
@@ -97,12 +94,11 @@ public final class QuestServicesFixture {
         lifecycle = new QuestLifecycleService(
                 catalog,
                 statusStore,
-                progress,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope),
                 publisher);
 
-        new QuestLifecycleEventListener(subscriptions, lifecycle, lifecycle).registerEventHandlers();
+        new QuestLifecycleEventListener(subscriptions, lifecycle).registerEventHandlers();
         new QuestProgressListener(subscriptions, progress).registerEventHandlers();
         new ExplorationQuestProgressListener(subscriptions, progress).registerEventHandlers();
         new SkillLevelQuestUnlockListener(subscriptions, lifecycle).registerEventHandlers();

@@ -32,7 +32,8 @@ NPC requirements and display names remain NPC/quest concerns. Progress contribut
 `QuestSidebarListener` reacts to progress-domain events:
 
 - `ProgressUpdatedEvent` redraws the affected quest;
-- `QuestReadyEvent` removes the quest from the active sidebar.
+- `QuestStatusUpdatedEvent` (including `READY`) redraws the sidebar, which then skips quests that are no longer active;
+- `QuestCompletedEvent` removes the quest from the tracked list.
 
 The listener resolves the quest definition by stable key and delegates rendering to `QuestTrackerService`. The progress service remains independent of Paper scoreboard APIs.
 

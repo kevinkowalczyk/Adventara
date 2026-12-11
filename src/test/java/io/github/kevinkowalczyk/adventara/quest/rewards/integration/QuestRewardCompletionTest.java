@@ -67,7 +67,6 @@ class QuestRewardCompletionTest {
     private final QuestLifecycleService lifecycle = new QuestLifecycleService(
             catalog,
             statuses,
-            mock(QuestProgressService.class),
             (playerId, completed, npcId) -> {
                 effects.add("unlock");
                 return new RequirementContext(completed, List.of(), npcId);

@@ -46,7 +46,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             // Arrange
             acceptTheTimberQuest();
             breakLogs(4);
-            quests.persistence.questProgress.savePlayer(player);
+            quests.persistence.questLogs.savePlayer(player);
             assertThat(persistedProgress()).containsEntry(OBJECTIVE, 4);
 
             // Act
@@ -55,7 +55,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             assertThat(persistedProgress())
                     .as("the database is only changed by the next save")
                     .containsEntry(OBJECTIVE, 4);
-            quests.persistence.questProgress.savePlayer(player);
+            quests.persistence.questLogs.savePlayer(player);
 
             // Assert
             assertThat(quests.persistence.daos.questProgress.getQuestProgress(player, QUEST)).isEmpty();
@@ -66,7 +66,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             // Arrange
             acceptTheTimberQuest();
             breakLogs(4);
-            quests.persistence.questProgress.savePlayer(player);
+            quests.persistence.questLogs.savePlayer(player);
             breakLogs(REQUIRED - 4);
 
             // The quest is reset and accepted again before the removal reached the database.
@@ -75,8 +75,8 @@ class QuestProgressRemovalPersistenceIntegrationTest {
             breakLogs(3);
 
             // Act
-            quests.persistence.questProgress.savePlayer(player);
-            quests.persistence.questProgress.savePlayer(player);
+            quests.persistence.questLogs.savePlayer(player);
+            quests.persistence.questLogs.savePlayer(player);
 
             // Assert
             assertThat(persistedProgress()).containsEntry(OBJECTIVE, 3);

@@ -12,6 +12,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.QuestDefinitionFixtures;
 import io.github.kevinkowalczyk.adventara.testsupport.QuestServicesFixture;
 import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -100,46 +101,66 @@ class QuestProgressDaoTest {
     }
 
     @Nested
-    class RemoveProgress {
+    class RemoveProgressExcept {
 
         @Test
-        void deletesTheExistingProgressOfThePlayerAndQuest() {
+        void deletesOnlyTheProgressOfQuestsNotKept()  {
             // Arrange
-            UUID playerId = UUID.randomUUID();
-            QuestId questId = QuestDefinitionFixtures.DEFEND_WATCH_QUEST_ID;
-            questProgressDao.saveQuestProgress(playerId, questId, progressWithAmount(5).snapshot());
+            UUID player = UUID.randomUUID();
+            QuestId kept = QuestDefinitionFixtures.DEFEND_WATCH_QUEST_ID;
+            QuestId removed = QuestDefinitionFixtures.GATHER_TIMBER_QUEST_ID;
+            questProgressDao.saveQuestProgress(player, kept, progressWithAmount(5).snapshot());
+            questProgressDao.saveQuestProgress(player, removed, progressWithAmount(5).snapshot());
 
             // Act
-            questProgressDao.removeProgress(playerId, questId);
+            questProgressDao.removeProgressExcept(player, Set.of(kept));
 
             // Assert
-            assertThat(questProgressDao.getQuestProgress(playerId, questId))
-                    .as("removing progress should delete the matching database row")
+            assertThat(questProgressDao.getQuestProgress(player, kept))
+                    .as("progress of a kept quest should stay in the database")
+                    .isPresent();
+            assertThat(questProgressDao.getQuestProgress(player, removed))
+                    .as("progress of a quest that is not kept should be deleted")
                     .isEmpty();
         }
 
         @Test
-        void ignoresAMissingPlayerOrQuestDefinition() {
+        void deletesAllProgressOfThePlayerWhenNothingIsKept() {
             // Arrange
-            UUID knownPlayerId = UUID.randomUUID();
+            UUID player = UUID.randomUUID();
+            UUID otherPlayer = UUID.randomUUID();
             QuestId questId = QuestDefinitionFixtures.DEFEND_WATCH_QUEST_ID;
-            questProgressDao.saveQuestProgress(knownPlayerId, questId, progressWithAmount(5).snapshot());
+            questProgressDao.saveQuestProgress(player, questId, progressWithAmount(5).snapshot());
+            questProgressDao.saveQuestProgress(otherPlayer, questId, progressWithAmount(2).snapshot());
 
             // Act
-            Throwable missingPlayerError = catchThrowable(
-                    () -> questProgressDao.removeProgress(UUID.randomUUID(), questId));
-            Throwable missingQuestError = catchThrowable(
-                    () -> questProgressDao.removeProgress(knownPlayerId, QuestId.of("unknown_quest")));
+            questProgressDao.removeProgressExcept(player, Set.of());
 
             // Assert
-            assertThat(missingPlayerError)
-                    .as("a missing player should not cause a database deletion error")
+            assertThat(questProgressDao.getQuestProgress(player, questId))
+                    .as("an empty keep set should delete every row of the player")
+                    .isEmpty();
+            assertThat(questProgressDao.getQuestProgress(otherPlayer, questId))
+                    .as("other players' progress must not be touched")
+                    .isPresent();
+        }
+
+        @Test
+        void ignoresAnUnknownPlayer() {
+            // Arrange
+            UUID knownPlayer = UUID.randomUUID();
+            QuestId questId = QuestDefinitionFixtures.DEFEND_WATCH_QUEST_ID;
+            questProgressDao.saveQuestProgress(knownPlayer, questId, progressWithAmount(5).snapshot());
+
+            // Act
+            Throwable error = catchThrowable(() -> questProgressDao.removeProgressExcept(UUID.randomUUID(), Set.of()));
+
+            // Assert
+            assertThat(error)
+                    .as("an unknown player should not cause a database deletion error")
                     .isNull();
-            assertThat(missingQuestError)
-                    .as("a missing quest definition should not cause a database deletion error")
-                    .isNull();
-            assertThat(questProgressDao.getQuestProgress(knownPlayerId, questId))
-                    .as("invalid removal requests should leave existing progress intact")
+            assertThat(questProgressDao.getQuestProgress(knownPlayer, questId))
+                    .as("the known player's progress must stay intact")
                     .isPresent();
         }
     }

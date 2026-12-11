@@ -16,7 +16,10 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestProgressListener;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.cache.QuestProgressCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
+import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import java.util.HashMap;
@@ -34,10 +37,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class QuestKillAreaProgressUnitTest {
     private final EventBus bus = new EventBus();
-    private final QuestProgressCache cache = mock(QuestProgressCache.class);
+    private final InMemoryQuestLogRepository logs = new InMemoryQuestLogRepository();
     private final QuestCatalogQuery quests = mock(QuestCatalogQuery.class);
     private final QuestProgressService service = new QuestProgressService(
-            cache, quests,
+            logs, quests,
             new GreenrobotDomainEventPublisher(bus));
     private final QuestProgressListener listener = new QuestProgressListener(mock(DomainEventSubscriptions.class), service);
 
@@ -77,6 +80,7 @@ class QuestKillAreaProgressUnitTest {
             // Arrange
             UUID player = UUID.randomUUID();
             var quest = Quest.builder()
+                    .id(QuestId.of("first"))
                     .objectives(List.of(
                             scoped("village", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
                             scoped("overlap", EnemyKey.minecraft("zombie"), new QuestArea("world", 0, 0, 10)),
@@ -87,12 +91,16 @@ class QuestKillAreaProgressUnitTest {
                     .build();
             var progress = new QuestProgress(new HashMap<>(Map.of(ObjectiveKey.of("completed"), 20)), new HashMap<>());
             var secondQuest = Quest.builder()
+                    .id(QuestId.of("second"))
                     .objectives(List.of(
                             scoped("second", EnemyKey.minecraft("zombie"), new QuestArea("other", 0, 0, 10))))
                     .build();
 
-            var secondProgress = new QuestProgress(new HashMap<>(), new HashMap<>());
-            when(cache.getAll(player)).thenReturn(new PlayerQuestProgress(player, Map.of(QuestId.of("first"), progress, QuestId.of("second"), secondProgress)));
+            logs.store(QuestLog.restore(
+                    new PlayerQuestStatuses(player, Map.of(
+                            QuestId.of("first"), QuestStatus.ACTIVE,
+                            QuestId.of("second"), QuestStatus.ACTIVE)),
+                    new PlayerQuestProgress(player, Map.of(QuestId.of("first"), progress))));
             when(quests.getQuest(QuestId.of("first"))).thenReturn(Optional.of(quest));
             when(quests.getQuest(QuestId.of("second"))).thenReturn(Optional.of(secondQuest));
 
@@ -101,13 +109,15 @@ class QuestKillAreaProgressUnitTest {
                     new WorldPosition(world, x, z)));
 
             // Assert
-            assertThat(progress.getProgress(ObjectiveKey.of("village"))).isEqualTo(expected);
-            assertThat(progress.getProgress(ObjectiveKey.of("overlap"))).isEqualTo(expected);
-            assertThat(progress.getProgress(ObjectiveKey.of("completed"))).isEqualTo(20);
-            assertThat(progress.getProgress(ObjectiveKey.of("forest"))).isZero();
-            assertThat(progress.getProgress(ObjectiveKey.of("archer"))).isZero();
-            assertThat(progress.getProgress(ObjectiveKey.of("anywhere"))).isEqualTo(1);
-            assertThat(secondProgress.getProgress(ObjectiveKey.of("second"))).isEqualTo(world.equals("other") ? 1 : 0);
+            var log = logs.find(player).orElseThrow();
+            assertThat(log.amountOf(QuestId.of("first"), ObjectiveKey.of("village"))).isEqualTo(expected);
+            assertThat(log.amountOf(QuestId.of("first"), ObjectiveKey.of("overlap"))).isEqualTo(expected);
+            assertThat(log.amountOf(QuestId.of("first"), ObjectiveKey.of("completed"))).isEqualTo(20);
+            assertThat(log.amountOf(QuestId.of("first"), ObjectiveKey.of("forest"))).isZero();
+            assertThat(log.amountOf(QuestId.of("first"), ObjectiveKey.of("archer"))).isZero();
+            assertThat(log.amountOf(QuestId.of("first"), ObjectiveKey.of("anywhere"))).isEqualTo(1);
+            assertThat(log.amountOf(QuestId.of("second"), ObjectiveKey.of("second")))
+                    .isEqualTo(world.equals("other") ? 1 : 0);
         }
     }
 

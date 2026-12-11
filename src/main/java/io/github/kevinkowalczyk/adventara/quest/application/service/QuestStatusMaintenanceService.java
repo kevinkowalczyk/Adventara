@@ -7,9 +7,11 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCa
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusAdministration;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -50,12 +52,13 @@ public class QuestStatusMaintenanceService implements QuestStatusInitializer, Qu
 
     @Override
     public boolean forceStatus(UUID player, QuestId questId, QuestStatus status) {
-        if (catalog.getQuest(questId).isEmpty()) {
+        Optional<Quest> quest = catalog.getQuest(questId);
+        if (quest.isEmpty()) {
             return false;
         }
 
         QuestLog log = logs.of(player);
-        log.overrideStatus(questId, status);
+        log.overrideStatus(quest.get(), status);
         logs.changed(log);
         log.pullEvents().forEach(eventPublisher::publish);
         return true;

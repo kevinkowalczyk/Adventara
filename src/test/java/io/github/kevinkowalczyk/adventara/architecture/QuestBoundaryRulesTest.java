@@ -8,11 +8,16 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.UUID;
 
@@ -26,11 +31,10 @@ class QuestBoundaryRulesTest {
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String QUEST = BASE + ".quest";
 
-    /** Player load/save still coordinates the quest cache persistence (playerdata migration pending). */
+    /** Player load/save still coordinates the quest log persistence (playerdata migration pending). */
     private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
-            DescribedPredicate.describe("legacy quest cache persistence services", type ->
-                    type.getPackageName().startsWith(QUEST + ".infrastructure.status.cache.persistence")
-                            || type.getPackageName().startsWith(QUEST + ".infrastructure.progress.cache.persistence"));
+            DescribedPredicate.describe("legacy quest log persistence service", type ->
+                    type.getPackageName().startsWith(QUEST + ".infrastructure.log.persistence"));
 
     private static final DescribedPredicate<JavaClass> QUEST_INTERNALS =
             DescribedPredicate.describe("quest application services, outbound ports or infrastructure", type -> {
@@ -43,8 +47,8 @@ class QuestBoundaryRulesTest {
             });
 
     /**
-     * Only {@code QuestLog} creates the status events, so every status change goes through the
-     * aggregate's transition rules. Production classes are analysed; tests may build events freely.
+     * Only {@code QuestLog} creates the status, readiness and progress events, so every change goes
+     * through the aggregate's rules. Production classes are analysed; tests may build events freely.
      */
     private static final String QUEST_LOG = QUEST + ".domain.log.QuestLog";
 
@@ -63,6 +67,19 @@ class QuestBoundaryRulesTest {
     @ArchTest
     static final ArchRule onlyQuestLogCreatesCompletedEvents = onlyQuestLogCreates(
             QuestCompletedEvent.class, UUID.class, QuestId.class);
+
+    @ArchTest
+    static final ArchRule onlyQuestLogCreatesReadyEvents = onlyQuestLogCreates(
+            QuestReadyEvent.class, UUID.class, QuestId.class);
+
+    @ArchTest
+    static final ArchRule onlyQuestLogCreatesProgressUpdatedEvents = onlyQuestLogCreates(
+            ProgressUpdatedEvent.class, UUID.class, QuestId.class);
+
+    @ArchTest
+    static final ArchRule onlyQuestLogCreatesMilestoneEvents = onlyQuestLogCreates(
+            ObjectiveProgressMilestoneEvent.class, UUID.class, QuestId.class, ObjectiveKey.class,
+            int.class, int.class, QuestProgressMileStone.class);
 
     private static ArchRule onlyQuestLogCreates(Class<?> event, Class<?>... constructorParameters) {
         return noClasses()

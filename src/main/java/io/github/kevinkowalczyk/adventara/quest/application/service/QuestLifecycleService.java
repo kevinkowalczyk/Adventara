@@ -7,7 +7,6 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestL
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.RequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestReadinessUseCase;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
@@ -17,9 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Require
 import io.github.kevinkowalczyk.adventara.quest.domain.service.QuestRequirementEvaluator;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 import java.util.Collection;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -27,17 +24,16 @@ import org.springframework.stereotype.Service;
 
 /**
  * Moves quests through the transitions of {@link QuestLog}. Each successful transition marks the
- * player dirty, publishes the events the log recorded and keeps the progress tracker in sync. The
- * service decides when a transition is wanted: it checks requirements, the catalog and campaign
- * scope, which the log does not know about.
+ * player dirty and publishes the events the log recorded, in order. The service decides when a
+ * transition is wanted: it checks requirements, the catalog and campaign scope, which the log does
+ * not know about. Readiness is not decided here: the log moves an active quest to ready when its
+ * objective progress is complete.
  */
 @Service
-public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlockUseCase,
-        QuestReadinessUseCase {
+public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlockUseCase {
 
     private final QuestCatalogQuery catalog;
     private final QuestLogRepository questLogs;
-    private final QuestProgressService progressService;
     private final RequirementContextFactory requirementContexts;
     private final CampaignQuestPlayability campaignPlayability;
     private final DomainEventPublisher eventPublisher;
@@ -46,14 +42,12 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     public QuestLifecycleService(
             QuestCatalogQuery catalog,
             QuestLogRepository questLogs,
-            QuestProgressService progressService,
             RequirementContextSource requirementContextSource,
             CampaignQuestPlayability campaignPlayability,
             DomainEventPublisher eventPublisher
     ) {
         this.catalog = catalog;
         this.questLogs = questLogs;
-        this.progressService = progressService;
         this.requirementContexts = new RequirementContextFactory(questLogs, requirementContextSource);
         this.campaignPlayability = campaignPlayability;
         this.eventPublisher = eventPublisher;
@@ -103,16 +97,6 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     @Override
-    public void markReady(UUID player, QuestId questId) {
-        questLogs.find(player).ifPresent(log -> {
-            if (log.markReady(questId)) {
-                commit(log);
-                progressService.stopTracking(player, questId);
-            }
-        });
-    }
-
-    @Override
     public void unlockEligible(UUID player) {
         unlockEligible(player, campaignPlayability.playableQuestIds(player));
     }
@@ -134,22 +118,13 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
                 .forEach(questId -> unlock(player, questId));
     }
 
-    /** UNLOCKED -> ACTIVE; starts tracking objective progress between the status and activation events. */
+    /** UNLOCKED -> ACTIVE. The log creates the objective progress of the quest with the transition. */
     private void activate(UUID player, QuestId questId) {
-        questLogs.find(player).ifPresent(log -> {
-            if (!log.activate(questId)) {
-                return;
+        questLogs.find(player).ifPresent(log -> catalog.getQuest(questId).ifPresent(quest -> {
+            if (log.activate(quest)) {
+                commit(log);
             }
-
-            questLogs.changed(log);
-            for (DomainEvent event : log.pullEvents()) {
-                if (event instanceof QuestActivatedEvent) {
-                    // Listeners of the activation already see the started progress.
-                    progressService.startTracking(player, questId);
-                }
-                eventPublisher.publish(event);
-            }
-        });
+        }));
     }
 
     /**

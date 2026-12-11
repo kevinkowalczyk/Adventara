@@ -39,8 +39,8 @@ Because the status cache can contain persisted deprecated definitions, consumers
 
 Other features only receive `QuestStatusQuery`; they cannot write statuses. Normal
 quest behavior goes through the lifecycle use cases (`QuestInteractionUseCase`,
-`QuestUnlockUseCase`, `QuestReadinessUseCase`), which keep progress handling and
-semantic lifecycle events consistent. `QuestStatusAdministration` exists only for the
+`QuestUnlockUseCase`), which keep progress handling and semantic lifecycle events
+consistent. `QuestStatusAdministration` exists only for the
 admin command and intentionally skips those side effects.
 
 ## Read model guidance

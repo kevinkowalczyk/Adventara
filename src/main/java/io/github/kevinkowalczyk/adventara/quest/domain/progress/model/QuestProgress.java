@@ -33,7 +33,7 @@ public class QuestProgress {
     }
 
     public synchronized boolean increaseProgress(Objective objective, int amount) {
-        if (amount <= 0 || !progress.containsKey(objective.getKey())) {
+        if (amount <= 0) {
             return false;
         }
 

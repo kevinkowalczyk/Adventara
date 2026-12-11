@@ -14,14 +14,14 @@ NpcQuestMenu → NpcQuestMenuService (quest.bukkit.menu.npc)
     │ QuestDeliveryUseCase.deliver(player, npcId, quest, objective)
     ▼
 QuestDeliveryService
-    ├─ verify quest is active (QuestStatusQuery) and tracked (QuestProgressQuery)
+    ├─ verify quest is active (QuestStatusQuery; progress exists only while active)
     ├─ verify objective is a DeliveryObjective for this NPC
     ├─ calculate remaining = required - current progress
     ├─ remove min(remaining, inventory count) using PlayerItemGateway
     └─ add removed amount through QuestProgressRecorder.addDeliveryProgress
           ├─ mark player data dirty
           ├─ publish progress / milestone events
-          └─ publish QuestReadyEvent when all objectives are complete
+          └─ when all objectives are complete: quest moves to READY, then QuestReadyEvent
 ```
 
 ## Inventory boundary
@@ -38,7 +38,7 @@ definitions therefore currently name a Bukkit material, for example
 
 ## Partial delivery
 
-The service computes the remaining amount from the progress tracker. If an
+The service computes the remaining amount from the progress held by the quest log. If an
 objective requires 16 items and the player has 4, the gateway removes and the
 progress service records 4. On the next interaction, only 12 can be removed.
 The objective counter is capped at its required amount, so surplus inventory is
@@ -57,7 +57,7 @@ items, and updating the in-memory progress tracker form one uninterrupted
 operation with respect to other gameplay callbacks.
 
 Inventory mutation and cache mutation are not a database transaction. The
-service checks that an active quest tracker contains the objective before
+service checks that the quest is active, which is when its progress exists, before
 removing items, and the gateway guarantees exact removal. Unexpected failures
 after removal would still require compensation or a transactional inventory
 design to recover automatically.

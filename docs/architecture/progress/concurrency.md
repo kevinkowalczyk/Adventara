@@ -24,9 +24,7 @@ This prevents:
 - saving a counter from one logical moment and a milestone map from another;
 - holding a tracker lock throughout database I/O.
 
-The outer cache and each player's quest map are `ConcurrentHashMap` instances. Collection reads return unmodifiable copies, so callers cannot structurally mutate the cache without using its API.
-
-Nested-map writes execute inside an outer player `compute` operation, which serializes them with cache removal and replacement. Bulk cache reads copy both map levels; the `QuestProgress` values remain synchronized domain objects rather than immutable value snapshots.
+Progress lives in the player's `QuestLog`, and every `QuestLog` method is synchronized, so a status change and its progress change are one atomic step. The `QuestLogCache` is a `ConcurrentHashMap` of logs keyed by player. Reads from the cache return copies: progress queries return immutable maps, and `progressSnapshot` and `persistenceSnapshot` copy the trackers, so callers never hold a live tracker.
 
 ## Dirty-version protocol
 
@@ -67,18 +65,18 @@ These are current guarantees of the shared player-data lifecycle, not open race 
 
 ## Event ordering
 
-When the final objective increments, the service publishes events synchronously. The typical order is:
+When the final objective increments, the log moves the quest to `READY` and the service publishes the recorded events synchronously, in this order:
 
 1. milestone event, if a new milestone is reached;
 2. progress-updated event;
-3. quest-ready event;
-4. lifecycle changes status to `READY` and removes progress.
+3. status-updated event for `READY`;
+4. quest-ready event.
 
-Consumers of `QuestReadyEvent` must not assume that the tracker will remain available after the event chain returns. Presentation that needs the last amounts should use the milestone/progress payload or render before relying on the removed tracker.
+The log drops the progress of the quest in the same call, so consumers of the events must not expect the progress to be there afterwards. Presentation that needs the last amounts should use the milestone/progress payload.
 
 ## Operational constraints
 
 - A process crash can lose changes made after the last successful save. This is the accepted trade-off of cache-first progress.
-- `stopTracking` removes the cached tracker and only marks its rows for deletion. The next player save deletes them before writing current trackers, so the posting thread never blocks on the database and a quest restarted in the meantime cannot lose its new progress to a late delete.
+- Progress changes stay in memory until the next player save. The save deletes the stored rows of quests that are no longer active before it writes the active progress, from one snapshot. A quest restarted in the meantime is written again with its new progress, so a late delete cannot remove it.
 - Event producers outside Bukkit must deliberately choose their execution context. The event bus itself provides no main-thread guarantee.
 - Quest definitions must be synchronized before progress persistence. Missing and deprecated definitions are intentionally skipped rather than producing invalid foreign-key data.

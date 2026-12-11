@@ -1,12 +1,15 @@
-package io.github.kevinkowalczyk.adventara.quest.infrastructure.status.cache;
+package io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache;
 
-import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.junit.jupiter.api.Assertions.*;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLogSnapshot;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,14 +20,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class QuestStatusCacheTest {
+class QuestLogCacheTest {
 
-    private QuestStatusCache cache;
+    private QuestLogCache cache;
 
     @BeforeEach
     void setUp() {
         PlayerDataCache playerDataCache = new PlayerDataCache();
-        cache = new QuestStatusCache(playerDataCache);
+        cache = new QuestLogCache(playerDataCache);
     }
 
     @Nested
@@ -63,7 +66,7 @@ class QuestStatusCacheTest {
     }
 
     @Nested
-    class PutAll {
+    class PutRestoredLog {
 
         @Test
         void storesEveryStatusOfThePlayer() {
@@ -72,8 +75,8 @@ class QuestStatusCacheTest {
             Map<QuestId, QuestStatus> statusMap = Map.of(QuestId.of("Quest1"), QuestStatus.COMPLETED, QuestId.of("Quest2"), QuestStatus.LOCKED);
 
             // Act
-            cache.putAll(new PlayerQuestStatuses(player, statusMap));
-            Map<QuestId, QuestStatus> result = cache.getAll(player).statuses();
+            cache.put(QuestLog.restore(new PlayerQuestStatuses(player, statusMap), PlayerQuestProgress.empty(player)));
+            Map<QuestId, QuestStatus> result = cache.snapshotOf(player).orElseThrow().statuses().statuses();
 
             // Assert
             assertEquals(statusMap.size(), result.size());
@@ -86,7 +89,7 @@ class QuestStatusCacheTest {
     class Remove {
 
         @Test
-        void returnsAndClearsThePlayersStatuses() {
+        void removesTheStatusesOfThePlayer() {
             // Arrange
             UUID player = UUID.randomUUID();
             QuestId questName = QuestId.of("TestQuest");
@@ -94,11 +97,10 @@ class QuestStatusCacheTest {
             QuestStatusSetup.put(cache, player, questName, status);
 
             // Act
-            Map<QuestId, QuestStatus> removed = cache.remove(player).statuses();
+            cache.remove(player);
 
             // Assert
-            assertEquals(1, removed.size());
-            assertTrue(removed.containsKey(questName));
+            assertTrue(cache.find(player).isEmpty());
             assertFalse(QuestStatusSetup.get(cache, player, questName).isPresent());
         }
     }
@@ -154,11 +156,12 @@ class QuestStatusCacheTest {
             QuestStatusSetup.put(cache, player2, questName2, status2);
 
             // Act
-            List<PlayerQuestStatuses> allCached = cache.getAllCached();
+            List<QuestLogSnapshot> allCached = cache.getAllCached();
 
             // Assert
             assertEquals(2, allCached.size());
             Map<UUID, PlayerQuestStatuses> byPlayer = allCached.stream()
+                    .map(QuestLogSnapshot::statuses)
                     .collect(Collectors.toMap(PlayerQuestStatuses::player, Function.identity()));
             assertTrue(byPlayer.containsKey(player1));
             assertTrue(byPlayer.containsKey(player2));

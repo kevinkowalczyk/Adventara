@@ -8,11 +8,12 @@ It deliberately does not decide which quests are available, active, visible, or 
 
 The subsystem owns:
 
-- one `QuestProgress` tracker per player and active quest;
+- one `QuestProgress` tracker per active quest, held by the player's `QuestLog` next to the statuses;
 - one counter and one notification milestone per objective key;
 - matching source keys, captured block tags and structure types to quest objectives;
 - progress, milestone, and ready events;
-- loading, snapshotting, saving, and removing progress data.
+- creating progress on activation and dropping it on readiness, both inside the `QuestLog`;
+- loading, snapshotting and saving progress data with the statuses.
 
 It does not own:
 
@@ -30,8 +31,7 @@ progress/
 ├── model/          Mutable runtime tracker and immutable persistence snapshot
 ├── milestone/      Milestone policy and milestone values
 ├── service/        Progress use cases and event publication
-├── cache/          Per-player runtime state and persistence adapter
-├── database/       jOOQ-backed durable storage
+├── database/       jOOQ-backed durable storage (persistence adapter: quest log package)
 ├── listener/       EventBus adapters for gameplay and exploration events
 └── mapper/         Exploration structure-to-target translation
 ```
@@ -53,18 +53,18 @@ Bukkit listener / exploration service
              ▼
  QuestProgressRecorder (QuestProgressService)
        │          │          │
-       │          │          └─ QuestReadyEvent ──► quest lifecycle
+       │          │          └─ QuestReadyEvent ──► notification UI
        │          └─ milestone event ─────────────► notification UI
        └─ progress event ─────────────────────────► sidebar UI
              │
              ▼
-       cache marked dirty
+       QuestLog marked dirty (QuestLogRepository.changed)
              │
              ▼
  shared PlayerData autosave/logout pipeline
 ```
 
-Only cached trackers are considered by `handleProgress`. A tracker is created when the lifecycle activates a quest and removed when the quest becomes ready. This makes the set of cached trackers the runtime boundary for active quest progress.
+The `QuestLog` decides which trackers take part: only active quests have one. A tracker is created when a quest is activated and removed when the quest becomes ready. The service asks the log, so the log's active quests are the runtime boundary for progress.
 
 ## Important design decisions
 
@@ -86,7 +86,7 @@ The runtime and events use `QuestId` and `ObjectiveKey`. The DAO resolves quest 
 
 ### Synchronous domain-event reactions
 
-greenrobot `EventBus` invokes subscribers on the posting thread. A progress update can therefore immediately make a quest ready, and the lifecycle can remove its tracker before the original call returns.
+greenrobot `EventBus` invokes subscribers on the posting thread. The log records a progress update and any readiness in the same call, and the events are published right after, so a quest can be ready before the original call returns.
 
 **Why:** the transition is deterministic and ordering is simple.
 

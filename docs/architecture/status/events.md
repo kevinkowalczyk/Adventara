@@ -39,12 +39,9 @@ Most lifecycle events implement `DebuggableEvent`, allowing correlation-aware lo
 final objective increment
         │
         ▼
-QuestReadyEvent
-        │
-        ▼
-QuestLifecycleEventListener -> QuestReadinessUseCase
-    ACTIVE -> READY
-    removes progress
+QuestLog (progress recording)
+    ACTIVE -> READY, progress dropped
+    QuestStatusUpdatedEvent(READY), then QuestReadyEvent
         │
 later player interaction
         │
