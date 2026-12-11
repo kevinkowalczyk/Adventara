@@ -3,9 +3,9 @@ package io.github.kevinkowalczyk.adventara.encounters.bukkit.adapter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
+import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.AdventaraWorldMock;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import org.bukkit.Material;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -15,11 +15,10 @@ class SurfaceEncounterSpawnLocationStrategyTest extends MockBukkitTestBase {
     @Nested
     class Resolve {
 
-        @Disabled("MockBukkit: BlockMock#isPassable is unimplemented")
         @Test
         void usesExactCoordinatesAndPlacesEntityAboveSafeSurface() {
             // Arrange
-            var world = server.addSimpleWorld("world");
+            var world = AdventaraWorldMock.addTo(server, "world");
 
             // Act
             var location = strategy.resolve(world, new EncounterCenter(2.25, -3.75)).orElseThrow();
@@ -35,7 +34,7 @@ class SurfaceEncounterSpawnLocationStrategyTest extends MockBukkitTestBase {
         @Test
         void rejectsDamagingGroundAndLiquidAsSurface() {
             // Arrange
-            var world = server.addSimpleWorld("world");
+            var world = AdventaraWorldMock.addTo(server, "world");
             world.getBlockAt(0, 4, 0).setType(Material.MAGMA_BLOCK);
 
             // Act
@@ -49,11 +48,10 @@ class SurfaceEncounterSpawnLocationStrategyTest extends MockBukkitTestBase {
             assertThat(underWater).isEmpty();
         }
 
-        @Disabled("MockBukkit: BlockMock#isPassable is unimplemented")
         @Test
         void rejectsBlockedHeadroom() {
             // Arrange
-            var world = server.addSimpleWorld("world");
+            var world = AdventaraWorldMock.addTo(server, "world");
             world.getBlockAt(0, 6, 0).setType(Material.OAK_LEAVES);
 
             // Act

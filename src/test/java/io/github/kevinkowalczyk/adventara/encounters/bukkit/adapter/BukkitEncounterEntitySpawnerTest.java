@@ -12,6 +12,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.Encoun
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
+import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.AdventaraWorldMock;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import java.util.Set;
 import java.util.concurrent.CompletionException;
@@ -46,7 +47,7 @@ class BukkitEncounterEntitySpawnerTest extends MockBukkitTestBase {
             // Arrange
             var session = session(UUID.randomUUID());
             var spawner = spawner();
-            server.addSimpleWorld("world");
+            AdventaraWorldMock.addTo(server, "world");
 
             // Act
             var missingWorld = spawner.spawn(session, new EncounterSpawn("missing", new EncounterCenter(0, 0), 5),
@@ -63,11 +64,11 @@ class BukkitEncounterEntitySpawnerTest extends MockBukkitTestBase {
                     .hasMessageContaining("No spawnable entity");
         }
 
-        @Disabled("MockBukkit: WorldMock#getChunkAtAsync is unimplemented")
+        @Disabled("MockBukkit 4.117: EntityMock#setVisibleByDefault is unimplemented")
         @Test
         void createsAndMarksAnEncounterMob() {
             // Arrange
-            var world = server.addSimpleWorld("world");
+            var world = AdventaraWorldMock.addTo(server, "world");
             PlayerMock owner = server.addPlayer();
             owner.teleport(world.getSpawnLocation());
             EncounterSession session = session(owner.getUniqueId());

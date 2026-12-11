@@ -43,59 +43,94 @@ class PlayerLoginServiceTest {
     class PreLogin {
 
         @Test
-        void loadBeforeJoin_ShouldLoadAndReconcile_WithoutPuttingThePlayerOnline() {
-            assertThat(logins.loadBeforeJoin(player)).isEqualTo(LoginResult.LOADED);
+        void loadsAndReconcilesWithoutPuttingThePlayerOnline() {
+            // Act
+            var result = logins.loadBeforeJoin(player);
 
+            // Assert
+            assertThat(result).isEqualTo(LoginResult.LOADED);
             assertThat(quests.isLoaded()).isTrue();
             assertThat(lifecycle.readiness(player)).isEqualTo(LOADING);
             assertThat(lifecycle.coordinator.currentSession(player)).isEmpty();
         }
 
         @Test
-        void loadBeforeJoin_ShouldRefuse_WhilePlayerIsOnline() {
+        void refusesWhilePlayerIsOnline() {
+            // Arrange
             lifecycle.onlinePlayer(player);
 
-            assertThat(logins.loadBeforeJoin(player)).isEqualTo(LoginResult.ALREADY_ONLINE);
+            // Act
+            var result = logins.loadBeforeJoin(player);
+
+            // Assert
+            assertThat(result).isEqualTo(LoginResult.ALREADY_ONLINE);
         }
 
         @Test
-        void loadBeforeJoin_ShouldFailAndCleanUp_WhenTheLoadFails() {
+        void failsAndCleansUpWhenTheLoadFails() {
+            // Arrange
             quests.failNextLoad();
 
-            assertThat(logins.loadBeforeJoin(player)).isEqualTo(LoginResult.FAILED);
+            // Act
+            var result = logins.loadBeforeJoin(player);
 
+            // Assert
+            assertThat(result).isEqualTo(LoginResult.FAILED);
             assertThat(lifecycle.readiness(player)).isEqualTo(UNAVAILABLE);
             assertThat(quests.isUnloaded()).isTrue();
-            assertThat(logins.loadBeforeJoin(player)).as("the player can try again")
-                    .isEqualTo(LoginResult.LOADED);
+
+            // Act
+            var retry = logins.loadBeforeJoin(player);
+
+            // Assert
+            assertThat(retry).as("the player can try again").isEqualTo(LoginResult.LOADED);
         }
 
         @Test
-        void loadBeforeJoin_ShouldTimeOutAndDiscardTheLateLoad_WhenLoadingTakesTooLong() {
+        void timesOutAndDiscardsTheLateLoadWhenLoadingTakesTooLong() {
+            // Arrange
             FakePlayerDataPart.HeldLoad slowQuests = quests.holdNextLoad();
 
-            assertThat(shortTimeoutLogins.loadBeforeJoin(player)).isEqualTo(LoginResult.TIMED_OUT);
+            // Act
+            var result = shortTimeoutLogins.loadBeforeJoin(player);
+
+            // Assert
+            assertThat(result).isEqualTo(LoginResult.TIMED_OUT);
+
+            // Act
             slowQuests.complete();
 
+            // Assert
             assertThat(quests.isLoaded()).as("late result is discarded").isFalse();
             assertThat(quests.isUnloaded()).isTrue();
-            assertThat(logins.join(player)).isFalse();
+
+            // Act
+            var joined = logins.join(player);
+
+            // Assert
+            assertThat(joined).isFalse();
         }
 
         @Test
-        void loadBeforeJoin_ShouldFailAndRestoreTheInterruptFlag_WhenTheWaitingThreadIsInterrupted() {
+        void failsAndRestoresTheInterruptFlagWhenTheWaitingThreadIsInterrupted() {
+            // Arrange
             quests.holdNextLoad();
             Thread.currentThread().interrupt();
 
+            // Act
             LoginResult result = shortTimeoutLogins.loadBeforeJoin(player);
 
+            // Assert
             assertThat(Thread.interrupted()).as("interrupt flag is restored").isTrue();
             assertThat(result).isEqualTo(LoginResult.FAILED);
         }
 
         @Test
-        void loadBeforeJoin_ShouldFail_WhenANewerConnectionWon() throws Exception {
+        void failsWhenANewerConnectionWon() throws Exception {
+            // Arrange
             FakePlayerDataPart.HeldLoad olderQuests = quests.holdNextLoad();
+
+            // Act
             CompletableFuture<LoginResult> older = CompletableFuture.supplyAsync(
                     () -> logins.loadBeforeJoin(player), background);
             awaitTrue(() -> quests.loadsStarted() == 1);
@@ -107,6 +142,7 @@ class PlayerLoginServiceTest {
 
             olderQuests.complete();
 
+            // Assert
             assertThat(older.get(5, TimeUnit.SECONDS)).isEqualTo(LoginResult.FAILED);
             assertThat(newer.get(5, TimeUnit.SECONDS)).isEqualTo(LoginResult.LOADED);
             assertThat(quests.appliedLoads()).containsExactly(2);
@@ -117,37 +153,60 @@ class PlayerLoginServiceTest {
     class Join {
 
         @Test
-        void join_ShouldContinueTheLoadedLogin() {
+        void continuesTheLoadedLogin() {
+            // Arrange
             lifecycle.loadedLogin(player);
 
-            assertThat(logins.join(player)).isTrue();
+            // Act
+            var joined = logins.join(player);
+
+            // Assert
+            assertThat(joined).isTrue();
+
+            // Act
             lifecycle.scheduler.runPlayerTasks();
 
+            // Assert
             assertThat(lifecycle.readiness(player)).isEqualTo(READY);
         }
 
         @Test
-        void join_ShouldFail_WithoutAPreLogin() {
-            assertThat(logins.join(player)).isFalse();
+        void failsWithoutAPreLogin() {
+            // Act
+            var joined = logins.join(player);
+
+            // Assert
+            assertThat(joined).isFalse();
         }
 
         @Test
-        void loadedLogin_ShouldBeAbandoned_WhenNoJoinFollowsWithinTheGracePeriod() {
+        void isAbandonedWhenNoJoinFollowsWithinTheGracePeriod() {
+            // Arrange
             lifecycle.loadedLogin(player);
 
+            // Act
             lifecycle.scheduler.advanceTimeBy(PlayerDataLoader.JOIN_GRACE_PERIOD);
 
+            // Assert
             assertThat(quests.isUnloaded()).isTrue();
-            assertThat(logins.join(player)).isFalse();
+
+            // Act
+            var joined = logins.join(player);
+
+            // Assert
+            assertThat(joined).isFalse();
         }
 
         @Test
-        void gracePeriod_ShouldNotAffectAPlayerWhoJoinedInTime() {
+        void doesNotAffectAPlayerWhoJoinedInTime() {
+            // Arrange
             lifecycle.loadedLogin(player);
-            logins.join(player);
 
+            // Act
+            logins.join(player);
             lifecycle.scheduler.advanceTimeBy(PlayerDataLoader.JOIN_GRACE_PERIOD.plus(Duration.ofSeconds(1)));
 
+            // Assert
             assertThat(quests.isUnloaded()).isFalse();
             assertThat(lifecycle.coordinator.currentSession(player)).isPresent();
         }

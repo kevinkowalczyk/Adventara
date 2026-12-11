@@ -40,70 +40,96 @@ class PlayerDataPersistenceServiceTest {
     class Save {
 
         @Test
-        void save_ShouldMarkThePlayerClean() {
+        void marksThePlayerClean() {
+            // Arrange
             dirtyFlags.markDirty(player);
 
-            assertThat(persistence.save(player).join()).isTrue();
+            // Act
+            var saved = persistence.save(player).join();
 
+            // Assert
+            assertThat(saved).isTrue();
             assertThat(dirtyFlags.isDirty(player)).isFalse();
             assertThat(quests.saves()).isOne();
             assertThat(skills.saves()).isOne();
         }
 
         @Test
-        void save_ShouldKeepThePlayerDirty_WhenDataChangesWhileSaving() {
+        void keepsThePlayerDirtyWhenDataChangesWhileSaving() {
+            // Arrange
             dirtyFlags.markDirty(player);
             skills.duringNextSave(() -> dirtyFlags.markDirty(player));
 
-            assertThat(persistence.save(player).join()).isTrue();
+            // Act
+            var saved = persistence.save(player).join();
 
+            // Assert
+            assertThat(saved).isTrue();
             assertThat(dirtyFlags.isDirty(player)).isTrue();
         }
 
         @Test
-        void save_ShouldStopAndKeepThePlayerDirty_WhenAPartFails() {
+        void stopsAndKeepsThePlayerDirtyWhenAPartFails() {
+            // Arrange
             dirtyFlags.markDirty(player);
             quests.failNextSave();
 
-            assertThat(persistence.save(player).join()).isFalse();
+            // Act
+            var saved = persistence.save(player).join();
 
+            // Assert
+            assertThat(saved).isFalse();
             assertThat(dirtyFlags.isDirty(player)).isTrue();
             assertThat(skills.saves()).as("parts after the failing one").isZero();
         }
 
         @Test
-        void save_ShouldSucceedOnRetry_AfterAFailedSave() {
+        void succeedsOnRetryAfterAFailedSave() {
+            // Arrange
             onlineWithUnsavedChanges();
             quests.failNextSave();
             persistence.save(player).join();
 
-            assertThat(persistence.save(player).join()).isTrue();
+            // Act
+            var retried = persistence.save(player).join();
 
+            // Assert
+            assertThat(retried).isTrue();
             assertThat(dirtyFlags.isDirty(player)).isFalse();
             assertThat(quests.isUnloaded()).as("an online player stays loaded").isFalse();
         }
 
         @Test
-        void save_ShouldRunOnTheDatabaseExecutor() {
+        void runsOnTheDatabaseExecutor() {
+            // Arrange
             ManualExecutor database = useManualDatabase();
             dirtyFlags.markDirty(player);
 
+            // Act
             CompletableFuture<Boolean> save = persistence.save(player);
 
+            // Assert
             assertThat(quests.saves()).isZero();
+
+            // Act
             database.runNext();
+
+            // Assert
             assertThat(save.join()).isTrue();
         }
 
         @Test
-        void saveDirtyPlayers_ShouldSaveTheOthers_WhenOnePlayerFails() {
+        void savesTheOthersWhenOnePlayerFails() {
+            // Arrange
             UUID failingPlayer = UUID.randomUUID();
             dirtyFlags.markDirty(failingPlayer);
             dirtyFlags.markDirty(player);
             quests.failSavesOf(failingPlayer);
 
+            // Act
             persistence.saveDirtyPlayers().join();
 
+            // Assert
             assertThat(dirtyFlags.isDirty(failingPlayer)).isTrue();
             assertThat(dirtyFlags.isDirty(player)).isFalse();
         }
@@ -113,66 +139,86 @@ class PlayerDataPersistenceServiceTest {
     class Logout {
 
         @Test
-        void saveAndRemove_ShouldSaveAndUnload() {
+        void savesAndUnloads() {
+            // Arrange
             onlineWithUnsavedChanges();
 
+            // Act
             persistence.saveAndRemove(player).join();
 
+            // Assert
             assertThat(dirtyFlags.isDirty(player)).isFalse();
             assertThat(quests.isUnloaded()).isTrue();
             assertThat(skills.isUnloaded()).isTrue();
         }
 
         @Test
-        void saveAndRemove_ShouldKeepTheDataLoaded_WhenTheSaveFails() {
+        void keepsTheDataLoadedWhenTheSaveFails() {
+            // Arrange
             onlineWithUnsavedChanges();
             quests.failNextSave();
 
+            // Act & Assert
             assertThatThrownBy(() -> persistence.saveAndRemove(player).join())
                     .isInstanceOf(CompletionException.class);
 
+            // Assert
             assertThat(dirtyFlags.isDirty(player)).isTrue();
             assertThat(quests.isUnloaded()).isFalse();
         }
 
         @Test
-        void autosave_ShouldUnload_WhenItRetriesAFailedLogoutSave() {
+        void unloadsWhenItRetriesAFailedLogoutSave() {
+            // Arrange
             onlineWithUnsavedChanges();
             quests.failNextSave();
             persistence.saveAndRemove(player).exceptionally(ignored -> null).join();
 
-            assertThat(persistence.save(player).join()).isTrue();
+            // Act
+            var retried = persistence.save(player).join();
 
+            // Assert
+            assertThat(retried).isTrue();
             assertThat(quests.isUnloaded()).isTrue();
             assertThat(skills.isUnloaded()).isTrue();
         }
 
         @Test
-        void saveAndRemove_ShouldWaitForARunningAutosave() {
+        void waitsForARunningAutosave() {
+            // Arrange
             ManualExecutor database = useManualDatabase();
             onlineWithUnsavedChanges();
+
+            // Act
             CompletableFuture<Boolean> autosave = persistence.save(player);
             CompletableFuture<Void> logout = persistence.saveAndRemove(player);
-
             database.runNext();
 
+            // Assert
             assertThat(autosave.join()).isTrue();
             assertThat(logout).isNotDone();
+
+            // Act
             database.runNext();
             logout.join();
+
+            // Assert
             assertThat(quests.isUnloaded()).isTrue();
         }
 
         @Test
-        void saveAndRemove_ShouldSaveButNotUnload_WhenThePlayerLogsInAgainMeanwhile() {
+        void savesButDoesNotUnloadWhenThePlayerLogsInAgainMeanwhile() {
+            // Arrange
             ManualExecutor database = useManualDatabase();
             onlineWithUnsavedChanges();
-            CompletableFuture<Void> logout = persistence.saveAndRemove(player);
 
+            // Act
+            CompletableFuture<Void> logout = persistence.saveAndRemove(player);
             coordinator.beginPendingSession(player).orElseThrow();
             database.runNext();
             logout.join();
 
+            // Assert
             assertThat(dirtyFlags.isDirty(player)).isFalse();
             assertThat(quests.isUnloaded()).isFalse();
         }
@@ -182,13 +228,16 @@ class PlayerDataPersistenceServiceTest {
     class Load {
 
         @Test
-        void load_ShouldPublishOnlyTheNewestLogin() {
+        void publishesOnlyTheNewestLogin() {
+            // Arrange
             FakePlayerDataPart.HeldLoad firstQuests = quests.holdNextLoad();
+
+            // Act
             var firstLoad = PlayerLogins.load(persistence, pendingLogin());
             var secondLoad = PlayerLogins.load(persistence, pendingLogin());
-
             firstQuests.complete();
 
+            // Assert
             assertThat(firstLoad.join()).isFalse();
             assertThat(secondLoad.join()).isTrue();
             assertThat(quests.appliedLoads()).containsExactly(2);
@@ -196,38 +245,47 @@ class PlayerDataPersistenceServiceTest {
         }
 
         @Test
-        void load_ShouldMarkTheLoginFailed_WhenAPartCannotBeRead() {
+        void marksTheLoginFailedWhenAPartCannotBeRead() {
+            // Arrange
             quests.failNextLoad();
 
+            // Act & Assert
             assertThatThrownBy(() -> PlayerLogins.load(persistence, pendingLogin()).join())
                     .isInstanceOf(CompletionException.class);
 
+            // Assert
             assertThat(lifecycle.readiness(player)).isEqualTo(FAILED);
             assertThat(skills.failedLoadNotifications()).isOne();
             assertThat(skills.isLoaded()).as("all parts are published together or not at all").isFalse();
         }
 
         @Test
-        void load_ShouldIgnoreAFailure_OfASupersededLogin() {
+        void ignoresAFailureOfASupersededLogin() {
+            // Arrange
             FakePlayerDataPart.HeldLoad olderQuests = quests.holdNextLoad();
+
+            // Act
             var olderLoad = PlayerLogins.load(persistence, pendingLogin());
             var newerLoad = PlayerLogins.load(persistence, pendingLogin());
-
             olderQuests.fail();
 
+            // Assert
             assertThat(olderLoad).isCompletedExceptionally();
             assertThat(newerLoad.join()).isTrue();
             assertThat(lifecycle.readiness(player)).isEqualTo(LOADING);
         }
 
         @Test
-        void load_ShouldAdoptUnsavedData_WhenThePreviousLogoutCouldNotSave() {
+        void adoptsUnsavedDataWhenThePreviousLogoutCouldNotSave() {
+            // Arrange
             onlineWithUnsavedChanges();
             quests.failNextSave();
             persistence.saveAndRemove(player).exceptionally(ignored -> null).join();
 
+            // Act
             var reload = PlayerLogins.load(persistence, pendingLogin()).join();
 
+            // Assert
             assertThat(reload).isTrue();
             assertThat(quests.appliedLoads())
                     .as("the database is older than the cache, so it is not read")
@@ -239,43 +297,56 @@ class PlayerDataPersistenceServiceTest {
     class AbandonedLogin {
 
         @Test
-        void unloadAbandoned_ShouldRemoveWhatTheLoadPublished() {
+        void removesWhatTheLoadPublished() {
+            // Arrange
             var login = pendingLogin();
             PlayerLogins.load(persistence, login).join();
             coordinator.abandon(login);
 
+            // Act
             persistence.unloadAbandoned(login).join();
 
+            // Assert
             assertThat(quests.isUnloaded()).isTrue();
             assertThat(skills.isUnloaded()).isTrue();
         }
 
         @Test
-        void unloadAbandoned_ShouldRunAfterTheLoad_AndKeepItFromPublishing() {
+        void runsAfterTheLoadAndKeepsItFromPublishing() {
+            // Arrange
             FakePlayerDataPart.HeldLoad heldQuests = quests.holdNextLoad();
             var login = pendingLogin();
+
+            // Act
             var load = PlayerLogins.load(persistence, login);
             coordinator.abandon(login);
             var unload = persistence.unloadAbandoned(login);
-
             heldQuests.complete();
 
+            // Assert
             assertThat(load.join()).isFalse();
+
+            // Act
             unload.join();
+
+            // Assert
             assertThat(quests.isLoaded()).isFalse();
             assertThat(quests.isUnloaded()).isTrue();
         }
 
         @Test
-        void unloadAbandoned_ShouldKeepUnsavedDataOfThePreviousLogin() {
+        void keepsUnsavedDataOfThePreviousLogin() {
+            // Arrange
             onlineWithUnsavedChanges();
             quests.failNextSave();
             persistence.saveAndRemove(player).exceptionally(ignored -> null).join();
             var login = pendingLogin();
             coordinator.abandon(login);
 
+            // Act
             persistence.unloadAbandoned(login).join();
 
+            // Assert
             assertThat(dirtyFlags.isDirty(player)).isTrue();
             assertThat(quests.isUnloaded()).isFalse();
         }
@@ -285,85 +356,109 @@ class PlayerDataPersistenceServiceTest {
     class Reconcile {
 
         @Test
-        void load_ShouldRunReconcileOnce_WhileTheLoginIsStillCurrent() {
+        void runsReconcileOnceWhileTheLoginIsStillCurrent() {
+            // Arrange
             var login = pendingLogin();
             AtomicInteger reconciles = new AtomicInteger();
 
-            assertThat(persistence.load(login, reconciles::incrementAndGet).join()).isTrue();
+            // Act
+            var loaded = persistence.load(login, reconciles::incrementAndGet).join();
 
+            // Assert
+            assertThat(loaded).isTrue();
             assertThat(reconciles).hasValue(1);
         }
 
         @Test
-        void load_ShouldNotReconcile_WhenTheDataWasNotApplied() {
+        void doesNotReconcileWhenTheDataWasNotApplied() {
+            // Arrange
             FakePlayerDataPart.HeldLoad olderQuests = quests.holdNextLoad();
+
+            // Act
             var olderLoad = persistence.load(pendingLogin(), failIfRun());
             var newerLoad = PlayerLogins.load(persistence, pendingLogin());
-
             olderQuests.complete();
 
+            // Assert
             assertThat(olderLoad.join()).isFalse();
             assertThat(newerLoad.join()).isTrue();
         }
 
         @Test
-        void load_ShouldNotReconcile_WhenANewerLoginStartsBeforeReconcileRuns() {
+        void doesNotReconcileWhenANewerLoginStartsBeforeReconcileRuns() {
+            // Arrange
             ManualExecutor database = useManualDatabase();
             AtomicInteger reconciles = new AtomicInteger();
-            var load = persistence.load(pendingLogin(), reconciles::incrementAndGet);
 
+            // Act
+            var load = persistence.load(pendingLogin(), reconciles::incrementAndGet);
             pendingLogin();
             database.runNext();
 
+            // Assert
             assertThat(reconciles).hasValue(0);
             assertThat(load.join()).isFalse();
         }
 
         @Test
-        void load_ShouldReturnFalse_WhenTheLoginIsAbandonedWhileReconcileRuns() {
+        void returnsFalseWhenTheLoginIsAbandonedWhileReconcileRuns() {
+            // Arrange
             var login = pendingLogin();
             AtomicBoolean reconciled = new AtomicBoolean();
 
+            // Act
             var load = persistence.load(login, () -> {
                 reconciled.set(true);
                 coordinator.abandon(login);
             });
 
+            // Assert
             assertThat(load.join()).isFalse();
             assertThat(reconciled).isTrue();
         }
 
         @Test
-        void load_ShouldFailWithoutMarkingTheLoginFailed_WhenReconcileThrows() {
+        void failsWithoutMarkingTheLoginFailedWhenReconcileThrows() {
+            // Act
             var load = persistence.load(pendingLogin(), () -> {
                 throw new IllegalStateException("statuses cannot be stored");
             });
 
+            // Assert
             assertThatThrownBy(load::join).isInstanceOf(CompletionException.class);
-
             assertThat(lifecycle.readiness(player)).isEqualTo(LOADING);
             assertThat(quests.failedLoadNotifications()).isZero();
         }
 
         @Test
         @Timeout(10)
-        void load_ShouldNotBlockANewLogin_WhileReconcileRuns() throws Exception {
+        void doesNotBlockANewLoginWhileReconcileRuns() throws Exception {
+            // Arrange
             var login = pendingLogin();
             CountDownLatch workStarted = new CountDownLatch(1);
             CountDownLatch finishWork = new CountDownLatch(1);
             ExecutorService workers = Executors.newFixedThreadPool(2);
             try {
+                // Act
                 var running = workers.submit(() -> persistence.load(login, () -> {
                     workStarted.countDown();
                     awaitQuietly(finishWork);
                 }).join());
+
+                // Assert
                 assertThat(workStarted.await(5, TimeUnit.SECONDS)).isTrue();
 
+                // Act
                 var newLogin = workers.submit(this::pendingLoginOnOtherThread);
 
+                // Assert
                 assertThat(newLogin.get(1, TimeUnit.SECONDS).generation())
                         .isGreaterThan(login.generation());
+
+                // Act
                 finishWork.countDown();
+
+                // Assert
                 assertThat(running.get(5, TimeUnit.SECONDS)).isFalse();
             } finally {
                 finishWork.countDown();
