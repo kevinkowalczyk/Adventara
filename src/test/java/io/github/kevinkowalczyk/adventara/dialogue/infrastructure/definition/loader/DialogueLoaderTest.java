@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.lo
 
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -18,82 +19,86 @@ class DialogueLoaderTest {
     @TempDir
     Path dataFolder;
 
-    @Test
-    void loadAll_ShouldLoadYmlAndYamlFilesInRequestedOrder() throws IOException {
-        // Arrange
-        writeDialogue("miner.yml", "miner");
-        writeDialogue("farmer.yaml", "farmer");
-        DialogueLoader loader = loader();
+    @Nested
+    class LoadAll {
 
-        // Act
-        List<DialogueConfig> dialogues = loader.loadAll(List.of("farmer.yaml", "miner.yml"));
+        @Test
+        void loadsYmlAndYamlFilesInRequestedOrder() throws IOException {
+            // Arrange
+            writeDialogue("miner.yml", "miner");
+            writeDialogue("farmer.yaml", "farmer");
+            DialogueLoader loader = loader();
 
-        // Assert
-        assertThat(dialogues)
-                .as("both YAML extensions should load in the supplied order")
-                .extracting(DialogueConfig::getId)
-                .containsExactly("farmer", "miner");
-    }
+            // Act
+            List<DialogueConfig> dialogues = loader.loadAll(List.of("farmer.yaml", "miner.yml"));
 
-    @Test
-    void loadAll_ShouldIgnoreNonYamlNames() throws IOException {
-        // Arrange
-        writeDialogue("miner.yml", "miner");
-        DialogueLoader loader = loader();
+            // Assert
+            assertThat(dialogues)
+                    .as("both YAML extensions should load in the supplied order")
+                    .extracting(DialogueConfig::getId)
+                    .containsExactly("farmer", "miner");
+        }
 
-        // Act
-        List<DialogueConfig> dialogues = loader.loadAll(List.of("notes.txt", "miner.yml"));
+        @Test
+        void ignoresNonYamlNames() throws IOException {
+            // Arrange
+            writeDialogue("miner.yml", "miner");
+            DialogueLoader loader = loader();
 
-        // Assert
-        assertThat(dialogues)
-                .as("non-YAML names should be ignored without opening a file")
-                .extracting(DialogueConfig::getId)
-                .containsExactly("miner");
-    }
+            // Act
+            List<DialogueConfig> dialogues = loader.loadAll(List.of("notes.txt", "miner.yml"));
 
-    @Test
-    void loadAll_ShouldSkipMalformedDialogueAndContinue() throws IOException {
-        // Arrange
-        writeFile("broken.yml", "id: [invalid");
-        writeDialogue("miner.yml", "miner");
-        DialogueLoader loader = loader();
+            // Assert
+            assertThat(dialogues)
+                    .as("non-YAML names should be ignored without opening a file")
+                    .extracting(DialogueConfig::getId)
+                    .containsExactly("miner");
+        }
 
-        // Act
-        List<DialogueConfig> dialogues = loader.loadAll(List.of("broken.yml", "miner.yml"));
+        @Test
+        void skipsMalformedDialogueAndContinues() throws IOException {
+            // Arrange
+            writeFile("broken.yml", "id: [invalid");
+            writeDialogue("miner.yml", "miner");
+            DialogueLoader loader = loader();
 
-        // Assert
-        assertThat(dialogues)
-                .as("a parse error should not prevent later dialogues from loading")
-                .extracting(DialogueConfig::getId)
-                .containsExactly("miner");
-    }
+            // Act
+            List<DialogueConfig> dialogues = loader.loadAll(List.of("broken.yml", "miner.yml"));
 
-    @Test
-    void loadAll_ShouldPropagateIoFailureForMissingYamlFile() {
-        // Arrange
-        DialogueLoader loader = loader();
+            // Assert
+            assertThat(dialogues)
+                    .as("a parse error should not prevent later dialogues from loading")
+                    .extracting(DialogueConfig::getId)
+                    .containsExactly("miner");
+        }
 
-        // Act
-        Throwable thrown = catchThrowable(() -> loader.loadAll(List.of("missing.yml")));
+        @Test
+        void propagatesIoFailureForMissingYamlFile() {
+            // Arrange
+            DialogueLoader loader = loader();
 
-        // Assert
-        assertThat(thrown)
-                .as("missing YAML files should surface an I/O failure")
-                .isInstanceOf(IOException.class);
-    }
+            // Act
+            Throwable thrown = catchThrowable(() -> loader.loadAll(List.of("missing.yml")));
 
-    @Test
-    void loadAll_ShouldReturnEmptyListForNoNames() throws IOException {
-        // Arrange
-        DialogueLoader loader = loader();
+            // Assert
+            assertThat(thrown)
+                    .as("missing YAML files should surface an I/O failure")
+                    .isInstanceOf(IOException.class);
+        }
 
-        // Act
-        List<DialogueConfig> dialogues = loader.loadAll(List.of());
+        @Test
+        void returnsEmptyListForNoNames() throws IOException {
+            // Arrange
+            DialogueLoader loader = loader();
 
-        // Assert
-        assertThat(dialogues)
-                .as("an empty file list should load no dialogues")
-                .isEmpty();
+            // Act
+            List<DialogueConfig> dialogues = loader.loadAll(List.of());
+
+            // Assert
+            assertThat(dialogues)
+                    .as("an empty file list should load no dialogues")
+                    .isEmpty();
+        }
     }
 
     private DialogueLoader loader() {
@@ -115,6 +120,4 @@ class DialogueLoaderTest {
         Path dialogueFolder = Files.createDirectories(dataFolder.resolve("dialogues"));
         Files.writeString(dialogueFolder.resolve(fileName), contents);
     }
-
-
 }

@@ -16,25 +16,29 @@ import org.junit.jupiter.api.Test;
 
 class DialogueInputListenerMockBukkitTest extends MockBukkitTestBase {
     @Test
-    void inputEventPassesNeutralInputAndDialogueJumpIsConsumedAsChoice() {
+    void passesInputAndConsumesTheDialogueJumpAsAChoice() {
+        // Arrange
         var player = server.addPlayer();
         DialogueSessionQuery sessions = id -> id.equals(player.getUniqueId());
         var conversations = new RecordingDialogueConversationUseCase();
         var locks = new FakeDialogueMovementLock();
         server.getPluginManager().registerEvents(new DialogueInputListener(conversations, sessions, locks), plugin);
 
+        // Act
         server.getPluginManager().callEvent(new PlayerInputEvent(player,
                 new FixedInput(true, false, false, false, true, true, false)));
         var jump = new PlayerJumpEvent(player, player.getLocation(), player.getLocation().clone().add(0, 1, 0));
         server.getPluginManager().callEvent(jump);
 
+        // Assert
         assertThat(conversations.inputs()).containsExactly(new RecordingDialogueConversationUseCase.InputCall(
                 player.getUniqueId(), new DialogueInput(true, false, true, true)));
         assertThat(jump.isCancelled()).isTrue();
     }
 
     @Test
-    void movementLockCancelsTranslationButAllowsOrientationToUpdate() {
+    void cancelsTranslationButAllowsOrientationToUpdate() {
+        // Arrange
         var player = server.addPlayer();
         var conversations = new RecordingDialogueConversationUseCase();
         var locks = new FakeDialogueMovementLock();
@@ -44,10 +48,12 @@ class DialogueInputListenerMockBukkitTest extends MockBukkitTestBase {
         Location to = from.clone().add(2, 0, 0);
         to.setYaw(45);
         var event = new PlayerMoveEvent(player, from, to);
-
         server.getPluginManager().registerEvents(listener, plugin);
+
+        // Act
         server.getPluginManager().callEvent(event);
 
+        // Assert
         assertThat(event.isCancelled()).isTrue();
         assertThat(event.getFrom().getX()).isEqualTo(from.getX());
         assertThat(event.getFrom().getYaw()).isEqualTo(45.0f);

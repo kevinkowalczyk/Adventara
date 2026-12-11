@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class DialogueSessionTest {
@@ -29,70 +30,119 @@ class DialogueSessionTest {
         return DialogueSession.begin(UUID.randomUUID(), NpcId.of("npc"), "Miner", dialogue, node, held);
     }
 
-    @Test
-    void transition_ShouldIgnoreKeysThatWereAlreadyHeldAtTheStart() {
-        DialogueSession session = session(JUMP, choice("A"));
+    @Nested
+    class Transition {
 
-        assertThat(session.transition(JUMP)).isEqualTo(InputTransition.NONE);
-        assertThat(session.withInput(DialogueInput.NONE).transition(JUMP))
-                .isEqualTo(InputTransition.CONFIRM);
+        @Test
+        void ignoresKeysThatWereAlreadyHeldAtTheStart() {
+            // Arrange
+            DialogueSession session = session(JUMP, choice("A"));
+
+            // Act
+            InputTransition heldJump = session.transition(JUMP);
+            InputTransition freshJump = session.withInput(DialogueInput.NONE).transition(JUMP);
+
+            // Assert
+            assertThat(heldJump).isEqualTo(InputTransition.NONE);
+            assertThat(freshJump).isEqualTo(InputTransition.CONFIRM);
+        }
+
+        @Test
+        void prefersLeaveOverConfirmOverMovement() {
+            // Arrange
+            DialogueSession session = session(DialogueInput.NONE, choice("A"));
+            DialogueInput all = new DialogueInput(true, false, true, true);
+
+            // Act
+            InputTransition leave = session.transition(all);
+            InputTransition confirm = session.transition(new DialogueInput(true, false, true, false));
+            InputTransition up = session.transition(FORWARD);
+            InputTransition down = session.transition(BACKWARD);
+            InputTransition sneak = session.transition(SNEAK);
+
+            // Assert
+            assertThat(leave).isEqualTo(InputTransition.LEAVE);
+            assertThat(confirm).isEqualTo(InputTransition.CONFIRM);
+            assertThat(up).isEqualTo(InputTransition.MOVE_UP);
+            assertThat(down).isEqualTo(InputTransition.MOVE_DOWN);
+            assertThat(sneak).isEqualTo(InputTransition.LEAVE);
+        }
+
+        @Test
+        void cancelsSimultaneousUpAndDown() {
+            // Arrange
+            DialogueSession session = session(DialogueInput.NONE, choice("A"));
+
+            // Act
+            InputTransition transition = session.transition(new DialogueInput(true, true, false, false));
+
+            // Assert
+            assertThat(transition).isEqualTo(InputTransition.NONE);
+        }
     }
 
-    @Test
-    void transition_ShouldPreferLeaveOverConfirmOverMovement() {
-        DialogueSession session = session(DialogueInput.NONE, choice("A"));
-        DialogueInput all = new DialogueInput(true, false, true, true);
+    @Nested
+    class SelectionAfter {
 
-        assertThat(session.transition(all)).isEqualTo(InputTransition.LEAVE);
-        assertThat(session.transition(new DialogueInput(true, false, true, false)))
-                .isEqualTo(InputTransition.CONFIRM);
-        assertThat(session.transition(FORWARD)).isEqualTo(InputTransition.MOVE_UP);
-        assertThat(session.transition(BACKWARD)).isEqualTo(InputTransition.MOVE_DOWN);
-        assertThat(session.transition(SNEAK)).isEqualTo(InputTransition.LEAVE);
+        @Test
+        void wrapsAroundTheChoices() {
+            // Arrange
+            DialogueSession session = session(DialogueInput.NONE, choice("A"), choice("B"), choice("C"));
+
+            // Act
+            int wrappedUp = session.selectionAfter(-1);
+            int wrappedDown = session.withSelection(2).selectionAfter(1);
+
+            // Assert
+            assertThat(wrappedUp).isEqualTo(2);
+            assertThat(wrappedDown).isZero();
+        }
+
+        @Test
+        void keepsTheIndexWithoutChoices() {
+            // Act
+            int selection = session(DialogueInput.NONE).selectionAfter(1);
+
+            // Assert
+            assertThat(selection).isZero();
+        }
     }
 
-    @Test
-    void transition_ShouldCancelSimultaneousUpAndDown() {
-        DialogueSession session = session(DialogueInput.NONE, choice("A"));
+    @Nested
+    class AtNode {
 
-        assertThat(session.transition(new DialogueInput(true, true, false, false)))
-                .isEqualTo(InputTransition.NONE);
+        @Test
+        void advancesTheRevisionAndResetsTheSelection() {
+            // Arrange
+            DialogueSession session = session(DialogueInput.NONE, choice("A"), choice("B")).withSelection(1);
+            DialogueNode next = new DialogueNode("Next", List.of(choice("C")));
+
+            // Act
+            DialogueSession moved = session.atNode("other", next);
+
+            // Assert
+            assertThat(moved.revision()).isEqualTo(1);
+            assertThat(moved.selectedIndex()).isZero();
+            assertThat(moved.nodeKey()).isEqualTo("other");
+            assertThat(moved.visibleNode()).isSameAs(next);
+            assertThat(moved.id()).isEqualTo(session.id());
+        }
     }
 
-    @Test
-    void selectionAfter_ShouldWrapAroundTheChoices() {
-        DialogueSession session = session(DialogueInput.NONE, choice("A"), choice("B"), choice("C"));
+    @Nested
+    class WithVisibleNode {
 
-        assertThat(session.selectionAfter(-1)).isEqualTo(2);
-        assertThat(session.withSelection(2).selectionAfter(1)).isZero();
-    }
+        @Test
+        void keepsTheRevision() {
+            // Arrange
+            DialogueSession session = session(DialogueInput.NONE, choice("A"), choice("B"));
 
-    @Test
-    void selectionAfter_ShouldKeepTheIndexWithoutChoices() {
-        assertThat(session(DialogueInput.NONE).selectionAfter(1)).isZero();
-    }
+            // Act
+            DialogueSession refreshed = session.withVisibleNode(
+                    new DialogueNode("Hello", List.of(choice("A"))), 0);
 
-    @Test
-    void atNode_ShouldAdvanceTheRevisionAndResetTheSelection() {
-        DialogueSession session = session(DialogueInput.NONE, choice("A"), choice("B")).withSelection(1);
-        DialogueNode next = new DialogueNode("Next", List.of(choice("C")));
-
-        DialogueSession moved = session.atNode("other", next);
-
-        assertThat(moved.revision()).isEqualTo(1);
-        assertThat(moved.selectedIndex()).isZero();
-        assertThat(moved.nodeKey()).isEqualTo("other");
-        assertThat(moved.visibleNode()).isSameAs(next);
-        assertThat(moved.id()).isEqualTo(session.id());
-    }
-
-    @Test
-    void withVisibleNode_ShouldKeepTheRevision() {
-        DialogueSession session = session(DialogueInput.NONE, choice("A"), choice("B"));
-
-        DialogueSession refreshed = session.withVisibleNode(
-                new DialogueNode("Hello", List.of(choice("A"))), 0);
-
-        assertThat(refreshed.revision()).isEqualTo(session.revision());
+            // Assert
+            assertThat(refreshed.revision()).isEqualTo(session.revision());
+        }
     }
 }

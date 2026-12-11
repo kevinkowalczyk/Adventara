@@ -15,12 +15,14 @@ import org.junit.jupiter.api.Test;
 
 class DialogueQuitListenerMockBukkitTest extends MockBukkitTestBase {
     @Test
-    void quitDeathTeleportAndWorldChangeAllEndTheCurrentDialogue() {
+    void endsTheCurrentDialogueOnQuitDeathTeleportAndWorldChange() {
+        // Arrange
         var player = server.addPlayer();
         var nextWorld = server.addSimpleWorld("nether");
         var conversations = new RecordingDialogueConversationUseCase();
         server.getPluginManager().registerEvents(new DialogueQuitListener(conversations), plugin);
 
+        // Act
         server.getPluginManager().callEvent(new PlayerQuitEvent(player, net.kyori.adventure.text.Component.empty()));
         server.getPluginManager().callEvent(new PlayerDeathEvent(player,
                 DamageSource.builder(DamageType.GENERIC).build(), List.of(), 0,
@@ -29,6 +31,7 @@ class DialogueQuitListenerMockBukkitTest extends MockBukkitTestBase {
                 player.getLocation().clone().add(1, 0, 0)));
         server.getPluginManager().callEvent(new PlayerChangedWorldEvent(player, nextWorld));
 
+        // Assert
         assertThat(conversations.ended()).containsExactly(
                 player.getUniqueId(), player.getUniqueId(), player.getUniqueId(), player.getUniqueId());
     }
