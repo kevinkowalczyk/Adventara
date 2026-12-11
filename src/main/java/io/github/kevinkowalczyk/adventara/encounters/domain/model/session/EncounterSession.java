@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.domain.model.session;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.Objects;
 import java.util.Set;
@@ -10,7 +11,7 @@ public record EncounterSession(
         UUID id,
         UUID playerId,
         NpcId npcId,
-        String encounterId,
+        EncounterId encounterId,
         EncounterSessionState state,
         Set<UUID> entityIds,
         EncounterWaveProgress wave

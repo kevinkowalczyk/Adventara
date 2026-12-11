@@ -15,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterSess
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterEnemy;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.application.model.EncounterStartResult;
@@ -87,7 +88,7 @@ public class EncounterSessionServiceContextTest {
             context.refresh();
             // Act
             EncounterSessionService service = context.getBean(EncounterSessionService.class);
-            EncounterStartResult result = service.start(UUID.randomUUID(), NpcId.of("farmer"), "unknown")
+            EncounterStartResult result = service.start(UUID.randomUUID(), NpcId.of("farmer"), EncounterId.of("unknown"))
                     .toCompletableFuture().join();
             // Assert
             assertEquals(EncounterStartResult.UNKNOWN_ENCOUNTER, result);
@@ -97,7 +98,7 @@ public class EncounterSessionServiceContextTest {
     @Test
     void service_ShouldNotifyLifecycleObserversForDirectStartWithoutDialogueRequest() {
         // Arrange
-        Encounter encounter = new Encounter("rescue",
+        Encounter encounter = new Encounter(EncounterId.of("rescue"),
                 new EncounterSpawn("world", new EncounterCenter(10, 20), 8),
                 List.of(new EncounterWave(0,
                         List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
@@ -117,9 +118,9 @@ public class EncounterSessionServiceContextTest {
             context.refresh();
             EncounterSessionService service = context.getBean(EncounterSessionService.class);
             // Act
-            EncounterStartResult result = service.start(UUID.randomUUID(), NpcId.of("farmer"), "rescue")
+            EncounterStartResult result = service.start(UUID.randomUUID(), NpcId.of("farmer"), EncounterId.of("rescue"))
                     .toCompletableFuture().join();
-            UUID sessionId = service.findSession("rescue").orElseThrow().id();
+            UUID sessionId = service.findSession(EncounterId.of("rescue")).orElseThrow().id();
             boolean stopped = service.stop(sessionId).toCompletableFuture().join();
             // Assert
             assertEquals(EncounterStartResult.STARTED, result);
@@ -137,7 +138,7 @@ public class EncounterSessionServiceContextTest {
     @Test
     void closingContext_ShouldStopLiveSessionsThroughPreDestroy() {
         // Arrange
-        Encounter encounter = new Encounter("rescue",
+        Encounter encounter = new Encounter(EncounterId.of("rescue"),
                 new EncounterSpawn("world", new EncounterCenter(10, 20), 8),
                 List.of(new EncounterWave(0,
                         List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
@@ -156,7 +157,7 @@ public class EncounterSessionServiceContextTest {
             context.refresh();
             EncounterSessionService service = context.getBean(EncounterSessionService.class);
             UUID playerId = UUID.randomUUID();
-            service.start(playerId, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+            service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
             // Act
             context.close();
             // Assert

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.bukkit.listener;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionQuery;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import org.bukkit.Bukkit;
@@ -38,10 +39,10 @@ public class EncounterTargetListener implements Listener {
         if (sessionId == null) {
             return;
         }
-        String encounterId = data.get(encounterKey, PersistentDataType.STRING);
-        EncounterSession session = encounterId == null
+        String storedEncounterId = data.get(encounterKey, PersistentDataType.STRING);
+        EncounterSession session = storedEncounterId == null
                 ? null
-                : encounters.findSession(encounterId).filter(current -> current.id().toString().equals(sessionId)).orElse(null);
+                : encounters.findSession(EncounterId.of(storedEncounterId)).filter(current -> current.id().toString().equals(sessionId)).orElse(null);
 
         if (session == null || session.state() == EncounterSessionState.STOPPING) {
             event.setTarget(null);

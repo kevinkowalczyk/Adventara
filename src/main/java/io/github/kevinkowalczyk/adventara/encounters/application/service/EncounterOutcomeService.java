@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.application.service;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterStatusStore;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterOutcomeRecorder;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.util.UUID;
@@ -20,23 +21,23 @@ public class EncounterOutcomeService implements EncounterOutcomeRecorder {
     private final DomainEventPublisher events;
 
     @Override
-    public boolean completeEncounter(UUID player, String encounterId) {
+    public boolean completeEncounter(UUID player, EncounterId encounterId) {
         return transitionTo(player, encounterId, EncounterStatus.COMPLETED);
     }
 
     @Override
-    public boolean failEncounter(UUID player, String encounterId) {
+    public boolean failEncounter(UUID player, EncounterId encounterId) {
         return transitionTo(player, encounterId, EncounterStatus.FAILED);
     }
 
-    private boolean transitionTo(UUID player, String encounterId, EncounterStatus status) {
+    private boolean transitionTo(UUID player, EncounterId encounterId, EncounterStatus status) {
         return statuses.get(player, encounterId)
                 .filter(previous -> previous.canTransitionTo(status))
                 .map(previous -> commit(player, encounterId, previous, status))
                 .orElse(false);
     }
 
-    private boolean commit(UUID player, String encounterId,
+    private boolean commit(UUID player, EncounterId encounterId,
                            EncounterStatus expected, EncounterStatus status) {
         if (!statuses.compareAndSet(player, encounterId, expected, status)) {
             return false;

@@ -14,6 +14,7 @@ import io.github.kevinkowalczyk.adventara.TaskHandle;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterEnemy;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterOutcome;
@@ -25,7 +26,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class EncounterSessionRuntimeTest {
-    private final Encounter encounter = new Encounter("rescue",
+    private final Encounter encounter = new Encounter(EncounterId.of("rescue"),
             new EncounterSpawn("world", new EncounterCenter(10, 20), 8),
             List.of(new EncounterWave(0, List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1))),
                     new EncounterWave(5, List.of(new EncounterEnemy(EnemyKey.minecraft("skeleton"), 1)))),

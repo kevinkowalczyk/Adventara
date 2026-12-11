@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterEnemy;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
@@ -23,7 +24,7 @@ public class EncounterMapper implements Function<EncounterConfig, Encounter> {
     public Encounter apply(EncounterConfig config) {
         var spawn = config.getSpawn();
         var center = spawn.getCenter();
-        return new Encounter(config.getId(),
+        return new Encounter(EncounterId.of(config.getId()),
                 new EncounterSpawn(spawn.getWorld(),
                         new EncounterCenter(center.getX(), center.getZ()), spawn.getRadius()),
                 config.getWaves().stream().map(this::mapWave).toList(),

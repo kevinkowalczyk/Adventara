@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -243,7 +244,7 @@ class DialogueConversationServiceTest {
 
     @Test
     void confirm_ShouldPublishExactlyOneEncounterRequest() {
-        givenDialogue(new DialogueChoice("Fight", null, null, "farmer_rescue",
+        givenDialogue(new DialogueChoice("Fight", null, null, EncounterId.of("farmer_rescue"),
                 DialogueAction.START_ENCOUNTER, List.of()));
         service.start(PLAYER, NPC, NONE);
 
@@ -253,7 +254,7 @@ class DialogueConversationServiceTest {
                 .satisfies(event -> {
                     assertThat(event.getPlayer()).isEqualTo(PLAYER);
                     assertThat(event.npcId()).isEqualTo(NPC);
-                    assertThat(event.encounterId()).isEqualTo("farmer_rescue");
+                    assertThat(event.encounterId()).isEqualTo(EncounterId.of("farmer_rescue"));
                 });
     }
 

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.service;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -107,7 +108,7 @@ class DialogueQuestMenuQueryServiceTest {
     private static Stream<Condition> unmetConditions() {
         return Stream.of(new QuestCondition(QuestId.of("earlier"), QuestStatus.COMPLETED),
                 new SkillCondition(SkillType.MINING, 3),
-                new EncounterCondition("farmer_rescue", EncounterStatus.COMPLETED));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), EncounterStatus.COMPLETED));
     }
 
     private static Stream<DialogueAction> actions() {

@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
@@ -23,8 +24,8 @@ class EncounterCacheTest {
             UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f3");
     private static final UUID OTHER_PLAYER_ID =
             UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f4");
-    private static final String FARMER = "farmer_rescue";
-    private static final String GUARD = "guard_rescue";
+    private static final EncounterId FARMER = EncounterId.of("farmer_rescue");
+    private static final EncounterId GUARD = EncounterId.of("guard_rescue");
     private final PlayerDataCache playerDataCache = new PlayerDataCache();
     private final EncounterCache cache = new EncounterCache(playerDataCache);
 
@@ -76,7 +77,7 @@ class EncounterCacheTest {
         assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, null,
                 EncounterStatus.INCOMPLETE, EncounterStatus.FAILED))
                 .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, " ",
+        assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, EncounterId.of(" "),
                 EncounterStatus.INCOMPLETE, EncounterStatus.FAILED))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> cache.compareAndSet(PLAYER_ID, FARMER,
@@ -147,7 +148,7 @@ class EncounterCacheTest {
     @Test
     void putAll_ShouldInitializeCleanDataAndDetachCallerMap() {
         // Arrange
-        Map<String, EncounterStatus> loaded = new HashMap<>(
+        Map<EncounterId, EncounterStatus> loaded = new HashMap<>(
                 Map.of(FARMER, EncounterStatus.INCOMPLETE));
         // Act
         cache.putAll(new PlayerEncounterStatuses(PLAYER_ID, loaded));
@@ -182,7 +183,7 @@ class EncounterCacheTest {
                 Map.of(GUARD, EncounterStatus.FAILED, FARMER, EncounterStatus.COMPLETED));
         assertThat(cache.getAll(OTHER_PLAYER_ID).statuses())
                 .containsExactlyEntriesOf(Map.of(FARMER, EncounterStatus.FAILED));
-        assertThat(cache.get(PLAYER_ID, "missing")).isEmpty();
+        assertThat(cache.get(PLAYER_ID, EncounterId.of("missing"))).isEmpty();
         assertThat(playerDataCache.isDirty(OTHER_PLAYER_ID)).isFalse();
     }
 
@@ -192,7 +193,7 @@ class EncounterCacheTest {
         cache.putAll(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.INCOMPLETE)));
         cache.putAll(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.FAILED)));
         // Act
-        Map<String, EncounterStatus> playerSnapshot = cache.getAll(PLAYER_ID).statuses();
+        Map<EncounterId, EncounterStatus> playerSnapshot = cache.getAll(PLAYER_ID).statuses();
         List<PlayerEncounterStatuses> allSnapshot = cache.getAllCached();
         cache.put(PLAYER_ID, FARMER, EncounterStatus.COMPLETED);
         cache.remove(OTHER_PLAYER_ID).statuses();
@@ -217,10 +218,10 @@ class EncounterCacheTest {
         cache.putAll(new PlayerEncounterStatuses(OTHER_PLAYER_ID, Map.of(GUARD, EncounterStatus.FAILED)));
         long dirtyVersion = playerDataCache.getDirtyVersion(PLAYER_ID);
         // Act
-        Map<String, EncounterStatus> removed = cache.remove(PLAYER_ID).statuses();
+        Map<EncounterId, EncounterStatus> removed = cache.remove(PLAYER_ID).statuses();
         cache.putAll(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.INCOMPLETE)));
         cache.remove(PLAYER_ID).statuses();
-        Map<String, EncounterStatus> repeatedRemoval = cache.remove(PLAYER_ID).statuses();
+        Map<EncounterId, EncounterStatus> repeatedRemoval = cache.remove(PLAYER_ID).statuses();
         // Assert
         assertThat(removed).containsExactlyEntriesOf(Map.of(FARMER, EncounterStatus.COMPLETED));
         assertThatThrownBy(removed::clear).isInstanceOf(UnsupportedOperationException.class);
@@ -242,29 +243,19 @@ class EncounterCacheTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "\t\n"})
-    void invalidKeys_ShouldBeRejectedWithoutPartialMutation(String key) {
-        // Arrange
-        cache.putAll(new PlayerEncounterStatuses(PLAYER_ID, Map.of(FARMER, EncounterStatus.COMPLETED)));
-        Map<String, EncounterStatus> invalidLoad = Map.of(
-                GUARD, EncounterStatus.FAILED, key, EncounterStatus.INCOMPLETE);
+    void blankKeys_ShouldBeRejectedBeforeReachingTheCache(String key) {
         // Act / Assert
-        assertThatThrownBy(() -> cache.put(PLAYER_ID, key, EncounterStatus.FAILED))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> cache.get(PLAYER_ID, key))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> cache.putAll(new PlayerEncounterStatuses(PLAYER_ID, invalidLoad)))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThat(cache.getAll(PLAYER_ID).statuses())
-                .containsExactlyEntriesOf(Map.of(FARMER, EncounterStatus.COMPLETED));
+        assertThatThrownBy(() -> EncounterId.of(key)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(cache.getAll(PLAYER_ID).statuses()).isEmpty();
         assertThat(playerDataCache.isDirty(PLAYER_ID)).isFalse();
     }
 
     @Test
     void nullArguments_ShouldBeRejectedWithoutMutation() {
         // Arrange
-        Map<String, EncounterStatus> nullKey = new HashMap<>();
+        Map<EncounterId, EncounterStatus> nullKey = new HashMap<>();
         nullKey.put(null, EncounterStatus.FAILED);
-        Map<String, EncounterStatus> nullValue = new HashMap<>();
+        Map<EncounterId, EncounterStatus> nullValue = new HashMap<>();
         nullValue.put(GUARD, EncounterStatus.FAILED);
         nullValue.put(FARMER, null);
         // Act / Assert
@@ -299,19 +290,19 @@ class EncounterCacheTest {
         ConcurrentTestActions.runConcurrently(
                 () -> {
                     for (int index = 0; index < count; index++) {
-                        cache.put(PLAYER_ID, "farmer_" + index, EncounterStatus.COMPLETED);
+                        cache.put(PLAYER_ID, EncounterId.of("farmer_" + index), EncounterStatus.COMPLETED);
                     }
                 },
                 () -> {
                     for (int index = 0; index < count; index++) {
-                        cache.put(PLAYER_ID, "guard_" + index, EncounterStatus.FAILED);
+                        cache.put(PLAYER_ID, EncounterId.of("guard_" + index), EncounterStatus.FAILED);
                     }
                 });
         // Assert
         assertThat(cache.getAll(PLAYER_ID).statuses()).hasSize(count * 2);
         for (int index = 0; index < count; index++) {
-            assertThat(cache.get(PLAYER_ID, "farmer_" + index)).contains(EncounterStatus.COMPLETED);
-            assertThat(cache.get(PLAYER_ID, "guard_" + index)).contains(EncounterStatus.FAILED);
+            assertThat(cache.get(PLAYER_ID, EncounterId.of("farmer_" + index))).contains(EncounterStatus.COMPLETED);
+            assertThat(cache.get(PLAYER_ID, EncounterId.of("guard_" + index))).contains(EncounterStatus.FAILED);
         }
     }
 
@@ -345,17 +336,17 @@ class EncounterCacheTest {
     @Test
     void concurrentRemovalAndLoad_ShouldNotLeavePartiallyLoadedPlayer() throws Exception {
         // Arrange
-        Map<String, EncounterStatus> loaded =
+        Map<EncounterId, EncounterStatus> loaded =
                 Map.of(FARMER, EncounterStatus.COMPLETED, GUARD, EncounterStatus.FAILED);
         cache.putAll(new PlayerEncounterStatuses(PLAYER_ID, loaded));
-        AtomicReference<Map<String, EncounterStatus>> removed = new AtomicReference<>();
+        AtomicReference<Map<EncounterId, EncounterStatus>> removed = new AtomicReference<>();
         // Act
         ConcurrentTestActions.runConcurrently(
                 () -> removed.set(cache.remove(PLAYER_ID).statuses()),
                 () -> cache.putAll(new PlayerEncounterStatuses(PLAYER_ID, loaded)),
                 () -> {
                     for (int index = 0; index < 100; index++) {
-                        Map<String, EncounterStatus> snapshot = cache.getAll(PLAYER_ID).statuses();
+                        Map<EncounterId, EncounterStatus> snapshot = cache.getAll(PLAYER_ID).statuses();
                         assertThat(snapshot).isIn(Map.of(), loaded);
                         cache.getAllCached().forEach(cached ->
                                 assertThat(cached.statuses()).isEqualTo(loaded));

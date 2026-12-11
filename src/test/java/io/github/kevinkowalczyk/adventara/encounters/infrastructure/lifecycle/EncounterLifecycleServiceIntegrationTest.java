@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -64,21 +65,21 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         // Arrange
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         // Act
-        boolean failed = lifecycle.failEncounter(player, "rescue");
+        boolean failed = lifecycle.failEncounter(player, EncounterId.of("rescue"));
         persistence.saveDirtyPlayers().join();
         var failedPersisted = dao.readPlayerEncounters(player).statuses();
-        boolean completed = lifecycle.completeEncounter(player, "rescue");
+        boolean completed = lifecycle.completeEncounter(player, EncounterId.of("rescue"));
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        boolean downgraded = lifecycle.failEncounter(player, "rescue");
+        boolean downgraded = lifecycle.failEncounter(player, EncounterId.of("rescue"));
         // Assert
         assertThat(failed).isTrue();
-        assertThat(failedPersisted).containsEntry("rescue", EncounterStatus.FAILED);
+        assertThat(failedPersisted).containsEntry(EncounterId.of("rescue"), EncounterStatus.FAILED);
         assertThat(completed).isTrue();
         assertThat(downgraded).isFalse();
         assertThat(statuses.allFor(player).statuses()).containsExactly(
-                java.util.Map.entry("rescue", EncounterStatus.COMPLETED));
-        assertThat(dao.readPlayerEncounters(player).statuses()).containsEntry("rescue", EncounterStatus.COMPLETED);
+                java.util.Map.entry(EncounterId.of("rescue"), EncounterStatus.COMPLETED));
+        assertThat(dao.readPlayerEncounters(player).statuses()).containsEntry(EncounterId.of("rescue"), EncounterStatus.COMPLETED);
     }
 
     @Test
@@ -87,7 +88,7 @@ class EncounterLifecycleServiceIntegrationTest extends DatabaseIntegrationTest {
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         persistence.saveAndRemove(player).join();
         // Act
-        boolean completed = lifecycle.completeEncounter(player, "rescue");
+        boolean completed = lifecycle.completeEncounter(player, EncounterId.of("rescue"));
         // Assert
         assertThat(completed).isFalse();
         assertThat(statuses.allFor(player).statuses()).isEmpty();

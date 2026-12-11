@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.content;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
@@ -114,8 +115,8 @@ final class StoryReachability {
         Map<QuestId, QuestStatus> statuses = new HashMap<>();
         content.quests.keySet().forEach(id -> statuses.put(id, completed.contains(id)
                 ? QuestStatus.COMPLETED : QuestStatus.LOCKED));
-        Map<String, EncounterStatus> encounters = new HashMap<>();
-        content.encounters.forEach(encounter -> encounters.put(encounter.getId(), EncounterStatus.INCOMPLETE));
+        Map<EncounterId, EncounterStatus> encounters = new HashMap<>();
+        content.encounters.forEach(encounter -> encounters.put(EncounterId.of(encounter.getId()), EncounterStatus.INCOMPLETE));
         return new ConditionContext(statuses, skillSnapshots(), encounters);
     }
 

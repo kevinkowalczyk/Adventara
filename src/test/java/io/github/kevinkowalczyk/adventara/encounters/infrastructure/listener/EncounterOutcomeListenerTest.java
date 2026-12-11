@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterOutcomeService;
@@ -78,7 +79,7 @@ public class EncounterOutcomeListenerTest {
         events.register(listener);
         login = PlayerLogins.join(coordinator, player);
         coordinator.applyLoadedData(login,
-                () -> cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE))));
+                () -> cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.INCOMPLETE))));
     }
 
     @AfterEach
@@ -96,7 +97,7 @@ public class EncounterOutcomeListenerTest {
         // Assert
         assertThat(deferredInsideHandler).isTrue();
         assertThat(nestedApplication).isCompleted();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
     }
 
     @Test
@@ -109,7 +110,7 @@ public class EncounterOutcomeListenerTest {
         // Assert
         assertThat(applied).isCompleted();
         assertThat(coordinator.currentSession(player)).isEmpty();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
         coordinator.applyLoadedData(newer, () -> { });
         assertThat(coordinator.currentSession(player)).contains(newer);
     }
@@ -123,7 +124,7 @@ public class EncounterOutcomeListenerTest {
         var applied = listener.publish(result(EncounterOutcome.COMPLETED)).toCompletableFuture();
         // Assert
         assertThat(applied).isCompleted();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
         assertThat(dirty.isDirty(player)).isFalse();
     }
 
@@ -151,7 +152,7 @@ public class EncounterOutcomeListenerTest {
                 .toCompletableFuture();
         // Assert
         assertThat(applied).isCompletedExceptionally();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
     }
 
     @Subscribe
@@ -163,6 +164,6 @@ public class EncounterOutcomeListenerTest {
 
     private EncounterFinishedEvent result(EncounterOutcome outcome) {
         return new EncounterFinishedEvent(
-                UUID.randomUUID(), player, "rescue", login.generation(), outcome);
+                UUID.randomUUID(), player, EncounterId.of("rescue"), login.generation(), outcome);
     }
 }

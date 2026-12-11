@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -54,7 +55,7 @@ class DialogueParserTest {
         // Assert
         assertThat(choices).extracting(DialogueChoice::text).containsExactly("I'll help.", "Not now.");
         assertThat(choices.getFirst().action()).isEqualTo(DialogueAction.START_ENCOUNTER);
-        assertThat(choices.getFirst().encounter()).isEqualTo("farmer_rescue");
+        assertThat(choices.getFirst().encounter()).isEqualTo(EncounterId.of("farmer_rescue"));
         assertThat(choices.getFirst().quest()).isNull();
         assertThat(choices.getLast().encounter()).isNull();
     }
@@ -380,13 +381,13 @@ class DialogueParserTest {
         assertThat(config.getCondition().getEncounters().getFirst().getStatus())
                 .isEqualTo(status.name());
         assertThat(dialogue.conditions()).containsExactly(
-                new EncounterCondition("farmer_rescue", status));
+                new EncounterCondition(EncounterId.of("farmer_rescue"), status));
         assertThat(choice.conditions()).hasSize(3)
-                .contains(new EncounterCondition("farmer_rescue", status));
+                .contains(new EncounterCondition(EncounterId.of("farmer_rescue"), status));
         assertThat(choice.isAvailable(new ConditionContext(
                 Map.of(QuestId.of("invitation"), QuestStatus.COMPLETED),
                 List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)),
-                Map.of("farmer_rescue", status)))).isTrue();
+                Map.of(EncounterId.of("farmer_rescue"), status)))).isTrue();
         assertThat(choice.isAvailable(new ConditionContext(
                 Map.of(QuestId.of("invitation"), QuestStatus.COMPLETED),
                 List.of(new SkillSnapshot(3, 0, SkillType.COMBAT)), Map.of()))).isFalse();

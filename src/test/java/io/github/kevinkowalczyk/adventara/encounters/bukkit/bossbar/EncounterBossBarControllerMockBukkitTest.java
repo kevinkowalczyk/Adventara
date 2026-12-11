@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.bukkit.bossbar;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
@@ -20,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class EncounterBossBarControllerMockBukkitTest extends MockBukkitTestBase {
     private static EncounterSession session(UUID sessionId, UUID playerId, EncounterSessionState state,
                                             EncounterWaveProgress progress) {
-        return new EncounterSession(sessionId, playerId, NpcId.of("guide"), "forest", state, Set.of(), progress);
+        return new EncounterSession(sessionId, playerId, NpcId.of("guide"), EncounterId.of("forest"), state, Set.of(), progress);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
@@ -12,7 +13,7 @@ import java.util.Objects;
 public record ConditionContext(
         Map<QuestId, QuestStatus> questStatuses,
         List<SkillSnapshot> skills,
-        Map<String, EncounterStatus> encounterStatuses
+        Map<EncounterId, EncounterStatus> encounterStatuses
 ) {
     public ConditionContext {
         questStatuses = Map.copyOf(Objects.requireNonNull(questStatuses));

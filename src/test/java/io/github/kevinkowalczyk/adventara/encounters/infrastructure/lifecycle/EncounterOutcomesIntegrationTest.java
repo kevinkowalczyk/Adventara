@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.lifecycle;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
@@ -105,31 +106,31 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         // Arrange
         assertThat(dsl.fetchCount(dsl.selectFrom("encounter_definitions"))).isEqualTo(1);
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        var initial = cache.get(player, "rescue");
-        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        UUID entity = encounters.findSession("rescue").orElseThrow().entityIds().iterator().next();
+        var initial = cache.get(player, EncounterId.of("rescue"));
+        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        UUID entity = encounters.findSession(EncounterId.of("rescue")).orElseThrow().entityIds().iterator().next();
         // Act
         encounters.enemyDefeated(entity);
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         // Assert
         assertThat(initial).contains(EncounterStatus.INCOMPLETE);
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
         assertThat(dao.readPlayerEncounters(player).statuses())
-                .containsEntry("rescue", EncounterStatus.COMPLETED);
+                .containsEntry(EncounterId.of("rescue"), EncounterStatus.COMPLETED);
     }
 
     @Test
     void domainPlayerLeft_ShouldPersistQueuedOutcomeBeforeCacheRemoval() {
         // Arrange
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
         // Act
         events.post(new PlayerLeftEvent(player));
         // Assert
         assertThat(cache.getAll(player).statuses()).isEmpty();
         assertThat(dao.readPlayerEncounters(player).statuses())
-                .containsEntry("rescue", EncounterStatus.FAILED);
+                .containsEntry(EncounterId.of("rescue"), EncounterStatus.FAILED);
         assertThat(spawner.spawnedEntities()).isEmpty();
     }
 
@@ -137,16 +138,16 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
     void rejoinWhileResultIsQueued_ShouldSaveOldOutcomeBeforeNewCachePublication() {
         // Arrange
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
         // Act
         events.post("leave-and-rejoin");
         // Assert
         assertThat(deferredDuringDispatch).isTrue();
         assertThat(leave).isCompleted();
         assertThat(rejoin.join()).isTrue();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
         assertThat(dao.readPlayerEncounters(player).statuses())
-                .containsEntry("rescue", EncounterStatus.FAILED);
+                .containsEntry(EncounterId.of("rescue"), EncounterStatus.FAILED);
     }
 
     @Test
@@ -154,17 +155,17 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         // Arrange
         var old = PlayerLogins.join(playerLoads, player);
         PlayerLogins.load(persistence, old).join();
-        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        UUID oldSession = encounters.findSession("rescue").orElseThrow().id();
+        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        UUID oldSession = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
         // Act
-        events.post(new EncounterFinishedEvent(oldSession, player, "rescue",
+        events.post(new EncounterFinishedEvent(oldSession, player, EncounterId.of("rescue"),
                 old.generation(), EncounterOutcome.COMPLETED));
         // Assert
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
         assertThat(dao.readPlayerEncounters(player).statuses())
-                .containsEntry("rescue", EncounterStatus.FAILED);
+                .containsEntry(EncounterId.of("rescue"), EncounterStatus.FAILED);
     }
 
     @Test
@@ -174,21 +175,21 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         PlayerLogins.load(persistence, old).join();
         persistence.saveAndRemove(player).join();
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
-        UUID currentSession = encounters.findSession("rescue").orElseThrow().id();
+        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
+        UUID currentSession = encounters.findSession(EncounterId.of("rescue")).orElseThrow().id();
         // Act
         encounters.stopForPlayer(player, old.generation()).toCompletableFuture().join();
         // Assert
-        assertThat(encounters.findSession("rescue")).get()
+        assertThat(encounters.findSession(EncounterId.of("rescue"))).get()
                 .extracting(session -> session.id()).isEqualTo(currentSession);
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.INCOMPLETE);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.INCOMPLETE);
     }
 
     @Test
     void shutdown_ShouldSaveFailureBeforeWaitingForEntityCleanup() {
         // Arrange
         PlayerLogins.joinAndLoad(playerLoads, persistence, player).join();
-        encounters.start(player, NpcId.of("farmer"), "rescue").toCompletableFuture().join();
+        encounters.start(player, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture().join();
         CompletableFuture<Void> removal = new CompletableFuture<>();
         doReturn(removal).when(spawner).remove(any());
         // Act
@@ -196,10 +197,10 @@ public class EncounterOutcomesIntegrationTest extends DatabaseIntegrationTest {
         // Assert
         assertThat(removal).isNotDone();
         assertThat(dao.readPlayerEncounters(player).statuses())
-                .containsEntry("rescue", EncounterStatus.FAILED);
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+                .containsEntry(EncounterId.of("rescue"), EncounterStatus.FAILED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
         removal.complete(null);
-        assertThat(encounters.findSession("rescue")).isEmpty();
+        assertThat(encounters.findSession(EncounterId.of("rescue"))).isEmpty();
     }
 
     @Subscribe

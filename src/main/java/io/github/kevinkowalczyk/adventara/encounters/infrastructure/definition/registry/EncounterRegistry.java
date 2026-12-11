@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.encounters.domain.exception.EncounterException;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.loader.EncounterLoader;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Component;
 /** Loads and validates encounter definitions once, without starting any sessions. */
 @Component
 public class EncounterRegistry implements EncounterDefinitionSource {
-    private final Map<String, Encounter> encounters;
+    private final Map<EncounterId, Encounter> encounters;
 
     public EncounterRegistry(
             EncounterLoader loader,
@@ -43,7 +44,7 @@ public class EncounterRegistry implements EncounterDefinitionSource {
 
     /** Returns the immutable catalogue indexed by encounter ID. */
     @Override
-    public Map<String, Encounter> getAll() {
+    public Map<EncounterId, Encounter> getAll() {
         return encounters;
     }
 }

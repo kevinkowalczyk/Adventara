@@ -19,6 +19,7 @@ import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.E
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterEnemy;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
@@ -49,7 +50,7 @@ class EncounterSessionFeedbackTest {
 
     private Encounter givenRunnableEncounter() {
         EncounterSpawn spawn = new EncounterSpawn("world", new EncounterCenter(10, 20), 8);
-        Encounter encounter = new Encounter("rescue", spawn, List.of(new EncounterWave(0,
+        Encounter encounter = new Encounter(EncounterId.of("rescue"), spawn, List.of(new EncounterWave(0,
                 List.of(new EncounterEnemy(EnemyKey.minecraft("zombie"), 1)))), 180);
         when(registry.getAll()).thenReturn(Map.of(encounter.id(), encounter));
         return encounter;
@@ -58,9 +59,9 @@ class EncounterSessionFeedbackTest {
     @ParameterizedTest
     @EnumSource(EncounterStartResult.class)
     void requestStart_ShouldReportEachStartResult(EncounterStartResult result) {
-        doReturn(CompletableFuture.completedStage(result)).when(service).start(PLAYER, NpcId.of("farmer"), "rescue");
+        doReturn(CompletableFuture.completedStage(result)).when(service).start(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
         verify(feedback).send(PLAYER, result);
     }
@@ -70,7 +71,7 @@ class EncounterSessionFeedbackTest {
         CompletableFuture<EncounterStartResult> pending = new CompletableFuture<>();
         doReturn(pending).when(service).start(any(), any(), any());
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
         verifyNoInteractions(feedback);
         pending.complete(EncounterStartResult.STARTED);
@@ -82,7 +83,7 @@ class EncounterSessionFeedbackTest {
         doReturn(CompletableFuture.failedStage(new IllegalStateException("cleanup failed")))
                 .when(service).start(any(), any(), any());
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
         verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
     }
@@ -91,7 +92,7 @@ class EncounterSessionFeedbackTest {
     void requestStart_ShouldReportSynchronousFailureAsFailed() {
         doThrow(new IllegalStateException("shutdown")).when(service).start(any(), any(), any());
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
         verify(feedback).send(PLAYER, EncounterStartResult.FAILED);
     }
@@ -104,11 +105,11 @@ class EncounterSessionFeedbackTest {
                 .thenReturn(pendingSpawn);
         UUID otherPlayer = UUID.randomUUID();
 
-        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
-        service.requestStart(otherPlayer, NpcId.of("farmer"), "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
+        service.requestStart(otherPlayer, NpcId.of("farmer"), EncounterId.of("rescue"));
 
         verify(feedback).send(otherPlayer, EncounterStartResult.ALREADY_RUNNING);
-        assertThat(service.findSession("rescue").orElseThrow().playerId()).isEqualTo(PLAYER);
+        assertThat(service.findSession(EncounterId.of("rescue")).orElseThrow().playerId()).isEqualTo(PLAYER);
         pendingSpawn.complete(UUID.randomUUID());
         verify(feedback).send(PLAYER, EncounterStartResult.STARTED);
     }
@@ -119,7 +120,7 @@ class EncounterSessionFeedbackTest {
         UUID entity = UUID.randomUUID();
         when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
         when(spawner.remove(entity)).thenReturn(CompletableFuture.completedStage(null));
-        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
         service.enemyRemoved(entity, "DESPAWN");
 
@@ -134,7 +135,7 @@ class EncounterSessionFeedbackTest {
         when(spawner.spawn(any(), any(), any())).thenReturn(CompletableFuture.completedStage(entity));
         when(spawner.remove(entity)).thenReturn(
                 CompletableFuture.failedStage(new IllegalStateException("cannot remove")));
-        service.requestStart(PLAYER, NpcId.of("farmer"), "rescue");
+        service.requestStart(PLAYER, NpcId.of("farmer"), EncounterId.of("rescue"));
 
         service.enemyRemoved(entity, "UNLOAD");
 

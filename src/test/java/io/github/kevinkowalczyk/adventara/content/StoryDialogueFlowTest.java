@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.content;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -105,7 +106,7 @@ class StoryDialogueFlowTest {
                                     .map(DialogueChoice::encounter).toList();
                             if (questStatus == QuestStatus.ACTIVE) {
                                 assertThat(starts).as("battle %s after %s", id, encounterStatus)
-                                        .containsExactly(encounters.get(id.value()));
+                                        .containsExactly(EncounterId.of(encounters.get(id.value())));
                             } else {
                                 assertThat(starts).as("no premature/reward-ready start for %s/%s", id, questStatus).isEmpty();
                             }
@@ -154,8 +155,8 @@ class StoryDialogueFlowTest {
         content.quests.keySet().forEach(id -> statuses.put(id,
                 completed.contains(id) ? QuestStatus.COMPLETED : QuestStatus.LOCKED));
         if (!current.isEmpty()) { statuses.put(QuestId.of(current), status); }
-        Map<String, EncounterStatus> encounters = new HashMap<>();
-        content.encounters.forEach(encounter -> encounters.put(encounter.getId(), encounterStatus));
+        Map<EncounterId, EncounterStatus> encounters = new HashMap<>();
+        content.encounters.forEach(encounter -> encounters.put(EncounterId.of(encounter.getId()), encounterStatus));
         var skills = Arrays.stream(SkillType.values()).map(skill -> new SkillSnapshot(100, 0, skill)).toList();
         return new ConditionContext(statuses, skills, encounters);
     }

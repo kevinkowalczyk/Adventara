@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.bukkit.listener;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
@@ -26,7 +27,7 @@ import org.mockbukkit.mockbukkit.entity.ZombieMock;
 
 class EncounterListenerMockBukkitTest extends MockBukkitTestBase {
     private EncounterSession session(UUID sessionId, UUID playerId, UUID enemyId,
-                                     EncounterSessionState state, String encounter) {
+                                     EncounterSessionState state, EncounterId encounter) {
         return new EncounterSession(sessionId, playerId, NpcId.of("npc"), encounter, state, Set.of(enemyId),
                 new EncounterWaveProgress(2, 3, 4, 0, 0));
     }
@@ -41,7 +42,7 @@ class EncounterListenerMockBukkitTest extends MockBukkitTestBase {
         ZombieMock zombie = (ZombieMock) world.spawnEntity(owner.getLocation(), EntityType.ZOMBIE);
         UUID sessionId = UUID.randomUUID();
         var query = new InMemoryEncounterSessionQuery();
-        var running = session(sessionId, owner.getUniqueId(), zombie.getUniqueId(), EncounterSessionState.RUNNING, "forest");
+        var running = session(sessionId, owner.getUniqueId(), zombie.getUniqueId(), EncounterSessionState.RUNNING, EncounterId.of("forest"));
         query.put(running);
         var sessionKey = new NamespacedKey(plugin, "encounter_session");
         var encounterKey = new NamespacedKey(plugin, "encounter_id");
@@ -61,7 +62,7 @@ class EncounterListenerMockBukkitTest extends MockBukkitTestBase {
 
         owner.teleport(world.getSpawnLocation());
         query.clear();
-        query.put(session(sessionId, owner.getUniqueId(), zombie.getUniqueId(), EncounterSessionState.STOPPING, "forest"));
+        query.put(session(sessionId, owner.getUniqueId(), zombie.getUniqueId(), EncounterSessionState.STOPPING, EncounterId.of("forest")));
         var stopping = new EntityTargetLivingEntityEvent(zombie, other, EntityTargetEvent.TargetReason.CLOSEST_PLAYER);
         server.getPluginManager().callEvent(stopping);
         assertThat(stopping.getTarget()).isNull();
@@ -75,7 +76,7 @@ class EncounterListenerMockBukkitTest extends MockBukkitTestBase {
         ZombieMock zombie = (ZombieMock) world.spawnEntity(player.getLocation(), EntityType.ZOMBIE);
         var query = new InMemoryEncounterSessionQuery();
         UUID sessionId = UUID.randomUUID();
-        query.put(session(sessionId, player.getUniqueId(), zombie.getUniqueId(), EncounterSessionState.RUNNING, "forest"));
+        query.put(session(sessionId, player.getUniqueId(), zombie.getUniqueId(), EncounterSessionState.RUNNING, EncounterId.of("forest")));
         var control = new RecordingEncounterSessionControl();
         var listener = new EncounterLifecycleListener(control, query);
         server.getPluginManager().registerEvents(listener, plugin);

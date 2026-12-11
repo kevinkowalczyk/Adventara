@@ -14,6 +14,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.con
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConditionConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueNodeConfig;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
@@ -56,7 +57,7 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
         }
         if (config.getEncounters() != null) {
             config.getEncounters().forEach(encounter -> conditions.add(new EncounterCondition(
-                    encounter.getId(), EncounterStatus.valueOf(encounter.getStatus()))));
+                    EncounterId.of(encounter.getId()), EncounterStatus.valueOf(encounter.getStatus()))));
         }
         return List.copyOf(conditions);
     }
@@ -71,7 +72,7 @@ public class DialogueMapper implements Function<DialogueConfig, Dialogue> {
                 config.getText(),
                 config.getNext(),
                 config.getQuest() == null ? null : QuestId.of(config.getQuest()),
-                config.getEncounter(),
+                config.getEncounter() == null ? null : EncounterId.of(config.getEncounter()),
                 config.getAction() == null
                         ? null
                         : DialogueAction.valueOf(config.getAction()),

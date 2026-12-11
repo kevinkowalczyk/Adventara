@@ -36,7 +36,7 @@ public class EncounterNotificationListener {
         var login = new PlayerLoadCoordinator.Session(event.playerId(), event.playerGeneration());
         playerLoads.applyIfCurrent(login, () -> notifications.enqueue(event.playerId(),
                 factory.encounterFinished(
-                        event.encounterId(), event.outcome())));
+                        event.encounterId().value(), event.outcome())));
     }
 
     @Subscribe

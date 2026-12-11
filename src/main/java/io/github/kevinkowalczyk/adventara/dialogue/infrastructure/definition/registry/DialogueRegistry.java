@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
@@ -50,7 +51,9 @@ public class DialogueRegistry {
                     .map(QuestId::value)
                     .collect(Collectors.toUnmodifiableSet());
             List<DialogueValidationResult> errors = validator.validateAll(
-                    configs, quests, encounterCatalog.encounterIds());
+                    configs, quests, encounterCatalog.encounterIds().stream()
+                            .map(EncounterId::value)
+                            .collect(Collectors.toUnmodifiableSet()));
 
             if (!errors.isEmpty()) {
                 String details = errors.stream()

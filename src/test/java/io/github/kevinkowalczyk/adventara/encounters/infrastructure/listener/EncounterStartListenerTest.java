@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterStartUseCase;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStartRequestedEvent;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import java.util.UUID;
@@ -20,7 +21,7 @@ class EncounterStartListenerTest {
     private final EncounterStartListener listener =
             new EncounterStartListener(mock(DomainEventSubscriptions.class), starts);
     private final EncounterStartRequestedEvent request = new EncounterStartRequestedEvent(
-            UUID.randomUUID(), NpcId.of("farmer"), "rescue");
+            UUID.randomUUID(), NpcId.of("farmer"), EncounterId.of("rescue"));
 
     @BeforeEach
     void setUp() {

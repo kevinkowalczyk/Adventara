@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.domain.model;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.Condition;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
@@ -10,7 +11,7 @@ public record DialogueChoice(
         String text,
         String next,
         QuestId quest,
-        String encounter,
+        EncounterId encounter,
         DialogueAction action,
         List<Condition> conditions
 ) {

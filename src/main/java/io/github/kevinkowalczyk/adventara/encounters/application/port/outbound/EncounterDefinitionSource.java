@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.application.port.outbound;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import java.util.Map;
 
 /** Provides validated encounter definitions without exposing their configuration storage. */
@@ -12,5 +13,5 @@ public interface EncounterDefinitionSource {
      *
      * @return immutable, non-null catalogue indexed by unique encounter ID
      */
-    Map<String, Encounter> getAll();
+    Map<EncounterId, Encounter> getAll();
 }

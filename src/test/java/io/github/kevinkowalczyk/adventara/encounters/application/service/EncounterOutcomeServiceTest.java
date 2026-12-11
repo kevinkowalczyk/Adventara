@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStatusUpdatedEvent;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
@@ -44,22 +45,22 @@ public class EncounterOutcomeServiceTest {
     @Test
     void failedAttempt_ShouldAllowLaterCompletionAndPreserveThatOutcome() {
         // Arrange
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.INCOMPLETE)));
         // Act
-        boolean failed = lifecycle.failEncounter(player, "rescue");
+        boolean failed = lifecycle.failEncounter(player, EncounterId.of("rescue"));
         var failedSnapshot = cache.getAll(player).statuses();
-        boolean repeatedFailure = lifecycle.failEncounter(player, "rescue");
-        boolean completed = lifecycle.completeEncounter(player, "rescue");
-        boolean laterFailure = lifecycle.failEncounter(player, "rescue");
-        boolean repeatedCompletion = lifecycle.completeEncounter(player, "rescue");
+        boolean repeatedFailure = lifecycle.failEncounter(player, EncounterId.of("rescue"));
+        boolean completed = lifecycle.completeEncounter(player, EncounterId.of("rescue"));
+        boolean laterFailure = lifecycle.failEncounter(player, EncounterId.of("rescue"));
+        boolean repeatedCompletion = lifecycle.completeEncounter(player, EncounterId.of("rescue"));
         // Assert
         assertThat(failed).isTrue();
-        assertThat(failedSnapshot).containsEntry("rescue", EncounterStatus.FAILED);
+        assertThat(failedSnapshot).containsEntry(EncounterId.of("rescue"), EncounterStatus.FAILED);
         assertThat(repeatedFailure).isFalse();
         assertThat(completed).isTrue();
         assertThat(laterFailure).isFalse();
         assertThat(repeatedCompletion).isFalse();
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.COMPLETED);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.COMPLETED);
         assertThat(dirty.getDirtyVersion(player)).isEqualTo(2);
     }
 
@@ -67,8 +68,8 @@ public class EncounterOutcomeServiceTest {
     void unknownEncounter_ShouldNotInventAnOutcome() {
         // Arrange
         // Act
-        boolean failed = lifecycle.failEncounter(player, "missing");
-        boolean completed = lifecycle.completeEncounter(player, "missing");
+        boolean failed = lifecycle.failEncounter(player, EncounterId.of("missing"));
+        boolean completed = lifecycle.completeEncounter(player, EncounterId.of("missing"));
         // Assert
         assertThat(failed).isFalse();
         assertThat(completed).isFalse();
@@ -90,18 +91,18 @@ public class EncounterOutcomeServiceTest {
     void resultAction_ShouldEnforceTransitionRules(
             EncounterStatus previous, EncounterStatus next, boolean allowed) {
         // Arrange
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", previous)));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), previous)));
         // Act
         boolean changed = next == EncounterStatus.COMPLETED
-                ? lifecycle.completeEncounter(player, "rescue")
-                : lifecycle.failEncounter(player, "rescue");
+                ? lifecycle.completeEncounter(player, EncounterId.of("rescue"))
+                : lifecycle.failEncounter(player, EncounterId.of("rescue"));
         // Assert
         assertThat(changed).isEqualTo(allowed);
-        assertThat(cache.get(player, "rescue")).contains(allowed ? next : previous);
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(allowed ? next : previous);
         assertThat(dirty.isDirty(player)).isEqualTo(allowed);
         if (allowed) {
             assertThat(updates).containsExactly(
-                    new EncounterStatusUpdatedEvent(player, "rescue", previous, next));
+                    new EncounterStatusUpdatedEvent(player, EncounterId.of("rescue"), previous, next));
         } else {
             assertThat(updates).isEmpty();
         }
@@ -110,13 +111,13 @@ public class EncounterOutcomeServiceTest {
     @Test
     void competingSuccessAndFailure_ShouldCommitOnlyAllowedTransitions() throws Exception {
         // Arrange
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.INCOMPLETE)));
         // Act
         ConcurrentTestActions.runConcurrently(
-                () -> lifecycle.completeEncounter(player, "rescue"),
-                () -> lifecycle.failEncounter(player, "rescue"));
+                () -> lifecycle.completeEncounter(player, EncounterId.of("rescue")),
+                () -> lifecycle.failEncounter(player, EncounterId.of("rescue")));
         // Assert
-        assertThat(cache.get(player, "rescue"))
+        assertThat(cache.get(player, EncounterId.of("rescue")))
                 .hasValueSatisfying(status -> assertThat(status)
                         .isIn(EncounterStatus.FAILED, EncounterStatus.COMPLETED));
         assertThat(updates.size()).isBetween(1, 2);
@@ -128,34 +129,34 @@ public class EncounterOutcomeServiceTest {
     @Test
     void competingFailureBetweenReadAndCommit_ShouldRejectWithoutRetrying() {
         // Arrange
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.INCOMPLETE)));
         doAnswer(invocation -> {
-            cache.put(player, "rescue", EncounterStatus.FAILED);
+            cache.put(player, EncounterId.of("rescue"), EncounterStatus.FAILED);
             return false;
-        }).when(cache).compareAndSet(player, "rescue",
+        }).when(cache).compareAndSet(player, EncounterId.of("rescue"),
                 EncounterStatus.INCOMPLETE, EncounterStatus.COMPLETED);
         // Act
-        boolean completed = lifecycle.completeEncounter(player, "rescue");
+        boolean completed = lifecycle.completeEncounter(player, EncounterId.of("rescue"));
         // Assert
         assertThat(completed).isFalse();
-        verify(cache, times(1)).get(player, "rescue");
-        assertThat(cache.get(player, "rescue")).contains(EncounterStatus.FAILED);
+        verify(cache, times(1)).get(player, EncounterId.of("rescue"));
+        assertThat(cache.get(player, EncounterId.of("rescue"))).contains(EncounterStatus.FAILED);
         assertThat(updates).isEmpty();
-        verify(cache, times(1)).compareAndSet(player, "rescue",
+        verify(cache, times(1)).compareAndSet(player, EncounterId.of("rescue"),
                 EncounterStatus.INCOMPLETE, EncounterStatus.COMPLETED);
     }
 
     @Test
     void removalBetweenReadAndCommit_ShouldNotRecreatePlayer() {
         // Arrange
-        cache.putAll(new PlayerEncounterStatuses(player, Map.of("rescue", EncounterStatus.INCOMPLETE)));
+        cache.putAll(new PlayerEncounterStatuses(player, Map.of(EncounterId.of("rescue"), EncounterStatus.INCOMPLETE)));
         doAnswer(invocation -> {
             cache.remove(player).statuses();
             return false;
-        }).when(cache).compareAndSet(player, "rescue",
+        }).when(cache).compareAndSet(player, EncounterId.of("rescue"),
                 EncounterStatus.INCOMPLETE, EncounterStatus.COMPLETED);
         // Act
-        boolean completed = lifecycle.completeEncounter(player, "rescue");
+        boolean completed = lifecycle.completeEncounter(player, EncounterId.of("rescue"));
         // Assert
         assertThat(completed).isFalse();
         assertThat(cache.getAllCached()).isEmpty();

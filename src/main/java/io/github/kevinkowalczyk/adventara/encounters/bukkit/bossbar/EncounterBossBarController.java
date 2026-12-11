@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.bukkit.bossbar;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionQuery;
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterSessionLifecycleEvent;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSession;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterSessionState;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.session.EncounterWaveProgress;
@@ -169,11 +170,11 @@ public class EncounterBossBarController implements Listener {
     private static final class View {
         private final Player player;
         private final UUID sessionId;
-        private final String encounterId;
+        private final EncounterId encounterId;
         private final BossBar bar;
         private volatile ScheduledTask task;
 
-        private View(Player player, UUID sessionId, String encounterId, BossBar bar) {
+        private View(Player player, UUID sessionId, EncounterId encounterId, BossBar bar) {
             this.player = player;
             this.sessionId = sessionId;
             this.encounterId = encounterId;

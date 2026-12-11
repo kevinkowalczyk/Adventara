@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRepository;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.Encounter;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRecord;
@@ -22,8 +23,8 @@ class EncounterDefinitionRegistrarTest {
     @Test
     void registration_ShouldUpsertLoadedKeysInStableOrderOnlyWhenExplicitlyCalled() {
         // Arrange
-        when(registry.getAll()).thenReturn(Map.of("zebra", mock(Encounter.class),
-                "alpha", mock(Encounter.class)));
+        when(registry.getAll()).thenReturn(Map.of(EncounterId.of("zebra"), mock(Encounter.class),
+                EncounterId.of("alpha"), mock(Encounter.class)));
         verifyNoInteractions(definitions);
         // Act
         registrar.registerDefinitions();
@@ -47,7 +48,7 @@ class EncounterDefinitionRegistrarTest {
     @Test
     void registrationFailure_ShouldPropagateAndPreventStartupFromContinuing() {
         // Arrange
-        when(registry.getAll()).thenReturn(Map.of("rescue", mock(Encounter.class)));
+        when(registry.getAll()).thenReturn(Map.of(EncounterId.of("rescue"), mock(Encounter.class)));
         when(definitions.upsert(new EncounterDefinitionRecord("rescue")))
                 .thenThrow(new IllegalStateException("database unavailable"));
         // Act / Assert
