@@ -19,7 +19,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 import java.util.Collection;
-import java.util.List;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -142,10 +142,13 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
             }
 
             questLogs.changed(log);
-            List<DomainEvent> events = log.pullEvents();
-            eventPublisher.publish(events.get(0));
-            progressService.startTracking(player, questId);
-            eventPublisher.publish(events.get(1));
+            for (DomainEvent event : log.pullEvents()) {
+                if (event instanceof QuestActivatedEvent) {
+                    // Listeners of the activation already see the started progress.
+                    progressService.startTracking(player, questId);
+                }
+                eventPublisher.publish(event);
+            }
         });
     }
 
