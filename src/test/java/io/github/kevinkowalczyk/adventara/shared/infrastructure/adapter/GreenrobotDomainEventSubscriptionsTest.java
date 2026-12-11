@@ -13,116 +13,147 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import org.greenrobot.eventbus.SubscriberExceptionEvent;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 public class GreenrobotDomainEventSubscriptionsTest {
 
-    @Test
-    void registerAndUnregister_ShouldBeIdempotent() {
-        EventBus eventBus = new EventBus();
-        GreenrobotDomainEventSubscriptions subscriptions =
-                new GreenrobotDomainEventSubscriptions(eventBus);
-        List<SampleEvent> received = new ArrayList<>();
-        Listener listener = new Listener(received);
+    @Nested
+    class Register {
 
-        subscriptions.register(listener);
-        subscriptions.register(listener);
-        eventBus.post(new SampleEvent("before-close"));
-        subscriptions.unregister(listener);
-        subscriptions.unregister(listener);
-        eventBus.post(new SampleEvent("after-close"));
+        @Test
+        void isIdempotent() {
+            // Arrange
+            EventBus eventBus = new EventBus();
+            GreenrobotDomainEventSubscriptions subscriptions =
+                    new GreenrobotDomainEventSubscriptions(eventBus);
+            List<SampleEvent> received = new ArrayList<>();
+            Listener listener = new Listener(received);
 
-        assertThat(received).hasSize(1);
-    }
+            // Act
+            subscriptions.register(listener);
+            subscriptions.register(listener);
+            eventBus.post(new SampleEvent("before-close"));
+            subscriptions.unregister(listener);
+            subscriptions.unregister(listener);
+            eventBus.post(new SampleEvent("after-close"));
 
-    @Test
-    void unregister_ShouldAllowSameListenerToBeRegisteredAgain() {
-        EventBus eventBus = new EventBus();
-        GreenrobotDomainEventSubscriptions subscriptions =
-                new GreenrobotDomainEventSubscriptions(eventBus);
-        List<SampleEvent> received = new ArrayList<>();
-        Listener listener = new Listener(received);
-
-        subscriptions.register(listener);
-        subscriptions.unregister(listener);
-        subscriptions.register(listener);
-        eventBus.post(new SampleEvent("registered-again"));
-
-        assertThat(received).hasSize(1);
-    }
-
-    @Test
-    void register_ShouldIsolateSubscriberFailuresAndContinueDispatch() {
-        List<SampleEvent> received = new ArrayList<>();
-        List<Throwable> failures = new ArrayList<>();
-        EventBus eventBus = new EventBus();
-        eventBus.register(new ExceptionListener(failures));
-        GreenrobotDomainEventSubscriptions subscriptions =
-                new GreenrobotDomainEventSubscriptions(eventBus);
-        subscriptions.register(new FailingListener());
-        subscriptions.register(new Listener(received));
-
-        eventBus.post(new SampleEvent("failure-isolation"));
-
-        assertThat(received).hasSize(1);
-        assertThat(failures).hasSize(1)
-                .first()
-                .isInstanceOf(IllegalStateException.class)
-                .extracting(Throwable::getMessage)
-                .isEqualTo("subscriber failure");
-    }
-
-    @Test
-    void unregister_ShouldSuppressNestedQueuedDelivery() {
-        EventBus eventBus = new EventBus();
-        GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
-        GreenrobotDomainEventSubscriptions subscriptions =
-                new GreenrobotDomainEventSubscriptions(eventBus);
-        List<String> calls = new ArrayList<>();
-        CloseDuringNestedPublishListener listener =
-                new CloseDuringNestedPublishListener(publisher, calls);
-        listener.subscriptions = subscriptions;
-        subscriptions.register(listener);
-
-        publisher.publish(new SampleEvent("outer"));
-
-        assertThat(calls).containsExactly("outer started", "outer finished");
-    }
-
-    @Test
-    void publish_ShouldAllowConcurrentCallsIntoOneNativeSubscriber() throws Exception {
-        EventBus eventBus = new EventBus();
-        GreenrobotDomainEventSubscriptions subscriptions =
-                new GreenrobotDomainEventSubscriptions(eventBus);
-        CountDownLatch firstStarted = new CountDownLatch(1);
-        CountDownLatch bothStarted = new CountDownLatch(2);
-        AtomicInteger activeCalls = new AtomicInteger();
-        AtomicInteger maxConcurrentCalls = new AtomicInteger();
-        subscriptions.register(new ConcurrentListener(firstStarted, bothStarted,
-                activeCalls, maxConcurrentCalls));
-        var executor = Executors.newFixedThreadPool(2);
-        try {
-            var first = executor.submit(() -> eventBus.post(new SampleEvent("first")));
-            assertThat(firstStarted.await(5, TimeUnit.SECONDS)).isTrue();
-            var second = executor.submit(() -> eventBus.post(new SampleEvent("second")));
-            assertThat(bothStarted.await(5, TimeUnit.SECONDS)).isTrue();
-            first.get(5, TimeUnit.SECONDS);
-            second.get(5, TimeUnit.SECONDS);
-        } finally {
-            executor.shutdownNow();
-            executor.awaitTermination(5, TimeUnit.SECONDS);
+            // Assert
+            assertThat(received).hasSize(1);
         }
 
-        assertThat(maxConcurrentCalls).hasValue(2);
+        @Test
+        void isolatesSubscriberFailuresAndContinuesDispatch() {
+            // Arrange
+            List<SampleEvent> received = new ArrayList<>();
+            List<Throwable> failures = new ArrayList<>();
+            EventBus eventBus = new EventBus();
+            eventBus.register(new ExceptionListener(failures));
+            GreenrobotDomainEventSubscriptions subscriptions =
+                    new GreenrobotDomainEventSubscriptions(eventBus);
+            subscriptions.register(new FailingListener());
+            subscriptions.register(new Listener(received));
+
+            // Act
+            eventBus.post(new SampleEvent("failure-isolation"));
+
+            // Assert
+            assertThat(received).hasSize(1);
+            assertThat(failures).hasSize(1)
+                    .first()
+                    .isInstanceOf(IllegalStateException.class)
+                    .extracting(Throwable::getMessage)
+                    .isEqualTo("subscriber failure");
+        }
+
+        @Test
+        void rejectsNullListener() {
+            // Arrange
+            GreenrobotDomainEventSubscriptions subscriptions =
+                    new GreenrobotDomainEventSubscriptions(new EventBus());
+
+            // Act & Assert
+            org.assertj.core.api.Assertions.assertThatNullPointerException()
+                    .isThrownBy(() -> subscriptions.register(null));
+        }
     }
 
-    @Test
-    void register_ShouldRejectNullListener() {
-        GreenrobotDomainEventSubscriptions subscriptions =
-                new GreenrobotDomainEventSubscriptions(new EventBus());
+    @Nested
+    class Unregister {
 
-        org.assertj.core.api.Assertions.assertThatNullPointerException()
-                .isThrownBy(() -> subscriptions.register(null));
+        @Test
+        void allowsTheSameListenerToBeRegisteredAgain() {
+            // Arrange
+            EventBus eventBus = new EventBus();
+            GreenrobotDomainEventSubscriptions subscriptions =
+                    new GreenrobotDomainEventSubscriptions(eventBus);
+            List<SampleEvent> received = new ArrayList<>();
+            Listener listener = new Listener(received);
+
+            // Act
+            subscriptions.register(listener);
+            subscriptions.unregister(listener);
+            subscriptions.register(listener);
+            eventBus.post(new SampleEvent("registered-again"));
+
+            // Assert
+            assertThat(received).hasSize(1);
+        }
+
+        @Test
+        void suppressesNestedQueuedDelivery() {
+            // Arrange
+            EventBus eventBus = new EventBus();
+            GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
+            GreenrobotDomainEventSubscriptions subscriptions =
+                    new GreenrobotDomainEventSubscriptions(eventBus);
+            List<String> calls = new ArrayList<>();
+            CloseDuringNestedPublishListener listener =
+                    new CloseDuringNestedPublishListener(publisher, calls);
+            listener.subscriptions = subscriptions;
+            subscriptions.register(listener);
+
+            // Act
+            publisher.publish(new SampleEvent("outer"));
+
+            // Assert
+            assertThat(calls).containsExactly("outer started", "outer finished");
+        }
+    }
+
+    @Nested
+    class Publish {
+
+        @Test
+        void allowsConcurrentCallsIntoOneNativeSubscriber() throws Exception {
+            // Arrange
+            EventBus eventBus = new EventBus();
+            GreenrobotDomainEventSubscriptions subscriptions =
+                    new GreenrobotDomainEventSubscriptions(eventBus);
+            CountDownLatch firstStarted = new CountDownLatch(1);
+            CountDownLatch bothStarted = new CountDownLatch(2);
+            AtomicInteger activeCalls = new AtomicInteger();
+            AtomicInteger maxConcurrentCalls = new AtomicInteger();
+            subscriptions.register(new ConcurrentListener(firstStarted, bothStarted,
+                    activeCalls, maxConcurrentCalls));
+            var executor = Executors.newFixedThreadPool(2);
+
+            // Act
+            try {
+                var first = executor.submit(() -> eventBus.post(new SampleEvent("first")));
+                assertThat(firstStarted.await(5, TimeUnit.SECONDS)).isTrue();
+                var second = executor.submit(() -> eventBus.post(new SampleEvent("second")));
+                assertThat(bothStarted.await(5, TimeUnit.SECONDS)).isTrue();
+                first.get(5, TimeUnit.SECONDS);
+                second.get(5, TimeUnit.SECONDS);
+            } finally {
+                executor.shutdownNow();
+                executor.awaitTermination(5, TimeUnit.SECONDS);
+            }
+
+            // Assert
+            assertThat(maxConcurrentCalls).hasValue(2);
+        }
     }
 
     private record SampleEvent(String name) implements DomainEvent {}

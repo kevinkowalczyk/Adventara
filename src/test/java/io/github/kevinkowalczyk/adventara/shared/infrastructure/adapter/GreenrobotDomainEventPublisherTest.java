@@ -7,44 +7,57 @@ import java.util.ArrayList;
 import java.util.List;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 public class GreenrobotDomainEventPublisherTest {
 
-    @Test
-    void publish_ShouldDeliverSubtypeOnTheCallingThread() {
-        EventBus eventBus = new EventBus();
-        GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
-        BasicEvent event = new BasicEvent("sample");
-        List<BasicEvent> received = new ArrayList<>();
-        List<Thread> threads = new ArrayList<>();
-        eventBus.register(new EventListener(received, threads));
+    @Nested
+    class Publish {
 
-        publisher.publish(event);
+        @Test
+        void deliversSubtypeOnTheCallingThread() {
+            // Arrange
+            EventBus eventBus = new EventBus();
+            GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
+            BasicEvent event = new BasicEvent("sample");
+            List<BasicEvent> received = new ArrayList<>();
+            List<Thread> threads = new ArrayList<>();
+            eventBus.register(new EventListener(received, threads));
 
-        assertThat(received).containsExactly(event);
-        assertThat(threads).containsExactly(Thread.currentThread());
-    }
+            // Act
+            publisher.publish(event);
 
-    @Test
-    void publish_ShouldQueueReentrantEventsUntilCurrentDispatchCompletes() {
-        EventBus eventBus = new EventBus();
-        GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
-        List<String> calls = new ArrayList<>();
-        eventBus.register(new ReentrantListener(publisher, calls));
+            // Assert
+            assertThat(received).containsExactly(event);
+            assertThat(threads).containsExactly(Thread.currentThread());
+        }
 
-        publisher.publish(new BasicEvent("outer"));
+        @Test
+        void queuesReentrantEventsUntilCurrentDispatchCompletes() {
+            // Arrange
+            EventBus eventBus = new EventBus();
+            GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
+            List<String> calls = new ArrayList<>();
+            eventBus.register(new ReentrantListener(publisher, calls));
 
-        assertThat(calls).containsExactly("outer started", "outer finished", "inner delivered");
-    }
+            // Act
+            publisher.publish(new BasicEvent("outer"));
 
-    @Test
-    void publish_ShouldRejectNullEvents() {
-        GreenrobotDomainEventPublisher publisher =
-                new GreenrobotDomainEventPublisher(new EventBus());
+            // Assert
+            assertThat(calls).containsExactly("outer started", "outer finished", "inner delivered");
+        }
 
-        assertThatThrownBy(() -> publisher.publish(null))
-                .isInstanceOf(NullPointerException.class);
+        @Test
+        void rejectsNullEvents() {
+            // Arrange
+            GreenrobotDomainEventPublisher publisher =
+                    new GreenrobotDomainEventPublisher(new EventBus());
+
+            // Act & Assert
+            assertThatThrownBy(() -> publisher.publish(null))
+                    .isInstanceOf(NullPointerException.class);
+        }
     }
 
     private record BasicEvent(String name) implements SampleEvent {}

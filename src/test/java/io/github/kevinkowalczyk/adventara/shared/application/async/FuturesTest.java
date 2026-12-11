@@ -5,59 +5,90 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class FuturesTest {
 
-    @Test
-    void allOf_ShouldCompleteOnlyAfterEveryFuture() {
-        var first = new CompletableFuture<Void>();
-        var second = new CompletableFuture<Void>();
-        var all = Futures.allOf(List.of(first, second));
+    @Nested
+    class AllOf {
 
-        first.complete(null);
-        assertThat(all).isNotDone();
+        @Test
+        void completesOnlyAfterEveryFuture() {
+            // Arrange
+            var first = new CompletableFuture<Void>();
+            var second = new CompletableFuture<Void>();
+            var all = Futures.allOf(List.of(first, second));
 
-        second.complete(null);
-        assertThat(all).isDone();
+            // Act
+            first.complete(null);
+
+            // Assert
+            assertThat(all).isNotDone();
+
+            // Act
+            second.complete(null);
+
+            // Assert
+            assertThat(all).isDone();
+        }
+
+        @Test
+        void completesImmediatelyWhenEmpty() {
+            // Act
+            var all = Futures.allOf(List.of());
+
+            // Assert
+            assertThat(all).isDone();
+        }
+
+        @Test
+        void failsWhenOneFutureFailed() {
+            // Arrange
+            var failed = CompletableFuture.<Void>failedFuture(new IllegalStateException("boom"));
+            var ok = new CompletableFuture<Void>();
+            var all = Futures.allOf(List.of(failed, ok));
+
+            // Act
+            ok.complete(null);
+
+            // Assert
+            assertThat(all).isCompletedExceptionally();
+        }
     }
 
-    @Test
-    void allOf_ShouldCompleteImmediately_WhenEmpty() {
-        assertThat(Futures.allOf(List.of())).isDone();
-    }
+    @Nested
+    class Call {
 
-    @Test
-    void allOf_ShouldFail_WhenOneFutureFailed() {
-        var failed = CompletableFuture.<Void>failedFuture(new IllegalStateException("boom"));
-        var ok = new CompletableFuture<Void>();
-        var all = Futures.allOf(List.of(failed, ok));
+        @Test
+        void returnsTheOperationsFuture() {
+            // Arrange
+            var future = new CompletableFuture<String>();
 
-        ok.complete(null);
+            // Act
+            var result = Futures.call(() -> future);
 
-        assertThat(all).isCompletedExceptionally();
-    }
+            // Assert
+            assertThat(result).isSameAs(future);
+        }
 
-    @Test
-    void call_ShouldReturnTheOperationsFuture() {
-        var future = new CompletableFuture<String>();
+        @Test
+        void failsWhenTheOperationThrows() {
+            // Act
+            var result = Futures.call(() -> {
+                throw new IllegalStateException("boom");
+            });
 
-        assertThat(Futures.call(() -> future)).isSameAs(future);
-    }
+            // Assert
+            assertThat(result).isCompletedExceptionally();
+        }
 
-    @Test
-    void call_ShouldFail_WhenTheOperationThrows() {
-        var result = Futures.call(() -> {
-            throw new IllegalStateException("boom");
-        });
-
-        assertThat(result).isCompletedExceptionally();
-    }
-
-    @Test
-    void call_ShouldNotSwallowErrors() {
-        assertThatThrownBy(() -> Futures.call(() -> {
-            throw new AssertionError("fatal");
-        })).isInstanceOf(AssertionError.class);
+        @Test
+        void doesNotSwallowErrors() {
+            // Act & Assert
+            assertThatThrownBy(() -> Futures.call(() -> {
+                throw new AssertionError("fatal");
+            })).isInstanceOf(AssertionError.class);
+        }
     }
 }
