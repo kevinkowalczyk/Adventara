@@ -28,16 +28,14 @@ Ports are cut by caller role rather than one interface per method:
 | `QuestStatusInitializer` | `LOCKED` rows for newly configured quests | `PlayerDataLoader` |
 | `QuestStatusAdministration` | admin override that bypasses the lifecycle | `QuestStatusCommand` |
 | `QuestProgressQuery` | read-only objective-count snapshots | delivery, guidance, journal, sidebar |
-| `QuestProgressRecorder` | apply gameplay facts and deliveries | progress listeners, delivery |
+| `QuestProgressRecorder` | apply gameplay facts and deliveries; the log moves quests to `READY` | progress listeners, delivery |
 | `QuestInteractionUseCase` | journal, NPC and dialogue interactions | event listener, dialogue |
 | `QuestUnlockUseCase` | automatic unlocking | campaign, skills, player loading |
-| `QuestReadinessUseCase` | `ACTIVE -> READY` after the last objective | event listener |
 
 | Outbound port | Adapter |
 | --- | --- |
 | `QuestDefinitionSource` | `InMemoryQuestDefinitionSource` (validated YAML snapshot) |
-| `QuestLogRepository` / `QuestStatusRepository` | `QuestStatusCache` / `QuestStatusDao` |
-| `QuestProgressStore` | `QuestProgressCache` (removals are persisted by the next player save) |
+| `QuestLogRepository` / `QuestStatusRepository` | `QuestStatusCache` / `QuestStatusDao` (progress is saved by the quest log persistence service through `QuestProgressDao`) |
 | `CampaignQuestPlayability` | `CampaignQuestPlayabilityAdapter` (campaign feature) |
 | `RequirementContextSource` | `SkillRequirementContextSource` (skill feature) |
 | `QuestSourceCatalog` | `BukkitQuestSourceCatalog` |
@@ -48,13 +46,14 @@ snapshots because `quest.application` must not depend on the skills feature.
 The application services (`QuestCatalogService`, `QuestStatusQueryService`,
 `QuestStatusMaintenanceService`, `QuestProgressService`, `QuestLifecycleService`)
 implement the inbound ports. Pure rules stay in the domain: the `QuestLog` aggregate
-(`quest.domain.log`) holds one player's statuses and the status lifecycle, `MilestonePolicy` the progress milestones and `Quest`
+(`quest.domain.log`) holds one player's statuses and objective progress, and the lifecycle
+and readiness rules for both; `MilestonePolicy` holds the progress milestones and `Quest`
 is an immutable value built by `QuestMapper`. `QuestLifecycleEventListener` and the
 progress listeners in `quest.infrastructure.listener` translate domain events into
 use-case calls. Bukkit menus, the tracker and commands only use inbound ports.
 
-Player load and save still go through `QuestStatusPersistenceService` and
-`QuestProgressPersistenceService`; they are migrated together with `playerdata`.
+Player load and save go through `QuestLogPersistenceService`, which is migrated together
+with `playerdata`.
 `QuestBoundaryRulesTest` enforces these boundaries.
 
 

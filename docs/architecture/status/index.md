@@ -50,9 +50,10 @@ status/
 ├── enums/          QuestStatus values
 ├── service/        Status read/write facade
 ├── cache/          Runtime per-player state (one QuestLog per player)
-├── database/       jOOQ persistence
-└── cache/persistence/
-                    Shared PlayerData adapter
+└── database/       jOOQ persistence
+
+quest/infrastructure/log/persistence/
+                    Shared PlayerData adapter (statuses and progress)
 
 events/status/      Quest lifecycle and interaction events
 ```
@@ -75,7 +76,7 @@ QuestLifecycleEventListener / feature callers
 QuestLifecycleService checks requirements and scope
     │
     ▼
-QuestLog transition (unlock, activate, markReady, complete)
+QuestLog transition (unlock, activate, complete) or progress recording (ready)
     ├─ update the status and record QuestStatusUpdatedEvent (+ its specific event)
     ├─ QuestLogRepository.changed marks PlayerData dirty
     └─ the service publishes the pulled events in order

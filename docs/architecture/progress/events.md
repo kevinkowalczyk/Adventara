@@ -47,20 +47,16 @@ Published for every newly reached milestone. It includes player, quest key, obje
 
 ### `QuestReadyEvent`
 
-Published only when a quest changes from incomplete to complete during the current update. It is not emitted again for an already-complete tracker.
-
-`QuestLifecycleEventListener` consumes the event synchronously and calls `QuestReadinessUseCase.markReady`:
+Published only when a quest changes from incomplete to complete during the current update. The `QuestLog` records it together with the `READY` status update, in the same call that drops the quest's progress. Listeners react to it; no listener changes the status.
 
 ```text
 last objective increment
         │
         ▼
-QuestReadyEvent
+QuestLog: ACTIVE -> READY, progress dropped
         │
-        ▼
-status ACTIVE -> READY
-        │
-        └─ remove cached progress; the next save deletes the persisted rows
+        ├─ QuestStatusUpdatedEvent(READY)
+        └─ QuestReadyEvent
 ```
 
 The event means “all objectives are complete,” not “the quest reward has been claimed.” Completion still requires the normal quest interaction and campaign playability checks.
@@ -69,14 +65,14 @@ The event means “all objectives are complete,” not “the quest reward has b
 
 The quest lifecycle and progress subsystem cooperate in both directions:
 
-| Transition           | Owner                          | Progress action                    |
-|----------------------|--------------------------------|------------------------------------|
-| `UNLOCKED -> ACTIVE` | quest lifecycle                | `startTracking`                    |
-| objective increment  | progress                       | mutate tracker and publish updates |
-| `ACTIVE -> READY`    | lifecycle reacting to progress | `stopTracking`                     |
-| `READY -> COMPLETED` | quest lifecycle                | no progress tracker exists         |
+| Transition           | Owner            | Progress action                                  |
+|----------------------|------------------|--------------------------------------------------|
+| `UNLOCKED -> ACTIVE` | `QuestLog`       | zeroed progress created for every objective      |
+| objective increment  | `QuestLog`       | progress changed and milestones recorded         |
+| `ACTIVE -> READY`    | `QuestLog`       | progress dropped in the same call                |
+| `READY -> COMPLETED` | `QuestLog`       | no progress exists                               |
 
-This boundary avoids duplicating quest-state rules in the progress service. A tracker represents runtime work for an active quest, while `QuestStatus` remains the authoritative lifecycle state.
+The progress rules live in the `QuestLog` aggregate, next to the statuses, so one object guards both. Progress exists exactly while the quest is `ACTIVE`.
 
 ## Adding a new progress source
 

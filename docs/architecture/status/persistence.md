@@ -31,12 +31,12 @@ Status loading does not filter deprecated quest definitions. Existing rows can t
 
 ## Persistence adapter
 
-`QuestStatusPersistenceService` connects the cache to the shared player-data lifecycle:
+`QuestLogPersistenceService` connects the cache to the shared player-data lifecycle. It saves statuses and progress together, as described in [progress persistence](../progress/persistence.md):
 
-- `prepareLoad` reads on the shared `DatabaseWorker` and returns a deferred `putAll` action;
-- `savePlayer` sends an immutable cache copy to the DAO;
+- `prepareLoad` reads the statuses and the active progress on the shared `DatabaseWorker` and returns a deferred `put` action that restores the log;
+- `savePlayer` takes one snapshot of the cached log, writes the statuses, deletes the progress of quests that are no longer active and writes the progress of active quests;
 - `saveAll` attempts every cached player and aggregates failures afterwards;
-- `unloadPlayer` removes one player's cached map.
+- `unloadPlayer` removes one player's cached log.
 
 The deferred action prevents an old asynchronous load from mutating the cache before the shared coordinator verifies its login-session generation.
 
