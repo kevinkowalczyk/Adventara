@@ -42,191 +42,177 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
-import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
-import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataIntegrationTestConfig;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataPersistenceFixture;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.ActiveProfiles;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
-@ActiveProfiles("player-data-persistence-test")
-@ContextConfiguration(classes = PlayerDataIntegrationTestConfig.class)
-class PlayerDataPersistenceServiceIntegrationTest extends DatabaseIntegrationTest {
+class PlayerDataPersistenceServiceIntegrationTest {
 
     private static final CampaignId CAMPAIGN_ID = CampaignId.of("main_story");
 
-    @Autowired
-    private PlayerDataPersistenceService persistenceService;
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
 
-    @Autowired
-    private PlayerLoadCoordinator playerLoads;
+    private final PlayerDataPersistenceFixture fixture = PlayerDataPersistenceFixture.create(database);
 
-    @Autowired
-    private PlayerDataCache playerDataCache;
+    private final PlayerDataPersistenceService persistenceService = fixture.persistence;
+    private final PlayerLoadCoordinator playerLoads = fixture.coordinator;
+    private final PlayerDataCache playerDataCache = fixture.playerData;
+    private final AchievementCache achievementCache = fixture.achievementCache;
+    private final AchievementDao achievementDao = fixture.daos.achievements;
+    private final SkillCache skillCache = fixture.skillCache;
+    private final SkillsDao skillsDao = fixture.daos.skills;
+    private final QuestProgressCache progressCache = fixture.questProgressCache;
+    private final QuestStatusCache statusCache = fixture.questStatusCache;
+    private final QuestProgressDao progressDao = fixture.daos.questProgress;
+    private final QuestStatusDao statusDao = fixture.daos.questStatuses;
+    private final QuestDefinitionRepository questDefinitionRepository = fixture.daos.questDefinitions;
+    private final CampaignCache campaignCache = fixture.campaignCache;
+    private final CampaignDao campaignDao = fixture.daos.campaigns;
 
-    @Autowired
-    private AchievementCache achievementCache;
+    @Nested
+    class SaveDirtyPlayers {
 
-    @Autowired
-    private AchievementDao achievementDao;
+        @Test
+        void persistsAndCleansOnlyDirtyPlayers() {
+            // Arrange
+            UUID dirtyPlayer = UUID.randomUUID();
+            UUID cleanPlayer = UUID.randomUUID();
+            Skill dirtySkill = new Skill(5, 120, SkillType.COMBAT);
+            Skill cleanSkill = new Skill(3, 80, SkillType.MINING);
+            Quest quest = quest("autosave-quest");
+            QuestProgress dirtyProgress = progress(6);
+            statusDao.insertInitial(dirtyPlayer, List.of(quest.id()));
+            campaignDao.insertInitial(dirtyPlayer, List.of(CAMPAIGN_ID));
+            skillCache.saveSkill(dirtyPlayer, dirtySkill);
+            progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
+            statusCache.put(dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
+            campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+            skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
 
-    @Autowired
-    private SkillCache skillCache;
+            // Act
+            persistenceService.saveDirtyPlayers().join();
 
-    @Autowired
-    private SkillsDao skillsDao;
-
-    @Autowired
-    private QuestProgressCache progressCache;
-
-    @Autowired
-    private QuestStatusCache statusCache;
-
-    @Autowired
-    private QuestProgressDao progressDao;
-
-    @Autowired
-    private QuestStatusDao statusDao;
-
-    @Autowired
-    private QuestDefinitionRepository questDefinitionRepository;
-
-    @Autowired
-    private CampaignCache campaignCache;
-
-    @Autowired
-    private CampaignDao campaignDao;
-
-    @BeforeEach
-    void setup() {
-        playerDataCache.clear();
-        skillCache.getAllCached().forEach(snapshot -> skillCache.remove(snapshot.player()));
-        progressCache.getAllCached().forEach(snapshot -> progressCache.remove(snapshot.player()));
-        statusCache.empty();
-        campaignCache.getAllCached().forEach(snapshot -> campaignCache.remove(snapshot.player()));
+            // Assert
+            assertThat(skillsDao.getSkill(dirtyPlayer, SkillType.COMBAT))
+                    .hasValueSatisfying(skill -> assertThat(skill.snapshot()).isEqualTo(dirtySkill.snapshot()));
+            assertThat(skillsDao.getSkills(cleanPlayer).skills()).isEmpty();
+            assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.id()))
+                    .hasValueSatisfying(saved -> assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
+            assertThat(statusDao.getQuestStatus(dirtyPlayer, quest.id())).isEqualTo(QuestStatus.ACTIVE);
+            assertThat(campaignDao.getCampaignStatus(dirtyPlayer, CAMPAIGN_ID)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(playerDataCache.isDirty(dirtyPlayer)).isFalse();
+            assertThat(playerDataCache.isDirty(cleanPlayer)).isFalse();
+        }
     }
 
-    @Test
-    void saveDirtyPlayers_ShouldPersistAndCleanOnlyDirtyPlayers() {
-        UUID dirtyPlayer = UUID.randomUUID();
-        UUID cleanPlayer = UUID.randomUUID();
-        Skill dirtySkill = new Skill(5, 120, SkillType.COMBAT);
-        Skill cleanSkill = new Skill(3, 80, SkillType.MINING);
-        Quest quest = quest("autosave-quest");
-        QuestProgress dirtyProgress = progress(6);
-        statusDao.insertInitial(dirtyPlayer, List.of(quest.id()));
-        campaignDao.insertInitial(dirtyPlayer, List.of(CAMPAIGN_ID));
+    @Nested
+    class Load {
 
-        skillCache.saveSkill(dirtyPlayer, dirtySkill);
-        progressCache.put(dirtyPlayer, quest.id(), dirtyProgress);
-        statusCache.put(dirtyPlayer, quest.id(), QuestStatus.ACTIVE);
-        campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
-        skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
+        @Test
+        void populatesTheCachesWithoutMarkingThePlayerDirty() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            SkillSnapshot persistedSkill = new SkillSnapshot(7, 340, SkillType.MINING);
+            Quest quest = quest("load-quest");
+            QuestProgress persistedProgress = progress(11);
+            skillsDao.saveSkills(player, List.of(persistedSkill));
+            statusDao.insertInitial(player, List.of(quest.id()));
+            statusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), QuestStatus.READY)));
+            progressDao.saveQuestProgress(player, quest.id(), persistedProgress.snapshot());
+            campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
+            campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
 
-        persistenceService.saveDirtyPlayers().join();
+            // Act
+            PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
 
-        assertThat(skillsDao.getSkill(dirtyPlayer, SkillType.COMBAT))
-                .hasValueSatisfying(skill -> assertThat(skill.snapshot())
-                        .isEqualTo(dirtySkill.snapshot()));
-        assertThat(skillsDao.getSkills(cleanPlayer).skills()).isEmpty();
-        assertThat(progressDao.getQuestProgress(dirtyPlayer, quest.id()))
-                .hasValueSatisfying(saved ->
-                        assertThat(saved.snapshot()).isEqualTo(dirtyProgress.snapshot()));
-        assertThat(statusDao.getQuestStatus(dirtyPlayer,
-                quest.id())).isEqualTo(QuestStatus.ACTIVE);
-        assertThat(campaignDao.getCampaignStatus(dirtyPlayer, CAMPAIGN_ID))
-                .contains(CampaignStatus.IN_PROGRESS);
-        assertThat(playerDataCache.isDirty(dirtyPlayer)).isFalse();
-        assertThat(playerDataCache.isDirty(cleanPlayer)).isFalse();
+            // Assert
+            assertThat(skillCache.getSkill(player, SkillType.MINING))
+                    .hasValueSatisfying(skill -> assertThat(skill.snapshot()).isEqualTo(persistedSkill));
+            assertThat(progressCache.get(player, quest.id()))
+                    .hasValueSatisfying(progress ->
+                            assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
+            assertThat(statusCache.get(player, quest.id())).contains(QuestStatus.READY);
+            assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
+            assertThat(playerDataCache.isDirty(player)).isFalse();
+        }
     }
 
-    @Test
-    void load_ShouldPopulateCachesWithoutMarkingPlayerDirty() {
-        UUID player = UUID.randomUUID();
-        SkillSnapshot persistedSkill = new SkillSnapshot(7, 340, SkillType.MINING);
-        Quest quest = quest("load-quest");
-        QuestProgress persistedProgress = progress(11);
-        skillsDao.saveSkills(player, List.of(persistedSkill));
-        statusDao.insertInitial(player, List.of(quest.id()));
-        statusDao.savePlayer(new PlayerQuestStatuses(player, Map.of(quest.id(), QuestStatus.READY)));
-        progressDao.saveQuestProgress(player, quest.id(), persistedProgress.snapshot());
-        campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
-        campaignDao.setCampaignStatus(player, CAMPAIGN_ID, CampaignStatus.AVAILABLE);
+    @Nested
+    class SaveUnloadAndReload {
 
-        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
+        @Test
+        void keepsTheCampaignStatus() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
+            PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
+            campaignCache.put(player, CAMPAIGN_ID, CampaignStatus.COMPLETED);
 
-        assertThat(skillCache.getSkill(player, SkillType.MINING))
-                .hasValueSatisfying(skill -> assertThat(skill.snapshot())
-                        .isEqualTo(persistedSkill));
-        assertThat(progressCache.get(player, quest.id()))
-                .hasValueSatisfying(progress ->
-                        assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
-        assertThat(statusCache.get(player, quest.id())).contains(QuestStatus.READY);
-        assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
-        assertThat(playerDataCache.isDirty(player)).isFalse();
+            // Act
+            persistenceService.saveAndRemove(player).join();
+            PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
+
+            // Assert
+            assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.COMPLETED);
+            assertThat(playerDataCache.isDirty(player)).isFalse();
+        }
+
+        @Test
+        void keepsAchievementUnlockTimesAndPartialProgress() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
+            Instant unlockedAt = Instant.parse("2026-10-05T10:15:30.123456789Z");
+            AchievementStatisticKey statistic = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                    new AchievementTarget.Block(BlockKey.minecraft("stone")));
+            AchievementSnapshot snapshot = new AchievementSnapshot(
+                    Map.of("historical-achievement", unlockedAt), Map.of(statistic, 42L));
+            achievementCache.replace(player, snapshot);
+            playerDataCache.markDirty(player);
+
+            // Act
+            persistenceService.saveAndRemove(player).join();
+            AchievementSnapshot afterUnload = achievementCache.snapshot(player);
+            boolean dirtyAfterUnload = playerDataCache.isDirty(player);
+            PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
+
+            // Assert
+            assertThat(afterUnload).isEqualTo(AchievementSnapshot.empty());
+            assertThat(dirtyAfterUnload).isFalse();
+            assertThat(achievementDao.load(player)).isEqualTo(snapshot);
+            assertThat(achievementCache.snapshot(player)).isEqualTo(snapshot);
+            assertThat(playerDataCache.isDirty(player)).isFalse();
+        }
     }
 
-    @Test
-    void campaignStatus_ShouldRemainIdenticalAfterSaveUnloadAndReload() {
-        UUID player = UUID.randomUUID();
-        campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
-        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
-        campaignCache.put(player, CAMPAIGN_ID, CampaignStatus.COMPLETED);
+    @Nested
+    class InitializeMissingCampaigns {
 
-        persistenceService.saveAndRemove(player).join();
-        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
+        @Test
+        void storesTheLockedStatusWithoutMarkingThePlayerDirty() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            Campaign campaign = new Campaign();
+            campaign.setId(CAMPAIGN_ID);
+            CampaignRepository campaignRepository = mock(CampaignRepository.class);
+            when(campaignRepository.findAll()).thenReturn(List.of(campaign));
+            var initializer = new CampaignStatusInitializationService(campaignRepository, campaignCache, campaignDao);
 
-        assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.COMPLETED);
-        assertThat(playerDataCache.isDirty(player)).isFalse();
-    }
+            // Act
+            initializer.initializeMissing(player);
 
-    @Test
-    void achievements_ShouldRetainUnlockTimeAndPartialProgressAfterSaveUnloadAndReload() {
-        UUID player = UUID.randomUUID();
-        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
-        Instant unlockedAt = Instant.parse("2026-10-05T10:15:30.123456789Z");
-        AchievementStatisticKey statistic
-                = new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
-                new AchievementTarget.Block(BlockKey.minecraft("stone")));
-        AchievementSnapshot snapshot = new AchievementSnapshot(
-                Map.of("historical-achievement", unlockedAt), Map.of(statistic, 42L));
-        achievementCache.replace(player, snapshot);
-        playerDataCache.markDirty(player);
-
-        persistenceService.saveAndRemove(player).join();
-
-        assertThat(achievementCache.snapshot(player)).isEqualTo(AchievementSnapshot.empty());
-        assertThat(achievementDao.load(player)).isEqualTo(snapshot);
-        assertThat(playerDataCache.isDirty(player)).isFalse();
-
-        PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
-
-        assertThat(achievementCache.snapshot(player)).isEqualTo(snapshot);
-        assertThat(playerDataCache.isDirty(player)).isFalse();
-        persistenceService.saveAndRemove(player).join();
-    }
-
-    @Test
-    void addMissingCampaign_ShouldCreateDefinedInitialStatusWithoutMarkingDirty() {
-        UUID player = UUID.randomUUID();
-        Campaign campaign = new Campaign();
-        campaign.setId(CAMPAIGN_ID);
-        CampaignRepository campaignRepository = mock(CampaignRepository.class);
-        when(campaignRepository.findAll()).thenReturn(List.of(campaign));
-        var initializer = new CampaignStatusInitializationService(
-                campaignRepository, campaignCache, campaignDao);
-
-        initializer.initializeMissing(player);
-
-        assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
-        assertThat(campaignDao.getCampaignStatus(player,
-                CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
-        assertThat(playerDataCache.isDirty(player)).isFalse();
+            // Assert
+            assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
+            assertThat(campaignDao.getCampaignStatus(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
+            assertThat(playerDataCache.isDirty(player)).isFalse();
+        }
     }
 
     private Quest quest(String name) {

@@ -20,7 +20,8 @@ JAVA_HOME=/path/to/jdk-25 mvn -o test
 - **No real waiting.** No `Thread.sleep`, no polling, no wall-clock timeouts. Use
   `ManualExecutor`, `QueuedPlayerTaskScheduler`, `MutableClock`, `DatabaseWorkers.inline()` or
   `DatabaseWorkers.manual(...)` from `testsupport`, or MockBukkit scheduler ticks.
-- **Parallel-safe.** Tests must pass when classes and methods run concurrently.
+- **Parallel-safe.** Tests must pass when classes and methods run concurrently. The settings live
+  in `src/test/resources/junit-platform.properties`.
 - **No behaviour changes for tests.** Only add a small seam to main code when there is no other
   way, and call it out in the pull request.
 
@@ -46,7 +47,15 @@ private final SkillsDao skillsDao =
 ```
 
 JUnit creates a new test instance per method, so each test gets its own database. It is closed
-after the test. Never share a database between tests.
+after the test. Never share a database between tests. The migrations run once per JVM into a
+template that every database copies, so a fresh database costs well under a millisecond.
+
+- `TestDaos` builds every jOOQ repository and DAO on one database.
+- `PlayerDataPersistenceFixture` builds the whole player-data persistence stack (caches,
+  persistence services, `PlayerDataPersistenceService`) on one database. Its builder takes another
+  `DatabaseWorker` when a test needs to step through database work.
+- `TestDatabase.pooledFile(tempDir)` is a pooled WAL database file, only for tests that need
+  several connections at once.
 
 ### MockBukkit
 

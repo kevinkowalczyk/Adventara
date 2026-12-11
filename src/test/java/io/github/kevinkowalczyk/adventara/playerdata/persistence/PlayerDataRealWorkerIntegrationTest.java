@@ -11,9 +11,9 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
-import io.github.kevinkowalczyk.adventara.testsupport.DatabaseIntegrationTest;
-import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataIntegrationTestConfig;
+import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataPersistenceFixture;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -21,121 +21,112 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.ContextConfiguration;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 /**
  * Runs the real stores against SQLite through the production {@link DatabaseWorker} thread. The other player-data
  * tests use an inline worker, so they cannot show that loads, saves and unloads also work when the database work
  * really happens on another thread and callers wait for it.
  */
-@ActiveProfiles("player-data-persistence-test")
-@ContextConfiguration(classes = PlayerDataRealWorkerIntegrationTest.RealWorkerConfig.class)
-class PlayerDataRealWorkerIntegrationTest extends DatabaseIntegrationTest {
+class PlayerDataRealWorkerIntegrationTest {
 
     private static final long WAIT_SECONDS = 10;
 
-    @Configuration(proxyBeanMethods = false)
-    @Import(PlayerDataIntegrationTestConfig.class)
-    static class RealWorkerConfig {
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
 
-        /** Replaces the inline worker of the shared test config; Spring closes it with the context. */
-        @Bean
-        @Primary
-        DatabaseWorker realDatabaseWorker() {
-            return new DatabaseWorker();
+    private final DatabaseWorker worker = new DatabaseWorker();
+    private final PlayerDataPersistenceFixture fixture =
+            PlayerDataPersistenceFixture.builder(database).worker(worker).build();
+
+    private final PlayerDataPersistenceService persistence = fixture.persistence;
+    private final PlayerLoadCoordinator playerLoads = fixture.coordinator;
+    private final PlayerDataCache playerDataCache = fixture.playerData;
+    private final SkillCache skillCache = fixture.skillCache;
+    private final SkillsDao skillsDao = fixture.daos.skills;
+
+    @AfterEach
+    void stopWorker() {
+        worker.close();
+    }
+
+    @Nested
+    class Worker {
+
+        @Test
+        void runsWorkOnItsOwnThread() {
+            // Act
+            String workerThread = worker.call(() -> Thread.currentThread().getName());
+
+            // Assert
+            // An inline worker would run on the test thread instead.
+            assertThat(workerThread).isEqualTo("Adventara-Database");
+            assertThat(workerThread).isNotEqualTo(Thread.currentThread().getName());
         }
     }
 
-    @Autowired
-    private PlayerDataPersistenceService persistence;
+    @Nested
+    class LoadSaveAndUnload {
 
-    @Autowired
-    private PlayerLoadCoordinator playerLoads;
-
-    @Autowired
-    private PlayerDataCache playerDataCache;
-
-    @Autowired
-    private SkillCache skillCache;
-
-    @Autowired
-    private SkillsDao skillsDao;
-
-    @Autowired
-    private DatabaseWorker worker;
-
-    @BeforeEach
-    void clearCaches() {
-        playerDataCache.clear();
-        skillCache.getAllCached().forEach(snapshot -> skillCache.remove(snapshot.player()));
-    }
-
-    @Test
-    void worker_ShouldBeTheRealThread() {
-        String workerThread = worker.call(() -> Thread.currentThread().getName());
-
-        // An inline worker would run on the test thread instead.
-        assertThat(workerThread).isEqualTo("Adventara-Database");
-        assertThat(workerThread).isNotEqualTo(Thread.currentThread().getName());
-    }
-
-    @Test
-    @Timeout(30)
-    void loadChangeAndLeave_ShouldPersistThroughTheWorkerThread() throws Exception {
-        UUID player = UUID.randomUUID();
-        skillsDao.saveSkills(player, List.of(new SkillSnapshot(2, 10, SkillType.MINING)));
-
-        boolean loaded = PlayerLogins.joinAndLoad(playerLoads, persistence, player)
-                .get(WAIT_SECONDS, TimeUnit.SECONDS);
-        assertThat(loaded).isTrue();
-        assertThat(skillCache.getSkill(player, SkillType.MINING))
-                .hasValueSatisfying(skill -> assertThat(skill.snapshot())
-                        .isEqualTo(new SkillSnapshot(2, 10, SkillType.MINING)));
-
-        skillCache.saveSkill(player, new Skill(3, 50, SkillType.MINING));
-        persistence.saveAndRemove(player).get(WAIT_SECONDS, TimeUnit.SECONDS);
-
-        assertThat(skillsDao.getSkill(player, SkillType.MINING))
-                .hasValueSatisfying(skill -> assertThat(skill.snapshot())
-                        .isEqualTo(new SkillSnapshot(3, 50, SkillType.MINING)));
-        assertThat(skillCache.getSkill(player, SkillType.MINING)).as("unloaded after the save").isEmpty();
-        assertThat(playerDataCache.isDirty(player)).isFalse();
-    }
-
-    @Test
-    @Timeout(60)
-    void manyPlayersAtOnce_ShouldAllBeLoadedSavedAndUnloaded() throws Exception {
-        List<UUID> players = IntStream.range(0, 24).mapToObj(ignored -> UUID.randomUUID()).toList();
-        ExecutorService connections = Executors.newFixedThreadPool(8);
-        try {
-            List<CompletableFuture<Void>> sessions = IntStream.range(0, players.size())
-                    .mapToObj(index -> CompletableFuture.runAsync(
-                            () -> playOneSession(players.get(index), index + 1), connections))
-                    .toList();
-            CompletableFuture.allOf(sessions.toArray(CompletableFuture[]::new))
-                    .get(WAIT_SECONDS * 3, TimeUnit.SECONDS);
-        } finally {
-            connections.shutdownNow();
-        }
-
-        for (int index = 0; index < players.size(); index++) {
-            UUID player = players.get(index);
-            int level = index + 1;
-            assertThat(skillsDao.getSkill(player, SkillType.COMBAT))
-                    .as("saved skill of player %d", index)
+        @Test
+        @Timeout(30)
+        void persistsAChangeThroughTheWorkerThread() throws Exception {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            skillsDao.saveSkills(player, List.of(new SkillSnapshot(2, 10, SkillType.MINING)));
+            boolean loaded = PlayerLogins.joinAndLoad(playerLoads, persistence, player)
+                    .get(WAIT_SECONDS, TimeUnit.SECONDS);
+            assertThat(loaded).isTrue();
+            assertThat(skillCache.getSkill(player, SkillType.MINING))
                     .hasValueSatisfying(skill -> assertThat(skill.snapshot())
-                            .isEqualTo(new SkillSnapshot(level, level * 10, SkillType.COMBAT)));
-            assertThat(skillCache.getSkill(player, SkillType.COMBAT)).isEmpty();
+                            .isEqualTo(new SkillSnapshot(2, 10, SkillType.MINING)));
+            skillCache.saveSkill(player, new Skill(3, 50, SkillType.MINING));
+
+            // Act
+            persistence.saveAndRemove(player).get(WAIT_SECONDS, TimeUnit.SECONDS);
+
+            // Assert
+            assertThat(skillsDao.getSkill(player, SkillType.MINING))
+                    .hasValueSatisfying(skill -> assertThat(skill.snapshot())
+                            .isEqualTo(new SkillSnapshot(3, 50, SkillType.MINING)));
+            assertThat(skillCache.getSkill(player, SkillType.MINING)).as("unloaded after the save").isEmpty();
             assertThat(playerDataCache.isDirty(player)).isFalse();
+        }
+
+        @Test
+        @Timeout(60)
+        void handlesManyPlayersAtOnce() throws Exception {
+            // Arrange
+            List<UUID> players = IntStream.range(0, 24).mapToObj(ignored -> UUID.randomUUID()).toList();
+            ExecutorService connections = Executors.newFixedThreadPool(8);
+
+            // Act
+            try {
+                List<CompletableFuture<Void>> sessions = IntStream.range(0, players.size())
+                        .mapToObj(index -> CompletableFuture.runAsync(
+                                () -> playOneSession(players.get(index), index + 1), connections))
+                        .toList();
+                CompletableFuture.allOf(sessions.toArray(CompletableFuture[]::new))
+                        .get(WAIT_SECONDS * 3, TimeUnit.SECONDS);
+            } finally {
+                connections.shutdownNow();
+            }
+
+            // Assert
+            for (int index = 0; index < players.size(); index++) {
+                UUID player = players.get(index);
+                int level = index + 1;
+                assertThat(skillsDao.getSkill(player, SkillType.COMBAT))
+                        .as("saved skill of player %d", index)
+                        .hasValueSatisfying(skill -> assertThat(skill.snapshot())
+                                .isEqualTo(new SkillSnapshot(level, level * 10, SkillType.COMBAT)));
+                assertThat(skillCache.getSkill(player, SkillType.COMBAT)).isEmpty();
+                assertThat(playerDataCache.isDirty(player)).isFalse();
+            }
         }
     }
 
