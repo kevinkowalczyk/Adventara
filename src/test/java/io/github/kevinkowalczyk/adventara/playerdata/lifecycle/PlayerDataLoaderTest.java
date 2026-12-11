@@ -31,37 +31,46 @@ class PlayerDataLoaderTest {
     class Reconcile {
 
         @Test
-        void reconcile_ShouldAddMissingStatusesAndFinishAchievements() {
+        void addsMissingStatusesAndFinishesAchievements() {
+            // Act
             loader.reconcile(pendingLogin());
 
+            // Assert
             verify(lifecycle.questStatuses).initializeMissing(player);
             verify(lifecycle.campaignStatuses).initializeMissing(player);
             verify(lifecycle.achievements).completeLoad(player);
         }
 
         @Test
-        void reconcile_ShouldNotUnlockAnything_BeforeTheJoin() {
+        void unlocksNothingBeforeTheJoin() {
+            // Act
             loader.reconcile(pendingLogin());
 
+            // Assert
             assertThat(lifecycle.scheduler.queuedPlayerTasks()).isZero();
             verifyNoInteractions(lifecycle.questUnlocks, lifecycle.campaignUnlocks);
         }
 
         @Test
-        void reconcile_ShouldNotCompleteAchievements_WhenANewerLoginStarted() {
+        void doesNotCompleteAchievementsWhenANewerLoginStarted() {
+            // Arrange
             var older = pendingLogin();
             pendingLogin();
 
+            // Act
             loader.reconcile(older);
 
+            // Assert
             verifyNoInteractions(lifecycle.achievements);
         }
 
         @Test
-        void reconcile_ShouldThrow_WhenStatusesCannotBeStored() {
+        void throwsWhenStatusesCannotBeStored() {
+            // Arrange
             doThrow(new IllegalStateException("database unavailable"))
                     .when(lifecycle.questStatuses).initializeMissing(player);
 
+            // Act & Assert
             assertThatThrownBy(() -> loader.reconcile(pendingLogin()))
                     .isInstanceOf(IllegalStateException.class);
         }
@@ -72,15 +81,22 @@ class PlayerDataLoaderTest {
     class CompleteJoin {
 
         @Test
-        void completeJoin_ShouldUnlockInThePlayersContext_ThenBecomeReady() {
+        void unlocksInThePlayersContextThenBecomesReady() {
+            // Arrange
             lifecycle.loadedLogin(player);
             long generation = lifecycle.coordinator.getReadiness(player).generation();
 
-            assertThat(loader.completeJoin(player)).isPresent();
+            // Act
+            var joined = loader.completeJoin(player);
+
+            // Assert
+            assertThat(joined).isPresent();
             assertThat(lifecycle.readiness(player)).as("before the player task ran").isEqualTo(LOADING);
 
+            // Act
             lifecycle.scheduler.runPlayerTasks();
 
+            // Assert
             assertThat(lifecycle.readiness(player)).isEqualTo(READY);
             var order = inOrder(lifecycle.campaignUnlocks, lifecycle.questUnlocks);
             order.verify(lifecycle.campaignUnlocks).unlockEligibleCampaigns(player);
@@ -92,45 +108,57 @@ class PlayerDataLoaderTest {
         }
 
         @Test
-        void completeJoin_ShouldFindNothing_WithoutAPendingLogin() {
-            assertThat(loader.completeJoin(player)).isEmpty();
+        void findsNothingWithoutAPendingLogin() {
+            // Act
+            var joined = loader.completeJoin(player);
 
+            // Assert
+            assertThat(joined).isEmpty();
             assertThat(lifecycle.scheduler.queuedPlayerTasks()).isZero();
         }
 
         @Test
-        void completeJoin_ShouldMarkFailed_WhenThePlayerTaskIsRefused() {
+        void marksFailedWhenThePlayerTaskIsRefused() {
+            // Arrange
             lifecycle.loadedLogin(player);
             lifecycle.scheduler.rejectPlayerTasks();
 
+            // Act
             loader.completeJoin(player);
 
+            // Assert
             assertThat(lifecycle.readiness(player)).isEqualTo(FAILED);
             verifyNoInteractions(lifecycle.campaignUnlocks, lifecycle.questUnlocks);
         }
 
         @Test
-        void unlock_ShouldMarkFailed_WhenAnUnlockThrows() {
+        void marksFailedWhenAnUnlockThrows() {
+            // Arrange
             lifecycle.loadedLogin(player);
             doThrow(new IllegalStateException("campaign unlock failed"))
                     .when(lifecycle.campaignUnlocks).unlockEligibleCampaigns(player);
-            loader.completeJoin(player);
 
+            // Act
+            loader.completeJoin(player);
             lifecycle.scheduler.runPlayerTasks();
 
+            // Assert
             assertThat(lifecycle.readiness(player)).isEqualTo(FAILED);
             verify(lifecycle.questUnlocks, never()).unlockEligible(player);
             assertThat(lifecycle.events.eventsOf(PlayerLoadedEvent.class)).isEmpty();
         }
 
         @Test
-        void unlock_ShouldNotRun_WhenThePlayerLeftBeforeTheTask() {
+        void doesNotRunWhenThePlayerLeftBeforeTheTask() {
+            // Arrange
             lifecycle.loadedLogin(player);
+
+            // Act
             loader.completeJoin(player);
             PlayerLogins.leave(coordinator, player);
-
             lifecycle.scheduler.runPlayerTasks();
 
+            // Assert
             assertThat(lifecycle.readiness(player)).isEqualTo(UNAVAILABLE);
             verifyNoInteractions(lifecycle.campaignUnlocks, lifecycle.questUnlocks);
         }

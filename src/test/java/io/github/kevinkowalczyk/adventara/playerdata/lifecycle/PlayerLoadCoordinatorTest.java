@@ -24,80 +24,127 @@ class PlayerLoadCoordinatorTest {
     class PendingLogin {
 
         @Test
-        void beginPendingSession_ShouldStartALoadingLogin() {
+        void startsALoadingLogin() {
+            // Act
             var login = pending();
 
+            // Assert
             assertThat(coordinator.getReadiness(player))
                     .isEqualTo(new PlayerDataReadiness(login.generation(), LOADING));
             assertThat(coordinator.currentSession(player)).isEmpty();
         }
 
         @Test
-        void beginPendingSession_ShouldRefuse_WhenPlayerIsOnline() {
+        void refusesWhenPlayerIsOnline() {
+            // Arrange
             online();
 
-            assertThat(coordinator.beginPendingSession(player)).isEmpty();
+            // Act
+            var login = coordinator.beginPendingSession(player);
+
+            // Assert
+            assertThat(login).isEmpty();
         }
 
         @Test
-        void beginPendingSession_ShouldSupersedeAnOlderPendingLogin() {
+        void supersedesAnOlderPendingLogin() {
+            // Arrange
             var older = pending();
 
+            // Act
             var newer = pending();
 
+            // Assert
             assertThat(newer.generation()).isGreaterThan(older.generation());
             assertThat(coordinator.isStillCurrent(player, older.generation())).isFalse();
         }
 
         @Test
-        void beginPendingSession_ShouldRegisterTheGenerationBeforeQueuedWorkStarts() {
+        void registersTheGenerationBeforeQueuedWorkStarts() {
+            // Arrange
             var login = pending();
 
+            // Act
             boolean currentInQueue = coordinator.enqueue(player, () -> CompletableFuture.completedFuture(
                     coordinator.isStillCurrent(player, login.generation()))).join();
 
+            // Assert
             assertThat(currentInQueue).isTrue();
         }
 
         @Test
-        void activate_ShouldPutThePendingLoginOnline() {
+        void putsThePendingLoginOnline() {
+            // Arrange
             var login = pending();
 
-            assertThat(coordinator.activate(player)).contains(login);
-            assertThat(coordinator.beginPendingSession(player)).isEmpty();
+            // Act
+            var activated = coordinator.activate(player);
+
+            // Assert
+            assertThat(activated).contains(login);
+
+            // Act
+            var pendingAgain = coordinator.beginPendingSession(player);
+
+            // Assert
+            assertThat(pendingAgain).isEmpty();
         }
 
         @Test
-        void activate_ShouldFindNothing_WhenThePendingLoginWasAbandoned() {
+        void findsNothingWhenThePendingLoginWasAbandoned() {
+            // Arrange
             coordinator.abandon(pending());
 
-            assertThat(coordinator.activate(player)).isEmpty();
+            // Act
+            var activated = coordinator.activate(player);
+
+            // Assert
+            assertThat(activated).isEmpty();
         }
 
         @Test
-        void abandon_ShouldTakeThePendingLoginOffline() {
+        void takesThePendingLoginOffline() {
+            // Arrange
             var login = pending();
 
-            assertThat(coordinator.abandon(login)).isTrue();
+            // Act
+            var abandoned = coordinator.abandon(login);
 
+            // Assert
+            assertThat(abandoned).isTrue();
             assertThat(coordinator.isStillCurrent(player, login.generation())).isFalse();
             assertThat(coordinator.getReadiness(player).state()).isEqualTo(UNAVAILABLE);
         }
 
         @Test
-        void abandon_ShouldIgnoreAnOnlineLogin() {
+        void ignoresAnOnlineLogin() {
+            // Arrange
             var login = online();
 
-            assertThat(coordinator.abandon(login)).isFalse();
-            assertThat(coordinator.activate(player)).isEmpty();
+            // Act
+            var abandoned = coordinator.abandon(login);
+
+            // Assert
+            assertThat(abandoned).isFalse();
+
+            // Act
+            var activated = coordinator.activate(player);
+
+            // Assert
+            assertThat(activated).isEmpty();
         }
 
         @Test
-        void abandon_ShouldIgnoreAnOlderLogin() {
+        void ignoresAnOlderLogin() {
+            // Arrange
             var older = pending();
             var newer = pending();
 
-            assertThat(coordinator.abandon(older)).isFalse();
+            // Act
+            var abandoned = coordinator.abandon(older);
+
+            // Assert
+            assertThat(abandoned).isFalse();
             assertThat(coordinator.isStillCurrent(player, newer.generation())).isTrue();
         }
     }
@@ -106,41 +153,70 @@ class PlayerLoadCoordinatorTest {
     class CurrentLogin {
 
         @Test
-        void applyIfCurrent_ShouldRun_WhilePendingOrOnline() {
+        void runsWhilePendingOrOnline() {
+            // Arrange
             var login = pending();
-            assertThat(coordinator.applyIfCurrent(login, () -> { })).isTrue();
 
+            // Act
+            var appliedWhilePending = coordinator.applyIfCurrent(login, () -> { });
+
+            // Assert
+            assertThat(appliedWhilePending).isTrue();
+
+            // Act
             coordinator.activate(player);
-            assertThat(coordinator.applyIfCurrent(login, () -> { })).isTrue();
+            var appliedWhileOnline = coordinator.applyIfCurrent(login, () -> { });
+
+            // Assert
+            assertThat(appliedWhileOnline).isTrue();
         }
 
         @Test
-        void applyIfCurrent_ShouldNotRun_AfterLogout() {
+        void doesNotRunAfterLogout() {
+            // Arrange
             var login = online();
             PlayerLogins.leave(coordinator, player);
 
-            assertThat(coordinator.applyIfCurrent(login, () -> {
+            // Act
+            var applied = coordinator.applyIfCurrent(login, () -> {
                 throw new AssertionError("an offline login must not change data");
-            })).isFalse();
+            });
+
+            // Assert
+            assertThat(applied).isFalse();
         }
 
         @Test
-        void currentSession_ShouldBeEmpty_UntilTheOnlineLoginPublishedItsData() {
+        void isEmptyUntilTheOnlineLoginPublishedItsData() {
+            // Arrange
             var login = pending();
             coordinator.activate(player);
-            assertThat(coordinator.currentSession(player)).isEmpty();
 
+            // Act
+            var before = coordinator.currentSession(player);
+
+            // Assert
+            assertThat(before).isEmpty();
+
+            // Act
             coordinator.applyLoadedData(login, () -> { });
+            var after = coordinator.currentSession(player);
 
-            assertThat(coordinator.currentSession(player)).contains(login);
+            // Assert
+            assertThat(after).contains(login);
         }
 
         @Test
-        void currentSession_ShouldBeEmpty_WhileTheLoginIsStillPending() {
+        void isEmptyWhileTheLoginIsStillPending() {
+            // Arrange
             var login = pending();
             coordinator.applyLoadedData(login, () -> { });
 
-            assertThat(coordinator.currentSession(player)).isEmpty();
+            // Act
+            var session = coordinator.currentSession(player);
+
+            // Assert
+            assertThat(session).isEmpty();
         }
     }
 
@@ -148,42 +224,62 @@ class PlayerLoadCoordinatorTest {
     class CacheOwnership {
 
         @Test
-        void oldLogin_ShouldOwnTheCache_UntilTheNewLoginPublishes() {
+        void oldLoginOwnsTheCacheUntilTheNewLoginPublishes() {
+            // Arrange
             var first = loadedAndOnline();
             PlayerLogins.leave(coordinator, player);
             var second = pending();
-            assertThat(coordinator.applyIfSameSession(first, () -> { })).isTrue();
 
+            // Act
+            var firstOwnedBefore = coordinator.applyIfSameSession(first, () -> { });
+
+            // Assert
+            assertThat(firstOwnedBefore).isTrue();
+
+            // Act
             coordinator.applyLoadedData(second, () -> { });
+            var firstOwnedAfter = coordinator.applyIfSameSession(first, () -> { });
+            var secondOwnedAfter = coordinator.applyIfSameSession(second, () -> { });
 
-            assertThat(coordinator.applyIfSameSession(first, () -> { })).isFalse();
-            assertThat(coordinator.applyIfSameSession(second, () -> { })).isTrue();
+            // Assert
+            assertThat(firstOwnedAfter).isFalse();
+            assertThat(secondOwnedAfter).isTrue();
         }
 
         @Test
-        void failedPublication_ShouldKeepTheOldOwner() {
+        void keepsTheOldOwnerWhenPublicationFails() {
+            // Arrange
             var first = loadedAndOnline();
             PlayerLogins.leave(coordinator, player);
             var second = pending();
 
+            // Act & Assert
             assertThatThrownBy(() -> coordinator.applyLoadedData(second, () -> {
                 throw new IllegalStateException("load failed");
             })).isInstanceOf(IllegalStateException.class);
 
-            assertThat(coordinator.applyIfSameSession(first, () -> { })).isTrue();
+            // Act
+            var firstStillOwns = coordinator.applyIfSameSession(first, () -> { });
+
+            // Assert
+            assertThat(firstStillOwns).isTrue();
         }
 
         @Test
-        void stalePublication_ShouldNeitherRunNorTakeOwnership() {
+        void stalePublicationNeitherRunsNorTakesOwnership() {
+            // Arrange
             var older = pending();
             var newer = pending();
 
+            // Act
             boolean applied = coordinator.applyLoadedData(older, () -> {
                 throw new AssertionError("stale publication ran");
             });
+            var olderOwns = coordinator.applyIfSameSession(older, () -> { });
 
+            // Assert
             assertThat(applied).isFalse();
-            assertThat(coordinator.applyIfSameSession(older, () -> { })).isFalse();
+            assertThat(olderOwns).isFalse();
             assertThat(coordinator.isStillCurrent(player, newer.generation())).isTrue();
         }
     }
@@ -192,91 +288,130 @@ class PlayerLoadCoordinatorTest {
     class Readiness {
 
         @Test
-        void completePostLoad_ShouldMarkReady_AfterTheChecksRan() {
+        void marksReadyAfterTheChecksRan() {
+            // Arrange
             var login = loadedAndOnline();
 
+            // Act
             boolean completed = coordinator.completePostLoad(login, () ->
                     assertThat(readiness()).as("still loading while checks run").isEqualTo(LOADING));
 
+            // Assert
             assertThat(completed).isTrue();
             assertThat(readiness()).isEqualTo(READY);
         }
 
         @Test
-        void completePostLoad_ShouldWait_UntilTheDataIsPublished() {
+        void waitsUntilTheDataIsPublished() {
+            // Arrange
             var login = pending();
             coordinator.activate(player);
 
-            assertThat(coordinator.completePostLoad(login, failIfRun())).isFalse();
+            // Act
+            var completed = coordinator.completePostLoad(login, failIfRun());
+
+            // Assert
+            assertThat(completed).isFalse();
             assertThat(readiness()).isEqualTo(LOADING);
         }
 
         @Test
-        void completePostLoad_ShouldWait_UntilThePlayerJoined() {
+        void waitsUntilThePlayerJoined() {
+            // Arrange
             var login = pending();
             coordinator.applyLoadedData(login, () -> { });
 
-            assertThat(coordinator.completePostLoad(login, failIfRun())).isFalse();
+            // Act
+            var completed = coordinator.completePostLoad(login, failIfRun());
+
+            // Assert
+            assertThat(completed).isFalse();
         }
 
         @Test
-        void completePostLoad_ShouldSkip_AFailedLogin() {
+        void skipsAFailedLogin() {
+            // Arrange
             var login = loadedAndOnline();
             coordinator.markFailed(login);
 
-            assertThat(coordinator.completePostLoad(login, failIfRun())).isFalse();
+            // Act
+            var completed = coordinator.completePostLoad(login, failIfRun());
+
+            // Assert
+            assertThat(completed).isFalse();
             assertThat(readiness()).isEqualTo(FAILED);
         }
 
         @Test
-        void completePostLoad_ShouldStayLoading_WhenTheChecksThrow() {
+        void staysLoadingWhenTheChecksThrow() {
+            // Arrange
             var login = loadedAndOnline();
 
+            // Act & Assert
             assertThatThrownBy(() -> coordinator.completePostLoad(login, () -> {
                 throw new IllegalStateException("unlock failed");
             })).isInstanceOf(IllegalStateException.class);
 
+            // Assert
             assertThat(readiness()).isEqualTo(LOADING);
         }
 
         @Test
-        void markFailed_ShouldNotDowngradeAReadyLogin() {
+        void doesNotDowngradeAReadyLogin() {
+            // Arrange
             var login = ready();
 
-            assertThat(coordinator.markFailed(login)).isFalse();
+            // Act
+            var downgraded = coordinator.markFailed(login);
+
+            // Assert
+            assertThat(downgraded).isFalse();
             assertThat(readiness()).isEqualTo(READY);
         }
 
         @Test
-        void markFailed_ShouldNotTouchAnOfflineLogin() {
+        void doesNotTouchAnOfflineLogin() {
+            // Arrange
             var login = loadedAndOnline();
             PlayerLogins.leave(coordinator, player);
 
-            assertThat(coordinator.markFailed(login)).isFalse();
+            // Act
+            var marked = coordinator.markFailed(login);
+
+            // Assert
+            assertThat(marked).isFalse();
             assertThat(readiness()).isEqualTo(UNAVAILABLE);
         }
 
         @Test
-        void staleCallbacks_ShouldNotChangeTheNewerLogin() {
+        void staleCallbacksDoNotChangeTheNewerLogin() {
+            // Arrange
             var older = pending();
             var newer = pending();
 
+            // Act
             coordinator.markFailed(older);
             coordinator.completePostLoad(older, failIfRun());
 
+            // Assert
             assertThat(coordinator.getReadiness(player))
                     .isEqualTo(new PlayerDataReadiness(newer.generation(), LOADING));
         }
 
         @Test
-        void getReadiness_ShouldBeUnavailable_AfterLogoutAndForUnknownPlayers() {
+        void isUnavailableAfterLogoutAndForUnknownPlayers() {
+            // Arrange
             var login = ready();
-
             PlayerLogins.leave(coordinator, player);
 
-            assertThat(coordinator.getReadiness(player))
+            // Act
+            var knownPlayer = coordinator.getReadiness(player);
+            var unknownPlayer = coordinator.getReadiness(UUID.randomUUID());
+
+            // Assert
+            assertThat(knownPlayer)
                     .isEqualTo(new PlayerDataReadiness(login.generation(), UNAVAILABLE));
-            assertThat(coordinator.getReadiness(UUID.randomUUID()))
+            assertThat(unknownPlayer)
                     .isEqualTo(new PlayerDataReadiness(0, UNAVAILABLE));
         }
     }
@@ -285,30 +420,45 @@ class PlayerLoadCoordinatorTest {
     class Unloading {
 
         @Test
-        void applyIfInactive_ShouldUnloadAndForget_AnAbandonedLogin() {
+        void unloadsAndForgetsAnAbandonedLogin() {
+            // Arrange
             var login = pending();
             coordinator.abandon(login);
 
-            assertThat(coordinator.applyIfInactive(login, () -> true, () -> { })).isTrue();
+            // Act
+            var unloaded = coordinator.applyIfInactive(login, () -> true, () -> { });
+
+            // Assert
+            assertThat(unloaded).isTrue();
             assertThat(coordinator.getReadiness(player).generation()).isZero();
         }
 
         @Test
-        void applyIfInactive_ShouldKeepTheEntry_WhenTheConditionRefuses() {
+        void keepsTheEntryWhenTheConditionRefuses() {
+            // Arrange
             var login = online();
             PlayerLogins.leave(coordinator, player);
 
-            assertThat(coordinator.applyIfInactive(login, () -> false, failIfRun())).isFalse();
+            // Act
+            var unloaded = coordinator.applyIfInactive(login, () -> false, failIfRun());
+
+            // Assert
+            assertThat(unloaded).isFalse();
             assertThat(coordinator.getReadiness(player).generation()).isEqualTo(login.generation());
         }
 
         @Test
-        void applyIfInactive_ShouldNotUnload_WhenANewLoginStartedMeanwhile() {
+        void doesNotUnloadWhenANewLoginStartedMeanwhile() {
+            // Arrange
             var ended = online();
             PlayerLogins.leave(coordinator, player);
             pending();
 
-            assertThat(coordinator.applyIfInactive(ended, () -> true, failIfRun())).isFalse();
+            // Act
+            var unloaded = coordinator.applyIfInactive(ended, () -> true, failIfRun());
+
+            // Assert
+            assertThat(unloaded).isFalse();
         }
     }
 
@@ -316,29 +466,37 @@ class PlayerLoadCoordinatorTest {
     class OperationQueue {
 
         @Test
-        void endSessionAndEnqueue_ShouldQueueTheNextLoginsLoadBehindTheLogout() {
+        void queuesTheNextLoginsLoadBehindTheLogout() {
+            // Arrange
             var login = online();
             CompletableFuture<Void> logoutWork = new CompletableFuture<>();
+
+            // Act
             var logout = coordinator.endSessionAndEnqueue(player, ended -> logoutWork);
             var nextLogin = pending();
-
             var load = coordinator.enqueue(player, () -> CompletableFuture.completedFuture("loaded"));
 
+            // Assert
             assertThat(logout.session()).isEqualTo(login);
             assertThat(load).as("the next login waits for the logout").isNotDone();
+
+            // Act
             logoutWork.complete(null);
+
+            // Assert
             assertThat(load.join()).isEqualTo("loaded");
             assertThat(coordinator.isStillCurrent(player, nextLogin.generation())).isTrue();
         }
 
         @Test
-        void enqueue_ShouldStartTheNextOperation_AfterAFailure() {
+        void startsTheNextOperationAfterAFailure() {
+            // Act
             var failed = coordinator.enqueue(player, () -> {
                 throw new IllegalStateException("database unavailable");
             });
-
             var next = coordinator.enqueue(player, () -> CompletableFuture.completedFuture("saved"));
 
+            // Assert
             assertThat(failed).isCompletedExceptionally();
             assertThat(next.join()).isEqualTo("saved");
         }
