@@ -99,7 +99,6 @@ public final class QuestServicesFixture {
         lifecycle = new QuestLifecycleService(
                 catalog,
                 statusStore,
-                statusWriter,
                 progress,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope),

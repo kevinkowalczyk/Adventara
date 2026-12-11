@@ -9,7 +9,6 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestL
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
-import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusWriter;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.BuiltInReward;
@@ -68,7 +67,6 @@ class QuestRewardCompletionTest {
     private final QuestLifecycleService lifecycle = new QuestLifecycleService(
             catalog,
             statuses,
-            new QuestStatusWriter(statuses, publisher),
             mock(QuestProgressService.class),
             (playerId, completed, npcId) -> {
                 effects.add("unlock");

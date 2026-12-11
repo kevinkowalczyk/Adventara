@@ -53,7 +53,6 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalog
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
-import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusWriter;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
@@ -147,7 +146,6 @@ class BundledCampaignGuidanceTest {
         campaigns = new InMemoryCampaignRepository(campaignDefinitions, java.util.Set.of());
         campaignState = new CampaignStateQueryService(campaignCache);
         var statuses = new QuestStatusQueryService(questStatuses);
-        var statusWriter = new QuestStatusWriter(questStatuses, publisher);
         var scope = new PlayerQuestScopeService(
                 statuses, campaignState, campaigns, questCatalog);
         NpcCatalogQuery npcs;
@@ -170,7 +168,7 @@ class BundledCampaignGuidanceTest {
         var progress = new QuestProgressService(new InMemoryQuestProgressStore(),
                 questCatalog, publisher);
         questLifecycle = new QuestLifecycleService(
-                questCatalog, questStatuses, statusWriter, progress,
+                questCatalog, questStatuses, progress,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope), publisher);
         subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle, questLifecycle));

@@ -28,7 +28,6 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCa
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
-import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusWriter;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
@@ -83,15 +82,9 @@ class CampaignQuestLifecycleIntegrationTest {
 
         campaignState = new CampaignStateQueryService(campaignCache);
         questStatuses = new QuestStatusQueryService(questStatusCache);
-        QuestStatusWriter questStatusWriter = new QuestStatusWriter(
-                questStatusCache,
-                new GreenrobotDomainEventPublisher(eventBus)
-        );
-
         questLifecycleService = new QuestLifecycleService(
                 questService,
                 questStatusCache,
-                questStatusWriter,
                 mock(QuestProgressService.class),
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(

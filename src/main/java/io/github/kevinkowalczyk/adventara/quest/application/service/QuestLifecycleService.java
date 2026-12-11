@@ -9,26 +9,27 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCa
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestReadinessUseCase;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
-import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.QuestTransitions;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.domain.service.QuestRequirementEvaluator;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Moves quests through {@link QuestTransitions}. Every transition writes the new status, keeps the
- * progress tracker in sync and publishes the matching domain event.
+ * Moves quests through the transitions of {@link QuestLog}. Each successful transition marks the
+ * player dirty, publishes the events the log recorded and keeps the progress tracker in sync. The
+ * service decides when a transition is wanted: it checks requirements, the catalog and campaign
+ * scope, which the log does not know about.
  */
 @Service
 public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlockUseCase,
@@ -36,7 +37,6 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     private final QuestCatalogQuery catalog;
     private final QuestLogRepository questLogs;
-    private final QuestStatusWriter statusWriter;
     private final QuestProgressService progressService;
     private final RequirementContextFactory requirementContexts;
     private final CampaignQuestPlayability campaignPlayability;
@@ -46,7 +46,6 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     public QuestLifecycleService(
             QuestCatalogQuery catalog,
             QuestLogRepository questLogs,
-            QuestStatusWriter statusWriter,
             QuestProgressService progressService,
             RequirementContextSource requirementContextSource,
             CampaignQuestPlayability campaignPlayability,
@@ -54,7 +53,6 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     ) {
         this.catalog = catalog;
         this.questLogs = questLogs;
-        this.statusWriter = statusWriter;
         this.progressService = progressService;
         this.requirementContexts = new RequirementContextFactory(questLogs, requirementContextSource);
         this.campaignPlayability = campaignPlayability;
@@ -63,8 +61,8 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     @Override
     public void interact(UUID player, QuestId questId) {
-        statusOf(player, questId)
-                .flatMap(QuestTransitions::interactionTarget)
+        questLogs.find(player)
+                .flatMap(log -> log.interactionTarget(questId))
                 .ifPresent(target -> {
                     switch (target) {
                         case ACTIVE -> activate(player, questId);
@@ -91,18 +89,13 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     @Override
     public AcceptanceResult acceptFromDialogue(UUID player, QuestId questId) {
-        Optional<QuestStatus> current = statusOf(player, questId);
-
-        if (current.isEmpty()) {
-            return AcceptanceResult.QUEST_NOT_FOUND;
-        }
-
-        AcceptanceResult result = QuestTransitions.acceptance(current.get());
+        AcceptanceResult result = questLogs.find(player)
+                .map(log -> log.acceptance(questId))
+                .orElse(AcceptanceResult.QUEST_NOT_FOUND);
 
         if (result == AcceptanceResult.ACCEPTED) {
-            if (current.get() == QuestStatus.LOCKED) {
-                unlock(player, questId);
-            }
+            // Dialogue may accept a locked quest without its requirements; unlock does nothing otherwise.
+            unlock(player, questId);
             activate(player, questId);
         }
 
@@ -111,12 +104,12 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     @Override
     public void markReady(UUID player, QuestId questId) {
-        if (!hasStatus(player, questId, QuestStatus.ACTIVE)) {
-            return;
-        }
-
-        statusWriter.write(player, questId, QuestStatus.READY);
-        progressService.stopTracking(player, questId);
+        questLogs.find(player).ifPresent(log -> {
+            if (log.markReady(questId)) {
+                commit(log);
+                progressService.stopTracking(player, questId);
+            }
+        });
     }
 
     @Override
@@ -141,15 +134,19 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
                 .forEach(questId -> unlock(player, questId));
     }
 
-    /** UNLOCKED -> ACTIVE; starts tracking objective progress. */
+    /** UNLOCKED -> ACTIVE; starts tracking objective progress between the status and activation events. */
     private void activate(UUID player, QuestId questId) {
-        if (!hasStatus(player, questId, QuestStatus.UNLOCKED)) {
-            return;
-        }
+        questLogs.find(player).ifPresent(log -> {
+            if (!log.activate(questId)) {
+                return;
+            }
 
-        statusWriter.write(player, questId, QuestStatus.ACTIVE);
-        progressService.startTracking(player, questId);
-        eventPublisher.publish(new QuestActivatedEvent(player, questId));
+            questLogs.changed(log);
+            List<DomainEvent> events = log.pullEvents();
+            eventPublisher.publish(events.get(0));
+            progressService.startTracking(player, questId);
+            eventPublisher.publish(events.get(1));
+        });
     }
 
     /**
@@ -157,14 +154,16 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
      * synchronously through the completion event before dependent quests are unlocked.
      */
     private void complete(UUID player, QuestId questId) {
-        if (!campaignPlayability.playableQuestIds(player).contains(questId)
-                || !hasStatus(player, questId, QuestStatus.READY)) {
+        if (!campaignPlayability.playableQuestIds(player).contains(questId)) {
             return;
         }
 
-        statusWriter.write(player, questId, QuestStatus.COMPLETED);
-        eventPublisher.publish(new QuestCompletedEvent(player, questId));
-        unlockEligible(player);
+        questLogs.find(player).ifPresent(log -> {
+            if (log.complete(questId)) {
+                commit(log);
+                unlockEligible(player);
+            }
+        });
     }
 
     /**
@@ -183,12 +182,17 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     /** LOCKED -> UNLOCKED without checking requirements. */
     private void unlock(UUID player, QuestId questId) {
-        if (!hasStatus(player, questId, QuestStatus.LOCKED)) {
-            return;
-        }
+        questLogs.find(player).ifPresent(log -> {
+            if (log.unlock(questId)) {
+                commit(log);
+            }
+        });
+    }
 
-        statusWriter.write(player, questId, QuestStatus.UNLOCKED);
-        eventPublisher.publish(new QuestUnlockedEvent(player, questId));
+    /** Marks the player dirty, then publishes the events the log recorded, in order. */
+    private void commit(QuestLog log) {
+        questLogs.changed(log);
+        log.pullEvents().forEach(eventPublisher::publish);
     }
 
     private boolean requirementsMet(Quest quest, RequirementContext context) {
@@ -197,9 +201,5 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     private Optional<QuestStatus> statusOf(UUID player, QuestId questId) {
         return questLogs.find(player).flatMap(log -> log.statusOf(questId));
-    }
-
-    private boolean hasStatus(UUID player, QuestId questId, QuestStatus status) {
-        return statusOf(player, questId).filter(status::equals).isPresent();
     }
 }

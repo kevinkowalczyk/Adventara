@@ -77,7 +77,6 @@ final class CampaignTestFixture {
         questLifecycle = new QuestLifecycleService(
                 questCatalog,
                 persistence.questStatusCache,
-                questStatusWriter,
                 questProgress,
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
