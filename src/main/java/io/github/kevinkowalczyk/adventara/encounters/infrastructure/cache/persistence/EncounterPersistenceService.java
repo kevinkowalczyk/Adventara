@@ -7,8 +7,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.Encoun
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
-import java.util.ArrayList;
-import java.util.List;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SaveAll;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -68,28 +67,15 @@ public class EncounterPersistenceService implements PlayerDataPart {
      * @throws java.util.concurrent.CompletionException if shutdown persistence fails
      */
     public void saveAll() {
-        worker.call(() -> {
-            persistAll();
-            return null;
-        });
-    }
-
-    /** Attempts all shutdown snapshots on the database worker before aggregating failures. */
-    private void persistAll() {
-        List<RuntimeException> failures = new ArrayList<>();
-        cache.getAllCached().forEach(snapshot -> {
-            try {
-                persist(snapshot);
-            } catch (RuntimeException failure) {
-                failures.add(failure);
-            }
-        });
-        if (!failures.isEmpty()) {
-            IllegalStateException aggregate =
-                    new IllegalStateException("Failed to save encounter outcomes for some players");
-            failures.forEach(aggregate::addSuppressed);
-            throw aggregate;
-        }
+        SaveAll.onWorker(
+                worker,
+                cache::getAllCached,
+                PlayerEncounterStatuses::player,
+                this::persist,
+                // persist already logged the failure
+                (player, failure) -> { },
+                "Failed to save encounter outcomes for some players"
+        );
     }
 
     /**
