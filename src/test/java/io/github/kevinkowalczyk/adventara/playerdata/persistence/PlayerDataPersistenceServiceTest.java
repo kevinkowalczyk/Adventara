@@ -24,7 +24,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -229,13 +228,57 @@ class PlayerDataPersistenceServiceTest {
             assertThat(dirtyFlags.isDirty(player)).isFalse();
             assertThat(quests.isUnloaded()).isFalse();
         }
+
+        @Test
+        void savesButDoesNotUnloadForAnAutosaveWhileTheLogoutIsPending() {
+            // Arrange
+            ManualExecutor database = useManualDatabase();
+            onlineWithUnsavedChanges();
+            CompletableFuture<Boolean> autosave = persistence.save(player);
+            CompletableFuture<Void> logout = persistence.saveAndRemove(player);
+
+            // Act
+            database.runNext();
+
+            // Assert
+            assertThat(autosave.join()).isTrue();
+            assertThat(dirtyFlags.isDirty(player)).isFalse();
+            assertThat(quests.isUnloaded()).as("the logout has not unloaded yet").isFalse();
+            assertThat(logout).isNotDone();
+
+            // Act
+            database.runAll();
+
+            // Assert
+            assertThat(logout.isDone()).isTrue();
+            assertThat(quests.isUnloaded()).isTrue();
+        }
+
+        @Test
+        void unloadsOnAnAutosaveAfterAFailedLogout() {
+            // Arrange
+            ManualExecutor database = useManualDatabase();
+            onlineWithUnsavedChanges();
+            quests.failNextSave();
+            CompletableFuture<Void> logout = persistence.saveAndRemove(player);
+            CompletableFuture<Boolean> autosave = persistence.save(player);
+
+            // Act
+            database.runAll();
+
+            // Assert
+            assertThat(logout).isCompletedExceptionally();
+            assertThat(autosave.join()).isTrue();
+            assertThat(dirtyFlags.isDirty(player)).isFalse();
+            assertThat(quests.isUnloaded()).isTrue();
+            assertThat(skills.isUnloaded()).isTrue();
+        }
     }
 
     @Nested
     class LogoutWhileOutcomesPend {
 
         @Test
-        @Disabled("Known bug: an autosave that runs while logout waits for encounter outcomes drops the cache owner")
         void keepsTheLoginOwningTheCacheUntilItsEncounterOutcomeIsApplied() {
             // Arrange
             ManualExecutor database = new ManualExecutor();

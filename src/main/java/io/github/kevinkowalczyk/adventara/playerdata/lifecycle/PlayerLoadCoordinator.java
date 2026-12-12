@@ -61,6 +61,8 @@ public class PlayerLoadCoordinator {
         private long cacheOwner;
         /** Readiness of the login while it is not offline; see {@link #readiness()}. */
         private PlayerDataReadinessState postLoad = PlayerDataReadinessState.LOADING;
+        /** Set from going offline until the logout operation of this login has finished, successfully or not. */
+        private boolean logoutPending;
 
         private SessionState(long generation, Presence presence) {
             this.generation = generation;
@@ -147,7 +149,7 @@ public class PlayerLoadCoordinator {
         return true;
     }
 
-    /** Marks the player's current login offline. Only {@link #endSessionAndEnqueue} calls this. */
+    /** Marks the current login offline with its logout pending. Only {@link #endSessionAndEnqueue} calls this. */
     private Session endCurrentSession(UUID player) {
         SessionState state = sessions.get(player);
         if (state == null) {
@@ -156,12 +158,16 @@ public class PlayerLoadCoordinator {
         } else {
             state.goOffline();
         }
+        state.logoutPending = true;
         return new Session(player, state.generation);
     }
 
     /**
      * Ends the current login and queues its follow-up work in one step. The lock is held across
      * both, so a rejoin never slips in between.
+     *
+     * <p>The login's logout stays pending until the operation has completed, whatever its outcome.
+     * Until then, {@link #applyIfInactive(UUID, BooleanSupplier, Runnable)} refuses to unload it.</p>
      *
      * @param player the player who left
      * @param operation the follow-up work, e.g. saving and unloading the ended login
@@ -172,7 +178,17 @@ public class PlayerLoadCoordinator {
             Function<Session, CompletableFuture<T>> operation
     ) {
         Session session = endCurrentSession(player);
-        return new EndedSession<>(session, queue.enqueue(player, () -> operation.apply(session)));
+        // whenComplete runs before the queue sees the result, so the next queued operation sees the cleared flag.
+        return new EndedSession<>(session, queue.enqueue(player, () -> operation.apply(session)
+                .whenComplete((ignored, failure) -> finishLogout(session))));
+    }
+
+    /** Clears the pending logout of the exact login, so a failed logout can be retried by a save. */
+    private synchronized void finishLogout(Session session) {
+        SessionState state = stateOf(session);
+        if (state != null) {
+            state.logoutPending = false;
+        }
     }
 
     /** Returns whether the generation is still the player's pending or online login. */
@@ -289,15 +305,17 @@ public class PlayerLoadCoordinator {
     // ------------------------------------------------------------ unloading offline players
 
     /**
-     * Runs the cleanup of an offline player if the condition allows it, then forgets the entry. A
-     * rejected condition keeps the entry so a later save can retry.
+     * Runs the cleanup of an offline player's latest login if the condition allows it, then forgets the
+     * entry. Used by save retries: it refuses while that login's logout is still pending, because the
+     * logout itself unloads after its encounter outcomes. A rejected condition keeps the entry so a
+     * later save can retry.
      *
      * @param condition short in-memory check, e.g. "no unsaved changes"
      * @return whether the cleanup ran
      */
     public synchronized boolean applyIfInactive(UUID player, BooleanSupplier condition, Runnable cleanup) {
         SessionState state = sessions.get(player);
-        return state != null && cleanupIfInactive(player, state, condition, cleanup);
+        return state != null && !state.logoutPending && cleanupIfInactive(player, state, condition, cleanup);
     }
 
     /** Like the UUID variant, but only for the exact login that ended; a rejoin prevents it. */
