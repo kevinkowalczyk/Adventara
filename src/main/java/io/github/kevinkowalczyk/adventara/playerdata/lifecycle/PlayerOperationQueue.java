@@ -1,10 +1,10 @@
 package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
 import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -16,8 +16,11 @@ import java.util.function.Supplier;
  */
 final class PlayerOperationQueue {
 
-    /** Completes when the most recently queued operation of the player has finished. */
-    private final Map<UUID, CompletableFuture<Void>> tails = new ConcurrentHashMap<>();
+    /**
+     * Completes normally when the most recently queued operation of the player has finished, whatever its
+     * outcome. Only accessed while holding this queue's lock.
+     */
+    private final Map<UUID, CompletableFuture<Void>> tails = new HashMap<>();
 
     /**
      * Appends an operation to the player's queue.
@@ -31,9 +34,9 @@ final class PlayerOperationQueue {
         CompletableFuture<T> result;
         synchronized (this) {
             CompletableFuture<Void> previous = tails.getOrDefault(player, CompletableFuture.completedFuture(null));
-            // Keep queue bookkeeping atomic, but never invoke potentially blocking work here.
-            result = previous.handle((ignored, failure) -> null)
-                    .thenCombine(submitted, (previousResult, submission) -> null)
+            // Tails never complete exceptionally, so waiting for one cannot propagate a failure. Keep queue
+            // bookkeeping atomic, but never invoke potentially blocking work here.
+            result = previous.thenCombine(submitted, (previousDone, submission) -> null)
                     .thenCompose(ignored -> Futures.call(operation));
             CompletableFuture<Void> tail = result.handle((ignored, failure) -> null);
             tails.put(player, tail);
