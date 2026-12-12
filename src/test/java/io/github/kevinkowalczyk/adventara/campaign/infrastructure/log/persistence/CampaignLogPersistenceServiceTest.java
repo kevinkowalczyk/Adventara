@@ -92,7 +92,7 @@ class CampaignLogPersistenceServiceTest {
         void persistsTheCachedSnapshot() {
             // Arrange
             PlayerCampaignStatuses statuses = new PlayerCampaignStatuses(PLAYER_ID, Map.of(
-                    CAMPAIGN_ID, CampaignStatus.COMPLETED));
+                    CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
             when(logCache.snapshotOf(PLAYER_ID)).thenReturn(Optional.of(
                     new CampaignLogSnapshot(statuses, Optional.of(CAMPAIGN_ID))));
 
@@ -141,7 +141,8 @@ class CampaignLogPersistenceServiceTest {
             Optional<CampaignId> trackedCampaignId = Optional.of(CAMPAIGN_ID);
             DataAccessException failure = new DataAccessException("database unavailable");
             when(logCache.snapshotOf(PLAYER_ID)).thenReturn(Optional.of(new CampaignLogSnapshot(
-                    PlayerCampaignStatuses.empty(PLAYER_ID), trackedCampaignId)));
+                    new PlayerCampaignStatuses(PLAYER_ID, Map.of(CAMPAIGN_ID, CampaignStatus.IN_PROGRESS)),
+                    trackedCampaignId)));
             doThrow(failure).when(campaignDao).saveTrackedCampaign(PLAYER_ID, trackedCampaignId);
 
             // Act
