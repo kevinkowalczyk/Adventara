@@ -5,13 +5,16 @@ import static io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerD
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
+import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.FakePlayerDataPart;
 import io.github.kevinkowalczyk.adventara.testsupport.ManualExecutor;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataLifecycleFixture;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -21,9 +24,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class PlayerDataPersistenceServiceTest {
 
@@ -221,6 +228,41 @@ class PlayerDataPersistenceServiceTest {
             // Assert
             assertThat(dirtyFlags.isDirty(player)).isFalse();
             assertThat(quests.isUnloaded()).isFalse();
+        }
+    }
+
+    @Nested
+    class LogoutWhileOutcomesPend {
+
+        @Test
+        @Disabled("Known bug: an autosave that runs while logout waits for encounter outcomes drops the cache owner")
+        void keepsTheLoginOwningTheCacheUntilItsEncounterOutcomeIsApplied() {
+            // Arrange
+            ManualExecutor database = new ManualExecutor();
+            var login = coordinator.beginPendingSession(player).orElseThrow();
+            coordinator.activate(player);
+            coordinator.applyLoadedData(login, () -> { });
+            dirtyFlags.markDirty(player);
+            CompletableFuture<Void> outcomesPending = new CompletableFuture<>();
+            EncounterSessionTermination encounters = mock(EncounterSessionTermination.class);
+            when(encounters.stopForPlayer(player, login.generation())).thenReturn(outcomesPending);
+            var service = new PlayerDataPersistenceService(
+                    coordinator, List.of(quests), encounters, dirtyFlags, DatabaseWorkers.manual(database));
+            AtomicBoolean outcomeApplied = new AtomicBoolean();
+
+            // Act
+            CompletableFuture<Boolean> autosave = service.save(player);
+            CompletableFuture<Void> logout = service.saveAndRemove(player);
+            database.runNext();
+            boolean outcomeAccepted = coordinator.applyIfSameSession(login, () -> outcomeApplied.set(true));
+            outcomesPending.complete(null);
+            database.runAll();
+
+            // Assert
+            assertThat(autosave.join()).isTrue();
+            assertThat(outcomeAccepted).as("the outcome of the logging-out login must still apply").isTrue();
+            assertThat(outcomeApplied).isTrue();
+            assertThat(logout.isDone()).isTrue();
         }
     }
 
