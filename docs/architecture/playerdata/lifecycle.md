@@ -43,7 +43,9 @@ login or leave cannot slip in between.
 All player-data database work runs on the one shared `DatabaseWorker` (`shared.infrastructure.persistence`),
 in submission order across all features. Callers may rely only on the order of one player's operations,
 which the per-player queue provides. Shutdown saves (`saveAll`, which use `SaveAll.onWorker`) go through `DatabaseWorker.call`, so they
-never run in parallel with queued work. Code running on the worker must not wait for other worker work.
+never run in parallel with queued work. `PluginShutdown` first applies encounter outcomes, then calls `saveAll` on the quest log, skills,
+campaigns, discoveries, encounters and achievements, in that order. Achievements come last because their progress derives from those events.
+The achievement save skips players whose data is neither loaded nor changed; see [achievements](../achievements.md). Code running on the worker must not wait for other worker work.
 
 ### Transactions
 

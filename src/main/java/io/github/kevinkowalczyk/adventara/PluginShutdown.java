@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara;
 
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
@@ -21,6 +22,7 @@ public class PluginShutdown {
     private final CampaignPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
     private final EncounterPersistenceService encounterPersistenceService;
+    private final AchievementPersistenceService achievementPersistenceService;
     private final EncounterSessionTermination encounters;
 
     @PreDestroy
@@ -63,6 +65,13 @@ public class PluginShutdown {
             encounterPersistenceService.saveAll();
         } catch (Exception e) {
             log.error("Failed to save encounter outcomes during plugin shutdown.", e);
+        }
+
+        // Last: achievement progress comes from encounter and quest events, so it goes after the outcomes awaited above.
+        try {
+            achievementPersistenceService.saveAll();
+        } catch (Exception e) {
+            log.error("Failed to save achievements during plugin shutdown.", e);
         }
 
         log.info("Player data saving finished.");

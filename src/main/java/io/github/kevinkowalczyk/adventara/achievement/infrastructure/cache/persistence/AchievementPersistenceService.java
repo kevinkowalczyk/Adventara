@@ -5,10 +5,13 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.database.Ac
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SaveAll;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 public class AchievementPersistenceService implements PlayerDataPart {
     private final AchievementCache cache;
@@ -53,6 +56,21 @@ public class AchievementPersistenceService implements PlayerDataPart {
     @Override
     public void savePlayer(UUID playerId) {
         dao.save(playerId, cache.snapshot(playerId));
+    }
+
+    /**
+     * Saves every cached player whose achievements are loaded or changed; used by shutdown.
+     * Each player is attempted even if an earlier one failed. See {@link AchievementCache#getAllCached()}.
+     */
+    public void saveAll() {
+        SaveAll.onWorker(
+                worker,
+                cache::getAllCached,
+                AchievementCache.CachedAchievements::player,
+                achievements -> dao.save(achievements.player(), achievements.snapshot()),
+                (player, failure) -> log.error("Failed to save achievements for player {}", player, failure),
+                "Failed to save achievements for one or more players"
+        );
     }
 
     @Override
