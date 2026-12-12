@@ -438,6 +438,40 @@ class CampaignLifecycleServiceTest {
         }
     }
 
+    @Nested
+    class DirtyTracking {
+
+        @Test
+        void marksThePlayerDirtyWhenAnAvailableCampaignIsActivated() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(logs.isDirty(PLAYER)).isTrue();
+        }
+
+        @Test
+        void leavesThePlayerCleanWhenAnInteractionChangesNothing() {
+            // Arrange: NEXT_CAMPAIGN stays locked because CAMPAIGN is not completed
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+            logs.seedTracked(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, NEXT_CAMPAIGN);
+            lifecycle.untrack(PLAYER, CAMPAIGN);
+            lifecycle.unlockEligibleCampaigns(PLAYER);
+
+            // Assert
+            assertThat(logs.isDirty(PLAYER)).isFalse();
+            assertThat(timeline).isEmpty();
+        }
+    }
+
     private void given(CampaignId campaignId, CampaignStatus status) {
         logs.seed(PLAYER, campaignId, status);
     }
