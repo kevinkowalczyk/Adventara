@@ -112,9 +112,7 @@ public class PlayerDataPersistenceService {
     public CompletableFuture<Void> unloadAbandoned(PlayerLoadCoordinator.Session session) {
         UUID player = session.player();
         // Dirty data here belongs to an earlier logout whose save failed; its retry unloads it.
-        return loadCoordinator.enqueue(player, () -> worker.execute(() ->
-                loadCoordinator.applyIfInactive(session,
-                        () -> !playerDataCache.isDirty(player), () -> remove(player))));
+        return loadCoordinator.enqueue(player, () -> worker.execute(() -> unloadIfOfflineAndClean(session)));
     }
 
     // ---------------------------------------------------------------- save
@@ -167,7 +165,7 @@ public class PlayerDataPersistenceService {
      *
      * @param player the player whose data should be removed
      */
-    public void remove(UUID player) {
+    private void remove(UUID player) {
         parts.forEach(part -> part.unloadPlayer(player));
         playerDataCache.remove(player);
     }
@@ -208,10 +206,17 @@ public class PlayerDataPersistenceService {
             throw new CompletionException(
                     new IllegalStateException("Could not save player data for " + player));
         }
+        unloadIfOfflineAndClean(session);
+    }
+
+    /** Removes the login's data if it is still offline and has no unsaved changes; a rejoin prevents it. */
+    private void unloadIfOfflineAndClean(PlayerLoadCoordinator.Session session) {
+        UUID player = session.player();
         loadCoordinator.applyIfInactive(session,
                 () -> !playerDataCache.isDirty(player), () -> remove(player));
     }
 
+    /** Like the session variant, for whichever login is cached for the player; used by save retries. */
     private void unloadIfOfflineAndClean(UUID player) {
         loadCoordinator.applyIfInactive(player,
                 () -> !playerDataCache.isDirty(player), () -> remove(player));
