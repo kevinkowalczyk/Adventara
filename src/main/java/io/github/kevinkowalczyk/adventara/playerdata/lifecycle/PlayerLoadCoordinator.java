@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
+import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -179,7 +180,7 @@ public class PlayerLoadCoordinator {
     ) {
         Session session = endCurrentSession(player);
         // whenComplete runs before the queue sees the result, so the next queued operation sees the cleared flag.
-        return new EndedSession<>(session, queue.enqueue(player, () -> operation.apply(session)
+        return new EndedSession<>(session, queue.enqueue(player, () -> Futures.call(() -> operation.apply(session))
                 .whenComplete((ignored, failure) -> finishLogout(session))));
     }
 

@@ -491,6 +491,21 @@ class PlayerLoadCoordinatorTest {
             assertThat(unloaded).isTrue();
             assertThat(coordinator.getReadiness(player).generation()).isZero();
         }
+
+        @Test
+        void allowsTheRetryUnloadOnceALogoutThatThrewSynchronouslyFinished() {
+            // Arrange
+            online();
+            coordinator.endSessionAndEnqueue(player, ended -> {
+                throw new IllegalStateException("logout could not start");
+            });
+
+            // Act
+            var unloaded = coordinator.applyIfInactive(player, () -> true, () -> { });
+
+            // Assert
+            assertThat(unloaded).isTrue();
+        }
     }
 
     @Nested
