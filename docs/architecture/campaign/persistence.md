@@ -61,7 +61,9 @@ Eligibility and quest events run on the main thread.
 
 ### Save
 
-The persistence adapter snapshots cached status maps and saves the tracked selection. The shared coordinator captures the player's dirty version before saving every feature. It marks that version clean only when all feature saves succeed.
+The persistence adapter snapshots cached status maps and the tracked selection, then writes both in one
+`DatabaseTransactions` transaction. A failure rolls back the status changes as well, so the stored statuses and
+the stored selection always belong together. The shared coordinator captures the player's dirty version before saving every feature. It marks that version clean only when all feature saves succeed.
 
 A concurrent status or tracking change receives a newer dirty version and remains scheduled for the next save. A database failure also leaves the player dirty.
 

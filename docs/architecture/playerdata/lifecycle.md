@@ -58,9 +58,32 @@ transaction.
 - The jOOQ context comes from `DslContexts`, which binds transactions to the thread. Do not start a jOOQ
   transaction on a context made elsewhere.
 
-A quest log save is atomic. `QuestLogPersistenceService` writes the statuses, the deletion of stored progress
-and the progress of active quests in one transaction. A failure leaves the stored log as it was before the
-save, and the failure is still reported as before.
+Atomicity is per part. A part's save either stores all of its writes or none, but a player's save can still
+leave some parts written and others not. Nothing is marked clean in that case, and the next save writes every
+part again. Two forms are in use:
+
+| Part | Where the transaction is | What commits together |
+|------|--------------------------|-----------------------|
+| Quest log | `QuestLogPersistenceService`, through `DatabaseTransactions` | statuses, deletion of stored progress of quests that are no longer active, progress of active quests |
+| Campaigns | `CampaignPersistenceService`, through `DatabaseTransactions` | campaign statuses and the tracked campaign |
+| Discoveries | `PlayerDiscoveryPersistenceService`, through `DatabaseTransactions` | discoveries of all worlds of one player |
+| Skills | `SkillPersistenceService`, through `DatabaseTransactions` | the skills batch of one player |
+| Achievements | `AchievementDaoJooqImpl.save`, `dslContext.transaction` | unlocks and action statistics; the player row is created before the transaction |
+| Encounters | `EncounterDaoJooqImpl.savePlayer`, `dsl.transaction` | the status batch; the player row is created before the transaction |
+
+A part whose service makes several writes, or whose one batch must be all-or-nothing, opens the transaction in
+its persistence service through `DatabaseTransactions`; its DAOs stay unchanged. Achievements and encounters
+already open the transaction inside their single save call, so their services need none.
+
+Each player's save is its own transaction. `saveAll` and the autosave attempt every player: a failing
+player's rollback touches only that player's writes, and the other players are still saved.
+
+A failed transactional save rolls back its writes, rethrows the original exception and leaves the player dirty,
+so error reporting does not change.
+
+All save entry points run on the database worker: `save` and `saveAndRemove` submit to it, and
+`PluginShutdown` reaches `saveAll` through `DatabaseWorker.call`. So `DatabaseTransactions` never refuses a
+save in production.
 
 ## Login and join
 
@@ -133,3 +156,5 @@ data stays cached and dirty; the next autosave retries and unloads the offline p
 - `savePlayer` throws on failure; do not swallow errors, otherwise the player is marked clean.
 - Mark changes dirty through `PlayerDataCache.markDirty` (usually via the feature's store).
 - Loading existing data must not mark the player dirty.
+- A `savePlayer` that writes several statements which must commit together runs them in
+  `DatabaseTransactions.inTransaction`, as the quest log, campaign, discovery and skill parts do.

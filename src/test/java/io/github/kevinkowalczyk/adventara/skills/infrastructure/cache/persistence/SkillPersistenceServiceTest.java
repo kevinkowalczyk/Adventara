@@ -1,9 +1,12 @@
 package io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepositoryJooqImpl;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
@@ -15,6 +18,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import java.util.Set;
 import java.util.UUID;
+import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -30,9 +34,10 @@ class SkillPersistenceServiceTest {
 
     private final SkillsDao skillsDao = new SkillsDaoJooqImpl(
             database.dsl(), new PlayerRepositoryJooqImpl(database.dsl()));
+    private final DatabaseWorker worker = DatabaseWorkers.inline();
     private final SkillCache skillCache = new SkillCache(new PlayerDataCache());
-    private final SkillPersistenceService service =
-            new SkillPersistenceService(skillCache, skillsDao, DatabaseWorkers.inline());
+    private final SkillPersistenceService service = new SkillPersistenceService(
+            skillCache, skillsDao, new DatabaseTransactions(database.dsl(), worker), worker);
 
     private final UUID player = UUID.randomUUID();
 
@@ -80,7 +85,7 @@ class SkillPersistenceServiceTest {
             skillCache.saveSkill(player, new Skill(10, 500, SkillType.MINING));
 
             // Act
-            service.savePlayer(player);
+            saveOnDatabaseThread();
             service.unloadPlayer(player);
 
             // Assert
@@ -92,12 +97,38 @@ class SkillPersistenceServiceTest {
         @Test
         void doesNothingForAPlayerThatIsNotCached() {
             // Act
-            service.savePlayer(player);
+            saveOnDatabaseThread();
             service.unloadPlayer(player);
 
             // Assert
             assertThat(skillCache.getAllCached()).extracting(PlayerSkills::player).doesNotContain(player);
             assertThat(skillsDao.getSkills(player).skills()).isEmpty();
+        }
+    }
+
+    @Nested
+    class SaveIsAtomic {
+
+        @Test
+        void storesNoSkillWhenTheBatchFailsAfterAnEarlierSkillWasWritten() {
+            // Arrange
+            // The second skill of a player is rejected, so the batch fails after its first row was written.
+            database.dsl().execute("CREATE TRIGGER reject_second_skill BEFORE INSERT ON skills "
+                    + "WHEN EXISTS (SELECT 1 FROM skills WHERE player_id = NEW.player_id) "
+                    + "BEGIN SELECT RAISE(ABORT, 'second skill rejected'); END");
+            skillCache.saveSkill(player, new Skill(10, 500, SkillType.MINING));
+            skillCache.saveSkill(player, new Skill(5, 200, SkillType.COMBAT));
+
+            // Act
+            Throwable thrown = catchThrowable(() -> saveOnDatabaseThread());
+
+            // Assert
+            assertThat(thrown)
+                    .as("the failure of the batch is reported")
+                    .isInstanceOf(DataAccessException.class);
+            assertThat(skillsDao.getSkills(player).skills())
+                    .as("the skill written before the failing one is rolled back")
+                    .isEmpty();
         }
     }
 
@@ -118,5 +149,13 @@ class SkillPersistenceServiceTest {
             assertThat(skillsDao.getSkill(player, SkillType.MINING)).map(Skill::getAbilityLevel).contains(10);
             assertThat(skillsDao.getSkill(otherPlayer, SkillType.COMBAT)).map(Skill::getAbilityLevel).contains(20);
         }
+    }
+
+    /** Saves on the database thread, as the production callers do. */
+    private void saveOnDatabaseThread() {
+        worker.call(() -> {
+            service.savePlayer(player);
+            return null;
+        });
     }
 }

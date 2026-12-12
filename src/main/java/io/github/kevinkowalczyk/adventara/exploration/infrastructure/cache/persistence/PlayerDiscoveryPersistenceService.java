@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.Playe
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,7 @@ import java.util.concurrent.CompletableFuture;
  * Database-backed persistence for the player discovery cache. Queries execute
  * on the shared database worker, while prepared loads are only applied
  * by the player-data load coordinator after its generation check succeeds.
+ * A save writes the discoveries of all worlds of one player in one transaction.
  */
 @Slf4j
 @Service
@@ -28,6 +30,7 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
 
     private final PlayerDiscoveryCache discoveryCache;
     private final ExplorationDao explorationDao;
+    private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
 
@@ -57,7 +60,10 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
         });
     }
 
-    /** Persists an immutable snapshot of one player's cached discoveries. */
+    /**
+     * Persists an immutable snapshot of one player's cached discoveries. All worlds are written in one
+     * transaction, so either every new discovery of the player is stored or none is.
+     */
     @Override
     public void savePlayer(UUID player) {
         Map<WorldId, Set<StructureDiscovery>> discoveries = discoveryCache.getAll(player).byWorld();
@@ -67,9 +73,11 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
         }
 
         try {
-            for (Map.Entry<WorldId, Set<StructureDiscovery>> entry : discoveries.entrySet()) {
-                explorationDao.insertAll(player, entry.getKey(), entry.getValue());
-            }
+            transactions.inTransaction(() -> {
+                for (Map.Entry<WorldId, Set<StructureDiscovery>> entry : discoveries.entrySet()) {
+                    explorationDao.insertAll(player, entry.getKey(), entry.getValue());
+                }
+            });
         } catch (DataAccessException e) {
             log.error(
                     "Failed to save discoveries for player {}",

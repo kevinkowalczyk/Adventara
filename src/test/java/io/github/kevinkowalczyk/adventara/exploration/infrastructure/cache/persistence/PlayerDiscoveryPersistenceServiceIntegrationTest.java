@@ -9,6 +9,8 @@ import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.Playe
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.TestDaos;
 import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
@@ -39,11 +41,12 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest {
     @RegisterExtension
     final TestDatabase database = TestDatabase.inMemory();
 
+    private final DatabaseWorker worker = DatabaseWorkers.inline();
     private final PlayerDataCache playerDataCache = new PlayerDataCache();
     private final PlayerDiscoveryCache discoveryCache = new PlayerDiscoveryCache(playerDataCache);
     private final ExplorationDao explorationDao = new TestDaos(database).exploration;
     private final PlayerDiscoveryPersistenceService persistenceService = new PlayerDiscoveryPersistenceService(
-            discoveryCache, explorationDao, DatabaseWorkers.inline());
+            discoveryCache, explorationDao, new DatabaseTransactions(database.dsl(), worker), worker);
 
     @Nested
     class SaveUnloadAndLoad {
@@ -55,7 +58,10 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest {
             discoveryCache.add(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
 
             // Act
-            persistenceService.savePlayer(PLAYER_ID);
+            worker.call(() -> {
+                persistenceService.savePlayer(PLAYER_ID);
+                return null;
+            });
             persistenceService.unloadPlayer(PLAYER_ID);
             persistenceService.loadPlayer(PLAYER_ID).join();
 
