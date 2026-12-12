@@ -12,11 +12,13 @@ UUID -> CampaignLog { CampaignId -> CampaignStatus, tracked CampaignId or none, 
 
 The statuses and the tracked campaign live in one aggregate, so a save always writes a consistent pair. Several campaigns may be in progress while only one may be tracked; the tracked campaign must be `IN_PROGRESS`.
 
-Gameplay changes are `CampaignLog` methods (`activate`, `complete`, `unlockEligible`, `track`, `untrack`). A method that applies records its event and returns `true`; the lifecycle then calls `changed(log)`, which marks the aggregate `PlayerDataCache` dirty. Loading and initialisation do not mark dirty:
+Gameplay changes are `CampaignLog` methods (`activate`, `complete`, `unlock`, `track`, `untrack`). A method that applies records its event and returns `true`; the lifecycle then calls `changed(log)`, which marks the aggregate `PlayerDataCache` dirty. The query `eligibleForUnlock` changes nothing and records no event. Loading and initialisation do not mark dirty:
 
 - `put` replaces the cached log with one restored from persistence;
 - `addMissing` adds `LOCKED` statuses that the database already holds, without events;
 - `remove` unloads the log.
+
+Transitions of one player are serialized on that player's execution context, so they never overlap. The log's methods are synchronized, which keeps reads from other threads consistent, but the lock does not cover event extraction. After each transition the lifecycle calls `pullEvents()` and publishes outside the lock, before the next transition of that player starts.
 
 Restoring drops a stored tracked campaign that is not `IN_PROGRESS` in the stored statuses, because only an in-progress campaign can be tracked. This is an intended change from the former separate status and selection maps, which restored such a selection unchanged.
 

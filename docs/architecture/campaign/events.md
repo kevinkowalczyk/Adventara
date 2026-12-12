@@ -6,7 +6,7 @@
 
 Campaign services publish through `DomainEventPublisher`; listeners declare
 `@Subscribe` methods registered through their own lifecycle hooks. The shared greenrobot transport delivers synchronously on the
-publishing thread. The event bus decouples features, but it does not provide asynchronous execution or a Bukkit main-thread transfer.
+publishing thread. The lifecycle publishes the events of each transition after the log's lock is released, so a listener never runs while the log is locked. The event bus decouples features, but it does not provide asynchronous execution or a Bukkit main-thread transfer.
 
 Campaign menu interaction and quest completion normally originate in the owning player context. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` once the player has joined; the player data was already loaded during pre-login.
 
@@ -46,7 +46,7 @@ The `CampaignLog` records each event below when its transition applies, and the 
 
 ### `CampaignAvailableEvent`
 
-Published once when a locked campaign satisfies its requirements and changes to `AVAILABLE`. Notification presentation uses it to tell the player that a new campaign can be started.
+Published once when a locked campaign satisfies its requirements and changes to `AVAILABLE`. An unlock pass publishes one event per campaign in campaign identifier order, and each campaign is already `AVAILABLE` when its event is published; later campaigns of the pass are still `LOCKED`. Notification presentation uses it to tell the player that a new campaign can be started.
 
 ### `CampaignActivatedEvent`
 

@@ -8,7 +8,9 @@
 
 ### Unlocking
 
-`unlockEligibleCampaigns(player)` evaluates every campaign currently cached as `LOCKED`. A campaign becomes `AVAILABLE` only when all configured requirements are satisfied. An empty requirement list makes a root campaign immediately eligible. Requirements are checked against the statuses taken when the pass starts, so a campaign unlocked by the pass does not make its dependents eligible in the same pass.
+`unlockEligibleCampaigns(player)` takes every campaign cached as `LOCKED`, in campaign identifier order, and asks the log which of them are eligible. A campaign is eligible only when all configured requirements are satisfied; an empty requirement list makes a root campaign immediately eligible. All requirements are evaluated before anything changes, so a requirement that cannot be evaluated fails the pass and leaves every status unchanged.
+
+Each eligible campaign then becomes `AVAILABLE` on its own: the log records its event, the player is marked dirty, and the event is published before the next campaign changes. A listener of the first event therefore still sees the later campaigns as `LOCKED`. Eligibility is checked against the statuses taken when the pass starts, so a campaign unlocked by the pass does not make its dependents eligible in the same pass.
 
 The method runs after player data has loaded and after another campaign completes. Already available, running, or completed campaigns are not rewritten, which makes repeated evaluation idempotent at the lifecycle level.
 
