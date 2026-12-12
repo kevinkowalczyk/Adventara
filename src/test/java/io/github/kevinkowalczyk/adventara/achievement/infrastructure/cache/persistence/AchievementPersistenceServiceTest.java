@@ -68,4 +68,83 @@ class AchievementPersistenceServiceTest {
             assertThat(cache.snapshot(player)).isEqualTo(stored);
         }
     }
+
+    @Nested
+    class SaveAll {
+
+        @Test
+        void savesEveryLoadedPlayer() {
+            // Arrange
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            var firstStored = unlocked("first");
+            var secondStored = unlocked("second");
+            loadedAndReady(first, firstStored);
+            loadedAndReady(second, secondStored);
+
+            // Act
+            service.saveAll();
+
+            // Assert
+            verify(dao).save(first, firstStored);
+            verify(dao).save(second, secondStored);
+        }
+
+        @Test
+        void savesAPlayerWithChangesWhileItsLoadStillRuns() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            var changed = unlocked("changed");
+            cache.replace(player, changed);
+            cache.markDirty(player);
+
+            // Act
+            service.saveAll();
+
+            // Assert
+            verify(dao).save(player, changed);
+        }
+
+        @Test
+        void skipsAPlayerWhoseDataWasNeverPublished() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            service.beginLoad(player);
+
+            // Act
+            service.saveAll();
+
+            // Assert
+            verify(dao, never()).save(eq(player), any());
+        }
+
+        @Test
+        void attemptsEveryPlayerAndReportsAllFailures() {
+            // Arrange
+            UUID failing = UUID.randomUUID();
+            UUID healthy = UUID.randomUUID();
+            loadedAndReady(failing, unlocked("failing"));
+            loadedAndReady(healthy, unlocked("healthy"));
+            doThrow(new IllegalStateException("DB unavailable")).when(dao).save(eq(failing), any());
+
+            // Act & Assert
+            assertThatThrownBy(service::saveAll)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Failed to save achievements for one or more players")
+                    .satisfies(thrown -> assertThat(thrown.getSuppressed()).hasSize(1));
+            verify(dao).save(eq(healthy), any());
+        }
+
+        private AchievementSnapshot unlocked(String achievementId) {
+            return new AchievementSnapshot(Map.of(achievementId, Instant.parse("2026-10-05T00:00:00Z")), Map.of());
+        }
+
+        private void loadedAndReady(UUID player, AchievementSnapshot snapshot) {
+            cache.replace(player, snapshot);
+            cache.withPlayer(player, state -> {
+                state.setReady(true);
+                return null;
+            });
+        }
+    }
 }

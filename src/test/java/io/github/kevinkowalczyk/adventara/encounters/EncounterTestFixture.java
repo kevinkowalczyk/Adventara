@@ -92,7 +92,7 @@ public final class EncounterTestFixture {
         logins = new PlayerLoginService(player.coordinator, player.persistence, loader);
         unloader = new PlayerDataUnloader(subscriptions, player.persistence);
         shutdown = new PluginShutdown(player.questLogs, player.skills,
-                player.campaigns, player.discoveries, player.encounters, sessions);
+                player.campaigns, player.discoveries, player.encounters, player.achievements, sessions);
         registrar = new EncounterDefinitionRegistrar(definitions, player.daos.encounterDefinitions);
 
         outcomeListener.registerEventHandlers();

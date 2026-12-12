@@ -142,6 +142,9 @@ are not a second persisted source. Failed initial loads keep pending inputs for
 a later successful load and expose a failure state to the menu.
 
 Autosave, leave and shutdown use the common dirty-version and retry contract.
+Shutdown (`saveAll`) saves every cached player whose achievements are loaded or changed. An entry
+created by a load that has not published yet, or by early input, is skipped, so no empty placeholder
+overwrites stored achievements. Each player is attempted even if another one fails.
 Immutable achievement snapshots contain unlocks and cumulative statistics.
 Migration V9 stores UTC instants as ISO-8601 strings and uniquely keys each unlock
 by player and achievement ID. Transactional saves preserve first timestamps,
