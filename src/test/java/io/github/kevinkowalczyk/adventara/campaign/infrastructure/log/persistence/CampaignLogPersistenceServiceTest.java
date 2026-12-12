@@ -1,10 +1,10 @@
-package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence;
+package io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
@@ -30,7 +30,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-class CampaignPersistenceServiceTest {
+class CampaignLogPersistenceServiceTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f1");
     private static final CampaignId CAMPAIGN_ID = CampaignId.of("main_story");
@@ -39,15 +39,15 @@ class CampaignPersistenceServiceTest {
     final TestDatabase database = TestDatabase.inMemory();
 
     private final DatabaseWorker worker = DatabaseWorkers.inline();
-    private CampaignCache campaignCache;
+    private CampaignLogCache campaignCache;
     private CampaignDao campaignDao;
-    private CampaignPersistenceService persistenceService;
+    private CampaignLogPersistenceService persistenceService;
 
     @BeforeEach
     void setUp() {
-        campaignCache = mock(CampaignCache.class);
+        campaignCache = mock(CampaignLogCache.class);
         campaignDao = mock(CampaignDao.class);
-        persistenceService = new CampaignPersistenceService(
+        persistenceService = new CampaignLogPersistenceService(
                 campaignCache,
                 campaignDao,
                 new DatabaseTransactions(database.dsl(), worker),
@@ -165,13 +165,13 @@ class CampaignPersistenceServiceTest {
             // Arrange
             TestDaos daos = new TestDaos(database);
             daos.campaigns.insertInitial(PLAYER_ID, Set.of(CAMPAIGN_ID));
-            CampaignCache realCache = new CampaignCache(new PlayerDataCache());
+            CampaignLogCache realCache = new CampaignLogCache(new PlayerDataCache());
             realCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(CAMPAIGN_ID, CampaignStatus.IN_PROGRESS)));
             realCache.loadTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
             CampaignDao failingDao = spy(daos.campaigns);
             DataAccessException failure = new DataAccessException("tracked campaign write failed");
             doThrow(failure).when(failingDao).saveTrackedCampaign(any(), any());
-            CampaignPersistenceService failing = new CampaignPersistenceService(
+            CampaignLogPersistenceService failing = new CampaignLogPersistenceService(
                     realCache, failingDao, new DatabaseTransactions(database.dsl(), worker), worker);
 
             // Act
@@ -247,7 +247,7 @@ class CampaignPersistenceServiceTest {
     }
 
     /** Saves on the database thread, as the production callers do. */
-    private void saveOnDatabaseThread(CampaignPersistenceService service) {
+    private void saveOnDatabaseThread(CampaignLogPersistenceService service) {
         worker.call(() -> {
             service.savePlayer(PLAYER_ID);
             return null;

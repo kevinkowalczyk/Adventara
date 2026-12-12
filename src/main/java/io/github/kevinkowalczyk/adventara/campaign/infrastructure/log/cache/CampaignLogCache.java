@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache;
+package io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.CampaignStateStore;
@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Component
 @RequiredArgsConstructor
-public final class CampaignCache implements CampaignStateStore {
+public final class CampaignLogCache implements CampaignStateStore {
 
     private final Map<UUID, PlayerCampaigns> cache = new ConcurrentHashMap<>();
     private final PlayerDataCache playerDataCache;

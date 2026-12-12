@@ -4,7 +4,7 @@
 
 ## Runtime cache
 
-`CampaignCache` keeps two concurrent maps:
+`CampaignLogCache` keeps two concurrent maps:
 
 ```text
 UUID -> CampaignId -> CampaignStatus
@@ -45,7 +45,7 @@ Status saving updates existing rows rather than inserting them. New rows are cre
 
 ## Player-data lifecycle
 
-`CampaignPersistenceService` participates in the shared `PlayerDataPersistenceService`.
+`CampaignLogPersistenceService` participates in the shared `PlayerDataPersistenceService`.
 
 ### Load
 

@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache;
+package io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
@@ -15,19 +15,19 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class CampaignCacheTest {
+class CampaignLogCacheTest {
 
     private static final UUID PLAYER_ID = UUID.fromString("65df69dc-8a9d-4e9f-9356-5826a52e00f3");
     private static final CampaignId STORY_CAMPAIGN_ID = CampaignId.of("main_story");
     private static final CampaignId PLAYTEST_CAMPAIGN_ID = CampaignId.of("school_playtest");
 
     private PlayerDataCache playerDataCache;
-    private CampaignCache campaignCache;
+    private CampaignLogCache campaignCache;
 
     @BeforeEach
     void setUp() {
         playerDataCache = new PlayerDataCache();
-        campaignCache = new CampaignCache(playerDataCache);
+        campaignCache = new CampaignLogCache(playerDataCache);
     }
 
     @Nested

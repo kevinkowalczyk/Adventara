@@ -67,12 +67,12 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 
 | Outbound port | Adapter |
 | --- | --- |
-| `CampaignStateStore` | `CampaignCache` (gameplay state; bulk load/save/unload stay on the cache) |
+| `CampaignStateStore` | `CampaignLogCache` (gameplay state; bulk load/save/unload stay on the cache) |
 | `CampaignStatusRepository` | `CampaignDao` (initial `LOCKED` rows) |
 
 `CampaignRepository` remains the domain contract for definitions, implemented by
 the YAML repository. Player load, save, unload and shutdown still use
-`CampaignPersistenceService`; this is the documented infrastructure boundary until
+`CampaignLogPersistenceService`; this is the documented infrastructure boundary until
 `playerdata` is migrated. `CampaignBoundaryRulesTest` enforces these boundaries.
 
 ## State model

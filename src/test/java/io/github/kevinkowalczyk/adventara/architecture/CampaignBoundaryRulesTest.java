@@ -25,7 +25,7 @@ class CampaignBoundaryRulesTest {
     /** Player load, save and shutdown still coordinate the campaign cache persistence. */
     private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
             DescribedPredicate.describe("legacy campaign cache persistence service", type ->
-                    type.getPackageName().startsWith(CAMPAIGN + ".infrastructure.cache.persistence"));
+                    type.getPackageName().startsWith(CAMPAIGN + ".infrastructure.log.persistence"));
 
     private static final DescribedPredicate<JavaClass> CAMPAIGN_INTERNALS =
             DescribedPredicate.describe("campaign application services, outbound ports or infrastructure",

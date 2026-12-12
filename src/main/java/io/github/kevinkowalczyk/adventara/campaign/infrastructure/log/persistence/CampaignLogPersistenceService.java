@@ -1,9 +1,9 @@
-package io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence;
+package io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
@@ -27,9 +27,9 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class CampaignPersistenceService implements PlayerDataPart {
+public class CampaignLogPersistenceService implements PlayerDataPart {
 
-    private final CampaignCache campaignCache;
+    private final CampaignLogCache campaignCache;
     private final CampaignDao campaignDao;
     private final DatabaseTransactions transactions;
 

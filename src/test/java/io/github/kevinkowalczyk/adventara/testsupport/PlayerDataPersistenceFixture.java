@@ -2,8 +2,8 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence.CampaignLogPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
@@ -44,14 +44,14 @@ public final class PlayerDataPersistenceFixture {
 
     public final SkillCache skillCache = new SkillCache(playerData);
     public final QuestLogCache questLogCache = new QuestLogCache(playerData);
-    public final CampaignCache campaignCache = new CampaignCache(playerData);
+    public final CampaignLogCache campaignCache = new CampaignLogCache(playerData);
     public final PlayerDiscoveryCache discoveryCache = new PlayerDiscoveryCache(playerData);
     public final AchievementCache achievementCache = new AchievementCache(playerData);
     public final EncounterCache encounterCache = new EncounterCache(playerData);
 
     public final SkillPersistenceService skills;
     public final QuestLogPersistenceService questLogs;
-    public final CampaignPersistenceService campaigns;
+    public final CampaignLogPersistenceService campaigns;
     public final PlayerDiscoveryPersistenceService discoveries;
     public final AchievementPersistenceService achievements;
     public final EncounterPersistenceService encounters;
@@ -65,7 +65,7 @@ public final class PlayerDataPersistenceFixture {
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
         questLogs = new QuestLogPersistenceService(questLogCache, daos.questStatuses, daos.questProgress,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
-        campaigns = new CampaignPersistenceService(campaignCache, daos.campaigns,
+        campaigns = new CampaignLogPersistenceService(campaignCache, daos.campaigns,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
         discoveries = new PlayerDiscoveryPersistenceService(discoveryCache, daos.exploration,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);

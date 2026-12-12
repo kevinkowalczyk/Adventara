@@ -21,7 +21,7 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.database.Ac
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStatusInitializationService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
@@ -74,7 +74,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
     private final QuestProgressDao progressDao = fixture.daos.questProgress;
     private final QuestStatusDao statusDao = fixture.daos.questStatuses;
     private final QuestDefinitionRepository questDefinitionRepository = fixture.daos.questDefinitions;
-    private final CampaignCache campaignCache = fixture.campaignCache;
+    private final CampaignLogCache campaignCache = fixture.campaignCache;
     private final CampaignDao campaignDao = fixture.daos.campaigns;
 
     @Nested

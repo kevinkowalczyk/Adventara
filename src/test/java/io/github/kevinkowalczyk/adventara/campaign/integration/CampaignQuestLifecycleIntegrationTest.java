@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Completion;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignLifecycleService;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.listener.CampaignListener;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStateQueryService;
@@ -63,7 +63,7 @@ class CampaignQuestLifecycleIntegrationTest {
 
     private CampaignRepository campaignRepository;
     private QuestCatalogQuery questService;
-    private CampaignCache campaignCache;
+    private CampaignLogCache campaignCache;
     private QuestLogCache questLogCache;
     private PlayerCampaignStateReader campaignState;
     private QuestStatusQuery questStatuses;
@@ -79,7 +79,7 @@ class CampaignQuestLifecycleIntegrationTest {
         PlayerDataCache playerDataCache = new PlayerDataCache();
         campaignRepository = mock(CampaignRepository.class);
         questService = mock(QuestCatalogQuery.class);
-        campaignCache = new CampaignCache(playerDataCache);
+        campaignCache = new CampaignLogCache(playerDataCache);
         questLogCache = new QuestLogCache(playerDataCache);
 
         campaignState = new CampaignStateQueryService(campaignCache);

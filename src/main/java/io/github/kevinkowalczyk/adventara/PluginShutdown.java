@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara;
 
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence.CampaignLogPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
@@ -19,7 +19,7 @@ public class PluginShutdown {
 
     private final QuestLogPersistenceService questLogPersistenceService;
     private final SkillPersistenceService skillPersistenceService;
-    private final CampaignPersistenceService campaignPersistenceService;
+    private final CampaignLogPersistenceService campaignPersistenceService;
     private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
     private final EncounterPersistenceService encounterPersistenceService;
     private final AchievementPersistenceService achievementPersistenceService;
