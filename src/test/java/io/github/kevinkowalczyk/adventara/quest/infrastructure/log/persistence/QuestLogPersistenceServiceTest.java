@@ -82,7 +82,7 @@ class QuestLogPersistenceServiceTest {
                     FINISHED_QUEST, progress(5))));
 
             // Act
-            persistence.loadPlayer(player).join();
+            persistence.prepareLoad(player).join().apply();
 
             // Assert
             assertThat(cache.find(player).orElseThrow().progressSnapshot().quests())
@@ -100,7 +100,7 @@ class QuestLogPersistenceServiceTest {
             when(progressDao.getActiveQuestProgress(player)).thenReturn(PlayerQuestProgress.empty(player));
 
             // Act
-            persistence.loadPlayer(player).join();
+            persistence.prepareLoad(player).join().apply();
 
             // Assert
             assertThat(cache.find(player).orElseThrow().progressSnapshot().quests())

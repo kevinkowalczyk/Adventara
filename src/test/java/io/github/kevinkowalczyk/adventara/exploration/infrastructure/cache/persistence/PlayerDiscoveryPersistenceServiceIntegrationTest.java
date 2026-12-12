@@ -63,7 +63,7 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest {
                 return null;
             });
             persistenceService.unloadPlayer(PLAYER_ID);
-            persistenceService.loadPlayer(PLAYER_ID).join();
+            persistenceService.prepareLoad(PLAYER_ID).join().apply();
 
             // Assert
             assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())
@@ -87,7 +87,7 @@ class PlayerDiscoveryPersistenceServiceIntegrationTest {
             discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
 
             // Act
-            persistenceService.loadPlayer(PLAYER_ID).join();
+            persistenceService.prepareLoad(PLAYER_ID).join().apply();
 
             // Assert
             assertThat(discoveryCache.getAll(PLAYER_ID).byWorld())

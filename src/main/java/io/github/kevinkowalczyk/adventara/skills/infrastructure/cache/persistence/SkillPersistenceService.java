@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SaveAll;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
@@ -15,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,18 +40,6 @@ public class SkillPersistenceService implements PlayerDataPart {
     private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
-
-    /**
-     * Loads the skills of the given player from persistent storage into the
-     * in-memory cache.
-     *
-     * @param player the UUID of the player whose skills should be loaded
-     * @return a {@link CompletableFuture} that completes when the skills
-     *        have been loaded
-     */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
@@ -115,26 +103,14 @@ public class SkillPersistenceService implements PlayerDataPart {
      * are reported through a single runtime exception.</p>
      */
     public void saveAll() {
-        worker.call(() -> {
-            List<UUID> players = skillCache.getAllCached().stream().map(PlayerSkills::player).toList();
-            List<Exception> failures = new ArrayList<>();
-
-            players.forEach(player -> {
-                try {
-                    savePlayer(player);
-                } catch (Exception ex) {
-                    log.error(
-                            "Failed to save skills for player {}",
-                            player,
-                            ex
-                    );
-                    failures.add(ex);
-                }
-            });
-
-            throwIfAnySaveFailed(failures);
-            return null;
-        });
+        SaveAll.onWorker(
+                worker,
+                skillCache::getAllCached,
+                PlayerSkills::player,
+                skills -> savePlayer(skills.player()),
+                (player, failure) -> log.error("Failed to save skills for player {}", player, failure),
+                "Failed to save skills for one or more players"
+        );
     }
 
     /**
@@ -149,16 +125,5 @@ public class SkillPersistenceService implements PlayerDataPart {
     @Override
     public void unloadPlayer(UUID player) {
         skillCache.remove(player);
-    }
-
-    private void throwIfAnySaveFailed(List<Exception> failures) {
-        if (failures.isEmpty()) {
-            return;
-        }
-
-        IllegalStateException aggregate =
-                new IllegalStateException("Failed to save skills for one or more players");
-        failures.forEach(aggregate::addSuppressed);
-        throw aggregate;
     }
 }

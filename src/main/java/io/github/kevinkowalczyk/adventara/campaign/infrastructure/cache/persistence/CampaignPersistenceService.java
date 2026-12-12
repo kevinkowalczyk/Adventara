@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SaveAll;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
@@ -33,11 +34,6 @@ public class CampaignPersistenceService implements PlayerDataPart {
     private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
-
-    /** Loads statuses and applies them to the cache once the asynchronous query completes. */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
 
     /** Prepares a load whose cache mutation is applied by the player-data coordinator. */
     @Override
@@ -78,25 +74,14 @@ public class CampaignPersistenceService implements PlayerDataPart {
 
     /** Saves all currently cached campaign data. */
     public void saveAll() {
-        worker.call(() -> {
-            List<Exception> failures = new ArrayList<>();
-            campaignCache.getAllCached().stream().map(PlayerCampaignStatuses::player).forEach(player -> {
-                try {
-                    savePlayer(player);
-                } catch (Exception exception) {
-                    log.error("Failed to save campaign data for player {}", player, exception);
-                    failures.add(exception);
-                }
-            });
-
-            if (!failures.isEmpty()) {
-                IllegalStateException aggregate =
-                        new IllegalStateException("Failed to save campaign data for one or more players");
-                failures.forEach(aggregate::addSuppressed);
-                throw aggregate;
-            }
-            return null;
-        });
+        SaveAll.onWorker(
+                worker,
+                campaignCache::getAllCached,
+                PlayerCampaignStatuses::player,
+                statuses -> savePlayer(statuses.player()),
+                (player, failure) -> log.error("Failed to save campaign data for player {}", player, failure),
+                "Failed to save campaign data for one or more players"
+        );
     }
 
     /** Removes a player's campaign statuses and tracking from the cache after unloading. */

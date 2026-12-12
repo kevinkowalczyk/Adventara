@@ -13,13 +13,12 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLo
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SaveAll;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -44,16 +43,6 @@ public class QuestLogPersistenceService implements PlayerDataPart {
     private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
-
-    /**
-     * Loads the quest log of the given player into the in-memory cache.
-     *
-     * @param player the UUID of the player whose quest log should be loaded
-     * @return a future that completes when the log has been loaded into the cache
-     */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
 
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
@@ -86,30 +75,14 @@ public class QuestLogPersistenceService implements PlayerDataPart {
      * single runtime exception.
      */
     public void saveAll() {
-        worker.call(() -> {
-            List<QuestLogSnapshot> cached = logCache.getAllCached();
-
-            if (cached.isEmpty()) {
-                return null;
-            }
-
-            List<Exception> failures = new ArrayList<>();
-            cached.forEach(snapshot -> {
-                try {
-                    save(snapshot);
-                } catch (Exception ex) {
-                    log.error(
-                            "Failed to save quest log for player {}",
-                            snapshot.statuses().player(),
-                            ex
-                    );
-                    failures.add(ex);
-                }
-            });
-
-            throwIfAnySaveFailed(failures);
-            return null;
-        });
+        SaveAll.onWorker(
+                worker,
+                logCache::getAllCached,
+                snapshot -> snapshot.statuses().player(),
+                this::save,
+                (player, failure) -> log.error("Failed to save quest log for player {}", player, failure),
+                "Failed to save quest logs for one or more players"
+        );
     }
 
     /**
@@ -152,14 +125,4 @@ public class QuestLogPersistenceService implements PlayerDataPart {
                 .collect(Collectors.toUnmodifiableSet());
     }
 
-    private void throwIfAnySaveFailed(List<Exception> failures) {
-        if (failures.isEmpty()) {
-            return;
-        }
-
-        IllegalStateException aggregate =
-                new IllegalStateException("Failed to save quest logs for one or more players");
-        failures.forEach(aggregate::addSuppressed);
-        throw aggregate;
-    }
 }

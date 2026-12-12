@@ -42,7 +42,7 @@ login or leave cannot slip in between.
 
 All player-data database work runs on the one shared `DatabaseWorker` (`shared.infrastructure.persistence`),
 in submission order across all features. Callers may rely only on the order of one player's operations,
-which the per-player queue provides. Shutdown saves (`saveAll`) go through `DatabaseWorker.call`, so they
+which the per-player queue provides. Shutdown saves (`saveAll`, which use `SaveAll.onWorker`) go through `DatabaseWorker.call`, so they
 never run in parallel with queued work. Code running on the worker must not wait for other worker work.
 
 ### Transactions
@@ -100,7 +100,8 @@ AsyncPlayerPreLoginEvent (HIGHEST)
   │
   ├─ 1. Load        (queue, database worker)
   │     unsaved data of the previous login still cached?  → adopt it
-  │     otherwise                                          → prepareLoad on every part in parallel,
+  │     otherwise                                          → prepareLoad on every part; the reads queue on
+  │                                                          the database worker and run one after another;
   │                                                          publish all at once if n is still current
   │     cache owner := n
   │

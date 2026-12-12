@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SaveAll;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
@@ -33,11 +34,6 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
     private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
-
-    /** Loads and immediately applies a player's persisted discoveries. */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
 
     /**
      * Reads discoveries asynchronously and returns a deferred cache mutation,
@@ -90,42 +86,19 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
 
     /** Saves every player currently present in the discovery cache. */
     public void saveAll() {
-        worker.call(() -> {
-            List<UUID> players = discoveryCache.getAllCached().stream().map(PlayerDiscoveries::player).toList();
-            List<Exception> failures = new ArrayList<>();
-
-            players.forEach(player -> {
-                try {
-                    savePlayer(player);
-                } catch (Exception e) {
-                    log.error(
-                            "Failed to save discoveries for player {}",
-                            player,
-                            e
-                    );
-                    failures.add(e);
-                }
-            });
-
-            throwIfAnySaveFailed(failures);
-            return null;
-        });
+        SaveAll.onWorker(
+                worker,
+                discoveryCache::getAllCached,
+                PlayerDiscoveries::player,
+                discoveries -> savePlayer(discoveries.player()),
+                (player, failure) -> log.error("Failed to save discoveries for player {}", player, failure),
+                "Failed to save discoveries for one or more players"
+        );
     }
 
     /** Removes one player's discovery data from memory without deleting it. */
     @Override
     public void unloadPlayer(UUID player) {
         discoveryCache.remove(player);
-    }
-
-    private void throwIfAnySaveFailed(List<Exception> failures) {
-        if (failures.isEmpty()) {
-            return;
-        }
-
-        IllegalStateException aggregate =
-                new IllegalStateException("Failed to save discoveries for one or more players");
-        failures.forEach(aggregate::addSuppressed);
-        throw aggregate;
     }
 }
