@@ -66,7 +66,8 @@ public final class PlayerDataPersistenceFixture {
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
         campaigns = new CampaignPersistenceService(campaignCache, daos.campaigns,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
-        discoveries = new PlayerDiscoveryPersistenceService(discoveryCache, daos.exploration, worker);
+        discoveries = new PlayerDiscoveryPersistenceService(discoveryCache, daos.exploration,
+                new DatabaseTransactions(builder.database.dsl(), worker), worker);
         achievements = new AchievementPersistenceService(achievementCache, daos.achievements, worker);
         encounters = new EncounterPersistenceService(encounterCache, daos.encounters, worker);
         persistence = new PlayerDataPersistenceService(

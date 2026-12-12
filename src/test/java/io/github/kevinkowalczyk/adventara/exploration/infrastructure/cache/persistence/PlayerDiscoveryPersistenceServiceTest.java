@@ -7,10 +7,16 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDaos;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
+import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +25,7 @@ import java.util.concurrent.CompletionException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -34,6 +41,10 @@ class PlayerDiscoveryPersistenceServiceTest {
     private static final StructureDiscovery VILLAGE =
             new StructureDiscovery(StructureType.VILLAGE, 84L);
 
+    @RegisterExtension
+    final TestDatabase database = TestDatabase.inMemory();
+
+    private final DatabaseWorker worker = DatabaseWorkers.inline();
     private PlayerDiscoveryCache discoveryCache;
     private ExplorationDao explorationDao;
     private PlayerDiscoveryPersistenceService persistenceService;
@@ -45,7 +56,8 @@ class PlayerDiscoveryPersistenceServiceTest {
         persistenceService = new PlayerDiscoveryPersistenceService(
                 discoveryCache,
                 explorationDao,
-                DatabaseWorkers.inline()
+                new DatabaseTransactions(database.dsl(), worker),
+                worker
         );
     }
 
@@ -101,7 +113,7 @@ class PlayerDiscoveryPersistenceServiceTest {
             discoveryCache.add(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
 
             // Act
-            persistenceService.savePlayer(PLAYER_ID);
+            saveOnDatabaseThread(persistenceService);
 
             // Assert
             verify(explorationDao).insertAll(PLAYER_ID, OVERWORLD_ID, Set.of(ANCIENT_CITY));
@@ -111,10 +123,41 @@ class PlayerDiscoveryPersistenceServiceTest {
         @Test
         void doesNotAccessTheDatabaseWithoutDiscoveries() {
             // Act
-            persistenceService.savePlayer(PLAYER_ID);
+            saveOnDatabaseThread(persistenceService);
 
             // Assert
             verifyNoInteractions(explorationDao);
+        }
+    }
+
+    @Nested
+    class SaveIsAtomic {
+
+        @Test
+        void keepsTheStoredDiscoveriesOfTheFirstWorldWhenTheSecondWorldFails() {
+            // Arrange
+            ExplorationDao storedDiscoveries = new TestDaos(database).exploration;
+            discoveryCache.add(PLAYER_ID, OVERWORLD_ID, ANCIENT_CITY);
+            discoveryCache.add(PLAYER_ID, OTHER_WORLD_ID, VILLAGE);
+            ExplorationDao failingDao = spy(storedDiscoveries);
+            // The first world is written for real, the second one fails, whichever world comes first.
+            DataAccessException failure = new DataAccessException("second world failed");
+            doCallRealMethod()
+                    .doThrow(failure)
+                    .when(failingDao).insertAll(any(), any(), any());
+            PlayerDiscoveryPersistenceService failing = new PlayerDiscoveryPersistenceService(
+                    discoveryCache, failingDao, new DatabaseTransactions(database.dsl(), worker), worker);
+
+            // Act
+            Throwable thrown = catchThrowable(() -> saveOnDatabaseThread(failing));
+
+            // Assert
+            assertThat(thrown)
+                    .as("the failure is still reported as it was before the transaction")
+                    .isSameAs(failure);
+            assertThat(storedDiscoveries.getAll(PLAYER_ID).byWorld())
+                    .as("the first world's new discoveries are rolled back with the rest")
+                    .isEmpty();
         }
     }
 
@@ -164,5 +207,13 @@ class PlayerDiscoveryPersistenceServiceTest {
                     .as("unloading one player must not affect another player")
                     .containsEntry(OTHER_WORLD_ID, Set.of(VILLAGE));
         }
+    }
+
+    /** Saves on the database thread, as the production callers do. */
+    private void saveOnDatabaseThread(PlayerDiscoveryPersistenceService service) {
+        worker.call(() -> {
+            service.savePlayer(PLAYER_ID);
+            return null;
+        });
     }
 }
