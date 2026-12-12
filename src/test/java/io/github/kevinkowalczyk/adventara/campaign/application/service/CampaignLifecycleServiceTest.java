@@ -43,9 +43,14 @@ class CampaignLifecycleServiceTest {
 
     /** Events and quest unlocks in the order they happened. */
     private final List<Object> timeline = new ArrayList<>();
+    /** The tracked campaign as it was when each event was published, in publishing order. */
+    private final List<Optional<CampaignId>> trackedWhenPublished = new ArrayList<>();
     private final InMemoryCampaignStateStore store = new InMemoryCampaignStateStore();
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
-    private final DomainEventPublisher events = timeline::add;
+    private final DomainEventPublisher events = event -> {
+        timeline.add(event);
+        trackedWhenPublished.add(store.getTrackedCampaignId(PLAYER));
+    };
     private final QuestUnlockUseCase questUnlocks = new QuestUnlockUseCase() {
         @Override
         public void unlockEligible(UUID playerId) {
@@ -95,6 +100,33 @@ class CampaignLifecycleServiceTest {
             assertThat(timeline.get(0)).isInstanceOfSatisfying(CampaignActivatedEvent.class,
                     event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
             assertThat(timeline.get(1)).isEqualTo("unlock " + List.of(START_QUEST, FINAL_QUEST));
+        }
+
+        @Test
+        void tracksTheCampaignBeforePublishingItsActivation() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(trackedWhenPublished).containsExactly(Optional.of(CAMPAIGN));
+        }
+
+        @Test
+        void replacesThePreviouslyTrackedCampaignWithoutTrackingChanged() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(timeline).noneMatch(CampaignTrackingChangedEvent.class::isInstance);
         }
 
         @Test
@@ -219,6 +251,18 @@ class CampaignLifecycleServiceTest {
         }
 
         @Test
+        void ignoresUntrackWhenNothingIsTracked() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+
+            // Act
+            lifecycle.untrack(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(timeline).isEmpty();
+        }
+
+        @Test
         void doesNotClearAnotherTrackedCampaign() {
             // Arrange
             given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
@@ -253,6 +297,20 @@ class CampaignLifecycleServiceTest {
             assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
             assertThat(timeline).extracting(Object::getClass)
                     .containsExactly(CampaignCompletedEvent.class, CampaignAvailableEvent.class);
+        }
+
+        @Test
+        void clearsTrackingBeforePublishingCompletion() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+            store.setTrackedCampaign(PLAYER, CAMPAIGN);
+
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+            // Assert
+            assertThat(trackedWhenPublished).containsExactly(Optional.empty(), Optional.empty());
         }
 
         @Test
@@ -347,6 +405,22 @@ class CampaignLifecycleServiceTest {
             // Assert
             assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
             assertThat(timeline).singleElement().isInstanceOf(CampaignAvailableEvent.class);
+        }
+
+        @Test
+        void keepsADependentLockedWhenItsRequirementOnlyBecameAvailableInTheSamePass() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.LOCKED);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+
+            // Act
+            lifecycle.unlockEligibleCampaigns(PLAYER);
+
+            // Assert
+            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+            assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
+            assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignAvailableEvent.class,
+                    event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
         }
 
         @Test
