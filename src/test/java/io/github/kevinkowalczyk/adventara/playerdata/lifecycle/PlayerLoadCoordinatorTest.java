@@ -460,6 +460,52 @@ class PlayerLoadCoordinatorTest {
             // Assert
             assertThat(unloaded).isFalse();
         }
+
+        @Test
+        void refusesTheRetryUnloadWhileTheLogoutIsPending() {
+            // Arrange
+            var login = online();
+            CompletableFuture<Void> logoutWork = new CompletableFuture<>();
+            coordinator.endSessionAndEnqueue(player, ended -> logoutWork);
+
+            // Act
+            var unloaded = coordinator.applyIfInactive(player, () -> true, failIfRun());
+
+            // Assert
+            assertThat(unloaded).isFalse();
+            assertThat(coordinator.getReadiness(player).generation()).isEqualTo(login.generation());
+        }
+
+        @Test
+        void allowsTheRetryUnloadOnceAFailedLogoutFinished() {
+            // Arrange
+            online();
+            CompletableFuture<Void> logoutWork = new CompletableFuture<>();
+            coordinator.endSessionAndEnqueue(player, ended -> logoutWork);
+            logoutWork.completeExceptionally(new IllegalStateException("save failed"));
+
+            // Act
+            var unloaded = coordinator.applyIfInactive(player, () -> true, () -> { });
+
+            // Assert
+            assertThat(unloaded).isTrue();
+            assertThat(coordinator.getReadiness(player).generation()).isZero();
+        }
+
+        @Test
+        void allowsTheRetryUnloadOnceALogoutThatThrewSynchronouslyFinished() {
+            // Arrange
+            online();
+            coordinator.endSessionAndEnqueue(player, ended -> {
+                throw new IllegalStateException("logout could not start");
+            });
+
+            // Act
+            var unloaded = coordinator.applyIfInactive(player, () -> true, () -> { });
+
+            // Assert
+            assertThat(unloaded).isTrue();
+        }
     }
 
     @Nested

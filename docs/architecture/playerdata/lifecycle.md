@@ -150,6 +150,11 @@ PlayerLeftEvent
 the logout or queues its load behind the logout save, never in between. If the final save fails, the
 data stays cached and dirty; the next autosave retries and unloads the offline player afterwards.
 
+A logout stays *pending* from `endSessionAndEnqueue` until its operation has finished, successfully or not.
+While it is pending, an autosave may save the data but must not unload it, because the logout still has to
+apply encounter outcomes to it. Only the logout itself unloads a pending login, or a save retry once the logout
+has failed.
+
 ## Rules for new parts
 
 - `prepareLoad` may read the database but must not touch caches; publish in the returned
