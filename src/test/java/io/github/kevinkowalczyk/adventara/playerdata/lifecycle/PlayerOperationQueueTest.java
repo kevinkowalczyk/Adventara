@@ -95,7 +95,7 @@ class PlayerOperationQueueTest {
             var otherResult = queue.enqueue(other, () -> CompletableFuture.completedFuture("other"));
 
             // Assert
-            assertThat(otherResult.join()).isEqualTo("other");
+            assertThat(otherResult).isCompletedWithValue("other");
         }
 
         @Test
@@ -108,6 +108,41 @@ class PlayerOperationQueueTest {
 
             // Assert
             assertThat(again.join()).isEqualTo("again");
+        }
+
+        @Test
+        void startsTheNextOperationAfterAPreviousResultWasCancelled() {
+            // Arrange
+            var first = queue.enqueue(player, () -> new CompletableFuture<String>());
+            var next = queue.enqueue(player, () -> CompletableFuture.completedFuture("next"));
+
+            // Act
+            first.cancel(false);
+
+            // Assert
+            assertThat(next).isCompletedWithValue("next");
+        }
+
+        @Test
+        void runsTheOperationOutsideTheQueueLock() {
+            // Arrange
+            List<Boolean> heldLock = new ArrayList<>();
+
+            // Act
+            queue.enqueue(player, () -> {
+                heldLock.add(Thread.holdsLock(queue));
+                return CompletableFuture.completedFuture(null);
+            });
+
+            // Assert
+            assertThat(heldLock).containsExactly(false);
+        }
+
+        @Test
+        void rejectsAMissingPlayer() {
+            // Act & Assert
+            assertThatThrownBy(() -> queue.enqueue(null, () -> CompletableFuture.completedFuture(null)))
+                    .isInstanceOf(NullPointerException.class);
         }
     }
 }

@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -30,6 +31,8 @@ final class PlayerOperationQueue {
      * @return a future with the operation's own result or failure
      */
     <T> CompletableFuture<T> enqueue(UUID player, Supplier<CompletableFuture<T>> operation) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(operation, "operation");
         CompletableFuture<Void> submitted = new CompletableFuture<>();
         CompletableFuture<T> result;
         synchronized (this) {
