@@ -30,16 +30,18 @@ It does not own:
 campaign/
 ├── application/
 │   ├── model/          Immutable guidance results
-│   ├── port/           Outbound: CampaignStateStore, CampaignStatusRepository
+│   ├── port/           Outbound: CampaignLogRepository, CampaignStatusRepository
 │   │   └── inbound/    State reader, quest scopes, lifecycle, initializer, guidance
 │   └── service/        Implementations of the inbound ports (e.g. CampaignLifecycleService), guidance presenter
 ├── domain/
 │   ├── model/          Static campaign definitions
 │   ├── events/         Campaign domain events
 │   ├── service/        CampaignRequirementEvaluator (pure requirement rule)
+│   ├── log/            Per-player CampaignLog: statuses, tracking and lifecycle rules
 │   └── CampaignRepository, CampaignStatus
 ├── infrastructure/
-│   ├── cache/          Runtime player state (implements CampaignStateStore)
+│   ├── log/cache/      Live CampaignLog per player (implements CampaignLogRepository)
+│   ├── log/persistence/ Load, save and unload of the log (PlayerDataPart)
 │   ├── database/       jOOQ persistence (implements CampaignStatusRepository)
 │   ├── repository/     YAML definition repository, loader and parser
 │   └── listener/       EventBus adapter delegating to the lifecycle
@@ -67,7 +69,7 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 
 | Outbound port | Adapter |
 | --- | --- |
-| `CampaignStateStore` | `CampaignLogCache` (gameplay state; bulk load/save/unload stay on the cache) |
+| `CampaignLogRepository` | `CampaignLogCache` (one live `CampaignLog` per player; bulk snapshot, load and unload stay on the cache) |
 | `CampaignStatusRepository` | `CampaignDao` (initial `LOCKED` rows) |
 
 `CampaignRepository` remains the domain contract for definitions, implemented by

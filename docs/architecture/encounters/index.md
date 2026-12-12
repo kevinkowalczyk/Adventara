@@ -129,7 +129,7 @@ by dialogue conditions without database access.
 
 ## Outcome cache
 
-`EncounterCache` follows the `CampaignLogCache` API and groups outcomes by player UUID
+`EncounterCache` groups outcomes by player UUID
 and encounter definition key. `put` marks the existing `PlayerDataCache` dirty only
 when a status changes. `putAll(PlayerEncounterStatuses)` merges loaded data without overwriting cached
 values or creating a dirty mark; empty loads do not create a player entry.

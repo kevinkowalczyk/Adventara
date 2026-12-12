@@ -4,11 +4,11 @@
 
 ## Status transitions
 
-`campaign.application.service.CampaignLifecycleService` implements the inbound use cases `CampaignInteractionUseCase` (menu interaction), `CampaignCompletionUseCase` (final quest completed) `CampaignUnlockUseCase` (availability after login or completion) and `CampaignUntrackingUseCase` (clear matching selection), like `QuestLifecycleService` in the quest feature. It is the policy boundary for campaign transitions; activation, selection and completion are internal steps reached through these use cases. It works on the outbound `CampaignStateStore`; requirements are evaluated by the pure `CampaignRequirementEvaluator`, which the campaign menu reuses to list unmet requirements.
+`campaign.application.service.CampaignLifecycleService` implements the inbound use cases `CampaignInteractionUseCase` (menu interaction), `CampaignCompletionUseCase` (final quest completed) `CampaignUnlockUseCase` (availability after login or completion) and `CampaignUntrackingUseCase` (clear matching selection), like `QuestLifecycleService` in the quest feature. It is the policy boundary for campaign transitions; activation, selection and completion are internal steps reached through these use cases. It works on the outbound `CampaignLogRepository`. The `CampaignLog` decides each transition and records its events; the service saves the log, then publishes those events in the order the log recorded them. Requirements are evaluated by the pure `CampaignRequirementEvaluator`, which the campaign menu reuses to list unmet requirements.
 
 ### Unlocking
 
-`unlockEligibleCampaigns(player)` evaluates every campaign currently cached as `LOCKED`. A campaign becomes `AVAILABLE` only when all configured requirements are satisfied. An empty requirement list makes a root campaign immediately eligible.
+`unlockEligibleCampaigns(player)` evaluates every campaign currently cached as `LOCKED`. A campaign becomes `AVAILABLE` only when all configured requirements are satisfied. An empty requirement list makes a root campaign immediately eligible. Requirements are checked against the statuses taken when the pass starts, so a campaign unlocked by the pass does not make its dependents eligible in the same pass.
 
 The method runs after player data has loaded and after another campaign completes. Already available, running, or completed campaigns are not rewritten, which makes repeated evaluation idempotent at the lifecycle level.
 
@@ -17,7 +17,7 @@ The method runs after player data has loaded and after another campaign complete
 Only an `AVAILABLE` campaign can be activated. Activation:
 
 1. changes the status to `IN_PROGRESS`;
-2. selects the campaign as tracked;
+2. selects the campaign as tracked, both recorded in the log before the event is published;
 3. publishes `CampaignActivatedEvent`;
 4. asks the quest lifecycle to unlock eligible quests from that campaign.
 

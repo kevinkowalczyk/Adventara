@@ -42,6 +42,8 @@ Standalone and non-final quests have no campaign completion side effect.
 
 ## Outgoing events
 
+The `CampaignLog` records each event below when its transition applies, and the lifecycle publishes the recorded events after it has marked the player dirty. A rejected transition records nothing.
+
 ### `CampaignAvailableEvent`
 
 Published once when a locked campaign satisfies its requirements and changes to `AVAILABLE`. Notification presentation uses it to tell the player that a new campaign can be started.
