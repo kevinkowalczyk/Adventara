@@ -64,7 +64,8 @@ public final class PlayerDataPersistenceFixture {
         skills = new SkillPersistenceService(skillCache, daos.skills, worker);
         questLogs = new QuestLogPersistenceService(questLogCache, daos.questStatuses, daos.questProgress,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
-        campaigns = new CampaignPersistenceService(campaignCache, daos.campaigns, worker);
+        campaigns = new CampaignPersistenceService(campaignCache, daos.campaigns,
+                new DatabaseTransactions(builder.database.dsl(), worker), worker);
         discoveries = new PlayerDiscoveryPersistenceService(discoveryCache, daos.exploration, worker);
         achievements = new AchievementPersistenceService(achievementCache, daos.achievements, worker);
         encounters = new EncounterPersistenceService(encounterCache, daos.encounters, worker);

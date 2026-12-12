@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.Campaign
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Persists campaign statuses and the tracked campaign independently from the
- * other player-data parts.
+ * other player-data parts. A save writes both in one transaction.
  * Database reads run on the shared database worker; cache application is deferred
  * to the player-data load coordinator.
  */
@@ -29,6 +30,7 @@ public class CampaignPersistenceService implements PlayerDataPart {
 
     private final CampaignCache campaignCache;
     private final CampaignDao campaignDao;
+    private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
 
@@ -55,12 +57,19 @@ public class CampaignPersistenceService implements PlayerDataPart {
         });
     }
 
-    /** Saves the cached campaign statuses and tracked campaign of one player. */
+    /**
+     * Saves the cached campaign statuses and tracked campaign of one player in one transaction, so either
+     * both are stored or neither is.
+     */
     @Override
     public void savePlayer(UUID player) {
+        PlayerCampaignStatuses statuses = campaignCache.getAll(player);
+        Optional<CampaignId> trackedCampaignId = campaignCache.getTrackedCampaignId(player);
         try {
-            campaignDao.savePlayer(campaignCache.getAll(player));
-            campaignDao.saveTrackedCampaign(player, campaignCache.getTrackedCampaignId(player));
+            transactions.inTransaction(() -> {
+                campaignDao.savePlayer(statuses);
+                campaignDao.saveTrackedCampaign(player, trackedCampaignId);
+            });
         } catch (DataAccessException exception) {
             log.error("Failed to save campaign data for player {}", player, exception);
             throw exception;
