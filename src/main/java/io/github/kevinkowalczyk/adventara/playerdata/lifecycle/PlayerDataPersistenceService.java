@@ -79,7 +79,10 @@ public class PlayerDataPersistenceService {
         return CompletableFuture.completedFuture(loadCoordinator.applyLoadedData(session, () -> { }));
     }
 
-    /** Reads every part in parallel and publishes all of them at once if the login is still current. */
+    /**
+     * Submits every part's read to the database worker, where they run one after another, and publishes all
+     * of them at once if the login is still current.
+     */
     private CompletableFuture<Boolean> readAndPublish(PlayerLoadCoordinator.Session session) {
         List<CompletableFuture<PreparedPlayerDataLoad>> reads = parts.stream()
                 .map(part -> part.prepareLoad(session.player()))
