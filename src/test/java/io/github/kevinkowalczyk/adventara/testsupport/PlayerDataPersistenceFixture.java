@@ -61,7 +61,8 @@ public final class PlayerDataPersistenceFixture {
     private PlayerDataPersistenceFixture(Builder builder) {
         daos = new TestDaos(builder.database);
         worker = builder.worker;
-        skills = new SkillPersistenceService(skillCache, daos.skills, worker);
+        skills = new SkillPersistenceService(skillCache, daos.skills,
+                new DatabaseTransactions(builder.database.dsl(), worker), worker);
         questLogs = new QuestLogPersistenceService(questLogCache, daos.questStatuses, daos.questProgress,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
         campaigns = new CampaignPersistenceService(campaignCache, daos.campaigns,

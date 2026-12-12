@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.PlayerSkills;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.Skill;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
@@ -7,9 +8,11 @@ import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +31,9 @@ class PersistenceSaveAllTest {
     @Nested
     class SkillSaveAll {
 
+        @RegisterExtension
+        final TestDatabase database = TestDatabase.inMemory();
+
         @Test
         void attemptsRemainingPlayersAndReportsFailuresAfterwards() {
             // Arrange
@@ -35,7 +41,9 @@ class PersistenceSaveAllTest {
             UUID successfulPlayer = UUID.randomUUID();
             SkillCache cache = mock(SkillCache.class);
             SkillsDao dao = mock(SkillsDao.class);
-            SkillPersistenceService service = new SkillPersistenceService(cache, dao, DatabaseWorkers.inline());
+            var worker = DatabaseWorkers.inline();
+            SkillPersistenceService service = new SkillPersistenceService(
+                    cache, dao, new DatabaseTransactions(database.dsl(), worker), worker);
             Map<UUID, Map<SkillType, Skill>> cached = new LinkedHashMap<>();
             cached.put(failingPlayer, Map.of(SkillType.COMBAT, skill(SkillType.COMBAT)));
             cached.put(successfulPlayer, Map.of(SkillType.MINING, skill(SkillType.MINING)));

@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillSnapshot;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.database.SkillsDao;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
@@ -36,6 +37,7 @@ public class SkillPersistenceService implements PlayerDataPart {
 
     private final SkillCache skillCache;
     private final SkillsDao skillsDao;
+    private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
 
@@ -72,7 +74,8 @@ public class SkillPersistenceService implements PlayerDataPart {
      * Saves the cached skills of the given player to persistent storage.
      *
      * <p>If the player is not currently present in the cache, nothing is
-     * persisted.</p>
+     * persisted. The skills are written in one transaction, so either all of
+     * them are stored or none is.</p>
      *
      * @param player the UUID of the player whose skills should be saved
      */
@@ -88,10 +91,10 @@ public class SkillPersistenceService implements PlayerDataPart {
                 .toList();
 
         try {
-            skillsDao.saveSkills(
+            transactions.inTransaction(() -> skillsDao.saveSkills(
                     player,
                     skillsToSave
-            );
+            ));
         } catch (DataAccessException e) {
             log.error(
                     "Failed to save skills for player {}",
