@@ -4,24 +4,25 @@
 
 ## Runtime cache
 
-`CampaignCache` keeps two concurrent maps:
+`CampaignLogCache` holds one live `CampaignLog` per loaded player:
 
 ```text
-UUID -> CampaignId -> CampaignStatus
-UUID -> tracked CampaignId
+UUID -> CampaignLog { CampaignId -> CampaignStatus, tracked CampaignId or none, pending events }
 ```
 
-Status and tracking are separate because several campaigns may be in progress while only one may be selected for presentation.
+The statuses and the tracked campaign live in one aggregate, so a save always writes a consistent pair. Several campaigns may be in progress while only one may be tracked; the tracked campaign must be `IN_PROGRESS`.
 
-Gameplay changes mark the aggregate `PlayerDataCache` dirty. Load methods do not:
+Gameplay changes are `CampaignLog` methods (`activate`, `complete`, `unlock`, `track`, `untrack`). A method that applies records its event and returns `true`; the lifecycle then calls `changed(log)`, which marks the aggregate `PlayerDataCache` dirty. The query `eligibleForUnlock` changes nothing and records no event. Loading and initialisation do not mark dirty:
 
-- `put` changes one status and marks dirty;
-- `setTrackedCampaign` marks dirty only when the selection changes;
-- `clearTrackedCampaign` marks dirty only when a selection existed;
-- `putAll` and `loadTrackedCampaign` restore state without marking dirty;
-- `remove` unloads both statuses and tracking.
+- `put` replaces the cached log with one restored from persistence;
+- `addMissing` adds `LOCKED` statuses that the database already holds, without events;
+- `remove` unloads the log.
 
-Reads return immutable copies or optionals. `getAll` returns a `PlayerCampaignStatuses` record, and `getAllCached` returns an immutable list of those records so persistence does not iterate live map structures.
+Transitions of one player are serialized on that player's execution context, so they never overlap. The log's methods are synchronized, which keeps reads from other threads consistent, but the lock does not cover event extraction. After each transition the lifecycle calls `pullEvents()` and publishes outside the lock, before the next transition of that player starts.
+
+Restoring drops a stored tracked campaign that is not `IN_PROGRESS` in the stored statuses, because only an in-progress campaign can be tracked. This is an intended change from the former separate status and selection maps, which restored such a selection unchanged.
+
+Reads return immutable copies or optionals. `statuses()` returns a `PlayerCampaignStatuses` record, and `getAllCached` returns an immutable list of `CampaignLogSnapshot` records (statuses and tracked campaign) so persistence does not iterate live structures.
 
 ## Database schema
 
@@ -45,7 +46,7 @@ Status saving updates existing rows rather than inserting them. New rows are cre
 
 ## Player-data lifecycle
 
-`CampaignPersistenceService` participates in the shared `PlayerDataPersistenceService`.
+`CampaignLogPersistenceService` participates in the shared `PlayerDataPersistenceService`.
 
 ### Load
 
@@ -61,7 +62,7 @@ Eligibility and quest events run on the main thread.
 
 ### Save
 
-The persistence adapter snapshots cached status maps and the tracked selection, then writes both in one
+The persistence adapter takes one `CampaignLogSnapshot` of the cached log, then writes its statuses and tracked selection in one
 `DatabaseTransactions` transaction. A failure rolls back the status changes as well, so the stored statuses and
 the stored selection always belong together. The shared coordinator captures the player's dirty version before saving every feature. It marks that version clean only when all feature saves succeed.
 

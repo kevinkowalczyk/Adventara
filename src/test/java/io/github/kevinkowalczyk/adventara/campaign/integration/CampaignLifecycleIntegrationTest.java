@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.CampaignLogs;
+
 import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -276,7 +278,7 @@ class CampaignLifecycleIntegrationTest {
         void considersOnlyStandaloneAndInProgressCampaignQuests() {
             // Arrange
             fixture.initializePlayerData(playerId);
-            fixture.persistence.campaignCache.put(playerId, START_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+            CampaignLogs.seed(fixture.persistence.campaignCache, playerId, START_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
 
             // Act
             fixture.questLifecycle.unlockEligible(playerId);

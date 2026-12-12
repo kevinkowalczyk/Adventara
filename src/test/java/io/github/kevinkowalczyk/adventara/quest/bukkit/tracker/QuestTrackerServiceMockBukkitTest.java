@@ -10,7 +10,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignGuidanceQuery;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
@@ -134,7 +134,7 @@ class QuestTrackerServiceMockBukkitTest extends MockBukkitTestBase {
                         Quest.builder().id(QuestId.of("first")).name("First quest").build(),
                         Quest.builder().id(QuestId.of("second")).name("Second quest").build(),
                         Quest.builder().id(QuestId.of("early")).name("Early quest").build())),
-                new CampaignStateQueryService(new InMemoryCampaignStateStore()),
+                new CampaignStateQueryService(new InMemoryCampaignLogRepository()),
                 (playerId, campaignId) -> Optional.empty(), playerId -> {
                     calls.incrementAndGet();
                     return guidance.getGuidance(playerId);

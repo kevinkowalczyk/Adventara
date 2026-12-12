@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.testsupport.CampaignLogs;
+
 import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
@@ -18,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignGuid
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.CampaignCache;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.listener.CampaignListener;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
@@ -109,7 +111,7 @@ class BundledCampaignGuidanceTest {
     private final PlayerDataReadinessQuery readiness = mock(PlayerDataReadinessQuery.class);
     private final Map<QuestId, Quest> quests = new LinkedHashMap<>();
     private final PlayerDataCache playerData = new PlayerDataCache();
-    private final CampaignCache campaignCache = new CampaignCache(playerData);
+    private final CampaignLogCache campaignCache = new CampaignLogCache(playerData);
     private final QuestLogCache questStatuses = new QuestLogCache(playerData);
     private CampaignStateQueryService campaignState;
     private CampaignLifecycleService campaignLifecycle;
@@ -287,7 +289,7 @@ class BundledCampaignGuidanceTest {
         void neverBorrowAnotherStoryStepForUntrackedCampaigns() {
             // Arrange
             for (Campaign campaign : campaignDefinitions) {
-                campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+                CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
             }
 
             // Act
@@ -323,8 +325,8 @@ class BundledCampaignGuidanceTest {
                                     DialogueAction.OPEN_QUESTS, List.of())))), List.of(), 0));
             quest.requirements().stream().filter(req -> req instanceof CompletedQuestRequirement)
                     .forEach(req -> QuestStatusSetup.put(questStatuses, PLAYER, ((CompletedQuestRequirement) req).quest(), QuestStatus.COMPLETED));
-            campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
-            campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
+            CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+            CampaignLogs.seedTracked(campaignCache, PLAYER, campaign.getId());
 
             // Act
             var steps = guidanceQuery.getGuidance(PLAYER).steps();
@@ -351,8 +353,8 @@ class BundledCampaignGuidanceTest {
             registerTransitionListeners(notificationsFirst);
             Campaign campaign = campaignDefinitions.stream().filter(value -> !value.getNextCampaigns().isEmpty()).findFirst().orElseThrow();
             reset(campaign);
-            campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
-            campaignCache.setTrackedCampaign(PLAYER, campaign.getId());
+            CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+            CampaignLogs.seedTracked(campaignCache, PLAYER, campaign.getId());
             campaign.getQuests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
             QuestId finalQuest = campaign.getCompletion().getFinalQuest();
             QuestStatusSetup.put(questStatuses, PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
@@ -402,10 +404,10 @@ class BundledCampaignGuidanceTest {
 
     private void reset(Campaign campaign) {
         quests.keySet().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.LOCKED));
-        campaignDefinitions.forEach(value -> campaignCache.put(PLAYER, value.getId(),
+        campaignDefinitions.forEach(value -> CampaignLogs.seed(campaignCache, PLAYER, value.getId(),
                 value.getRequirements().isEmpty() ? CampaignStatus.AVAILABLE : CampaignStatus.LOCKED));
         completeParents(campaign);
-        campaignCache.put(PLAYER, campaign.getId(), CampaignStatus.AVAILABLE);
+        CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.AVAILABLE);
     }
 
     private void completeParents(Campaign campaign) {
@@ -413,7 +415,7 @@ class BundledCampaignGuidanceTest {
             Campaign parent = campaigns.findById(requirement.getCampaign()).orElseThrow();
             completeParents(parent);
             parent.getQuests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
-            campaignCache.put(PLAYER, parent.getId(), CampaignStatus.COMPLETED);
+            CampaignLogs.seed(campaignCache, PLAYER, parent.getId(), CampaignStatus.COMPLETED);
         });
     }
 

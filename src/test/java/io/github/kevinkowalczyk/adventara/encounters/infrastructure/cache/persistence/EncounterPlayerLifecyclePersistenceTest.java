@@ -17,7 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence.CampaignLogPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDao;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.EncounterCache;
@@ -48,7 +48,7 @@ class EncounterPlayerLifecyclePersistenceTest {
     private final PlayerLoadCoordinator coordinator = new PlayerLoadCoordinator();
     private final QuestLogPersistenceService statuses = mock(QuestLogPersistenceService.class);
     private final SkillPersistenceService skills = mock(SkillPersistenceService.class);
-    private final CampaignPersistenceService campaigns = mock(CampaignPersistenceService.class);
+    private final CampaignLogPersistenceService campaigns = mock(CampaignLogPersistenceService.class);
     private final PlayerDiscoveryPersistenceService discoveries =
             mock(PlayerDiscoveryPersistenceService.class);
     private final AchievementPersistenceService achievements = mock(AchievementPersistenceService.class);

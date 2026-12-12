@@ -2,7 +2,6 @@ package io.github.kevinkowalczyk.adventara.achievement.infrastructure.requiremen
 
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
 import io.github.kevinkowalczyk.adventara.exploration.application.service.DiscoveredStructureQueryService;
 import io.github.kevinkowalczyk.adventara.skills.application.service.SkillQueryService;
@@ -16,7 +15,7 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.S
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.StructureRequirements;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStateQueryService;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureDiscovery;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
@@ -88,9 +87,9 @@ class AchievementSourcesTest {
         void supportsTotalAndSpecificIdsFromCanonicalStatuses() {
             // Arrange
             UUID player = UUID.randomUUID();
-            var store = new InMemoryCampaignStateStore();
-            store.putAll(new PlayerCampaignStatuses(player, Map.of(CampaignId.of("first"), CampaignStatus.COMPLETED, CampaignId.of("second"),
-                    CampaignStatus.IN_PROGRESS)));
+            var store = new InMemoryCampaignLogRepository();
+            store.seed(player, CampaignId.of("first"), CampaignStatus.COMPLETED);
+            store.seed(player, CampaignId.of("second"), CampaignStatus.IN_PROGRESS);
             var provider = new CompletedCampaignsProvider(new CampaignStateQueryService(store));
 
             // Act

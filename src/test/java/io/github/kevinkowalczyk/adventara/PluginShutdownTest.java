@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara;
 import static org.mockito.Mockito.*;
 
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.cache.persistence.CampaignPersistenceService;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence.CampaignLogPersistenceService;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
@@ -19,7 +19,7 @@ class PluginShutdownTest {
         // Arrange
         QuestLogPersistenceService questLogService = mock(QuestLogPersistenceService.class);
         SkillPersistenceService skillService = mock(SkillPersistenceService.class);
-        CampaignPersistenceService campaignService = mock(CampaignPersistenceService.class);
+        CampaignLogPersistenceService campaignService = mock(CampaignLogPersistenceService.class);
         PlayerDiscoveryPersistenceService discoveryService =
                 mock(PlayerDiscoveryPersistenceService.class);
         EncounterPersistenceService encounters = mock(EncounterPersistenceService.class);
@@ -59,7 +59,7 @@ class PluginShutdownTest {
         PluginShutdown shutdown = new PluginShutdown(
                 mock(QuestLogPersistenceService.class),
                 mock(SkillPersistenceService.class),
-                mock(CampaignPersistenceService.class),
+                mock(CampaignLogPersistenceService.class),
                 mock(PlayerDiscoveryPersistenceService.class),
                 mock(EncounterPersistenceService.class),
                 achievements,

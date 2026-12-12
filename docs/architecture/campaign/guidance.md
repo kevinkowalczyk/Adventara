@@ -23,7 +23,7 @@ The application uses these existing sources:
 - `DialogueQuestOfferQuery` and `NpcQuestOfferQuery`: actual reachable offers.
 
 `PlayerCampaignStateReader` is the campaign feature's inbound read port,
-implemented by `CampaignStateQueryService` over the `CampaignStateStore`. The
+implemented by `CampaignStateQueryService` over the `CampaignLogRepository`. The
 guidance application does not depend on the campaign cache or other infrastructure.
 
 Dialogue selection, conditions and NPC requirements remain owned by their

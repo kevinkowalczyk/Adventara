@@ -67,7 +67,7 @@ part again. Two forms are in use:
 | Part | Where the transaction is | What commits together |
 |------|--------------------------|-----------------------|
 | Quest log | `QuestLogPersistenceService`, through `DatabaseTransactions` | statuses, deletion of stored progress of quests that are no longer active, progress of active quests |
-| Campaigns | `CampaignPersistenceService`, through `DatabaseTransactions` | campaign statuses and the tracked campaign |
+| Campaigns | `CampaignLogPersistenceService`, through `DatabaseTransactions` | campaign statuses and the tracked campaign |
 | Discoveries | `PlayerDiscoveryPersistenceService`, through `DatabaseTransactions` | discoveries of all worlds of one player |
 | Skills | `SkillPersistenceService`, through `DatabaseTransactions` | the skills batch of one player |
 | Achievements | `AchievementDaoJooqImpl.save`, `dslContext.transaction` | unlocks and action statistics; the player row is created before the transaction |

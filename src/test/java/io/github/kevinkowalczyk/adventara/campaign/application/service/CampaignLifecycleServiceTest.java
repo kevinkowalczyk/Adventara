@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -19,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignType;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Completion;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -31,21 +32,27 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/** Exercises campaign transitions against an in-memory state store and a recorded timeline. */
+/** Exercises campaign transitions against an in-memory campaign log repository and a recorded timeline. */
 class CampaignLifecycleServiceTest {
 
     private static final UUID PLAYER = UUID.fromString("2141f61f-fbc9-4a80-b895-377f27402540");
     private static final CampaignId CAMPAIGN = CampaignId.of("school_playtest");
     private static final CampaignId OTHER_CAMPAIGN = CampaignId.of("main_story");
     private static final CampaignId NEXT_CAMPAIGN = CampaignId.of("follow_up");
+    private static final CampaignId UNTYPED_CAMPAIGN = CampaignId.of("untyped_requirement");
     private static final QuestId START_QUEST = QuestId.of("WelcomeToTheVillage");
     private static final QuestId FINAL_QUEST = QuestId.of("VillageTrial");
 
     /** Events and quest unlocks in the order they happened. */
     private final List<Object> timeline = new ArrayList<>();
-    private final InMemoryCampaignStateStore store = new InMemoryCampaignStateStore();
+    /** The tracked campaign as it was when each event was published, in publishing order. */
+    private final List<Optional<CampaignId>> trackedWhenPublished = new ArrayList<>();
+    private final InMemoryCampaignLogRepository logs = new InMemoryCampaignLogRepository();
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
-    private final DomainEventPublisher events = timeline::add;
+    private final DomainEventPublisher events = event -> {
+        timeline.add(event);
+        trackedWhenPublished.add(logs.trackedCampaignId(PLAYER));
+    };
     private final QuestUnlockUseCase questUnlocks = new QuestUnlockUseCase() {
         @Override
         public void unlockEligible(UUID playerId) {
@@ -58,7 +65,7 @@ class CampaignLifecycleServiceTest {
         }
     };
     private final CampaignLifecycleService lifecycle =
-            new CampaignLifecycleService(store, campaigns, questUnlocks, events);
+            new CampaignLifecycleService(logs, campaigns, questUnlocks, events);
 
     @BeforeEach
     void setUp() {
@@ -89,8 +96,8 @@ class CampaignLifecycleServiceTest {
             lifecycle.interact(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logs.trackedCampaignId(PLAYER)).contains(CAMPAIGN);
             assertThat(timeline).hasSize(2);
             assertThat(timeline.get(0)).isInstanceOfSatisfying(CampaignActivatedEvent.class,
                     event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
@@ -98,18 +105,45 @@ class CampaignLifecycleServiceTest {
         }
 
         @Test
-        void keepsOtherInProgressCampaignsRunning() {
+        void tracksTheCampaignBeforePublishingItsActivation() {
             // Arrange
             given(CAMPAIGN, CampaignStatus.AVAILABLE);
-            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
 
             // Act
             lifecycle.interact(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
-            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(trackedWhenPublished).containsExactly(Optional.of(CAMPAIGN));
+        }
+
+        @Test
+        void replacesThePreviouslyTrackedCampaignWithoutTrackingChanged() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            logs.seedTracked(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(logs.trackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(timeline).noneMatch(CampaignTrackingChangedEvent.class::isInstance);
+        }
+
+        @Test
+        void keepsOtherInProgressCampaignsRunning() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            logs.seedTracked(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(logs.statusOf(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logs.trackedCampaignId(PLAYER)).contains(CAMPAIGN);
         }
 
         @Test
@@ -117,14 +151,14 @@ class CampaignLifecycleServiceTest {
             // Arrange
             given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
             given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+            logs.seedTracked(PLAYER, OTHER_CAMPAIGN);
 
             // Act
             lifecycle.interact(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
-            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logs.trackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(logs.statusOf(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
             assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignTrackingChangedEvent.class,
                     event -> {
                         assertThat(event.getPreviousCampaignId()).contains(OTHER_CAMPAIGN);
@@ -136,7 +170,7 @@ class CampaignLifecycleServiceTest {
         void ignoresAnAlreadyTrackedCampaign() {
             // Arrange
             given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-            store.setTrackedCampaign(PLAYER, CAMPAIGN);
+            logs.seedTracked(PLAYER, CAMPAIGN);
 
             // Act
             lifecycle.interact(PLAYER, CAMPAIGN);
@@ -154,7 +188,7 @@ class CampaignLifecycleServiceTest {
             lifecycle.interact(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
         }
 
         @Test
@@ -166,7 +200,7 @@ class CampaignLifecycleServiceTest {
             lifecycle.interact(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.getTrackedCampaignId(PLAYER)).contains(CAMPAIGN);
+            assertThat(logs.trackedCampaignId(PLAYER)).contains(CAMPAIGN);
         }
 
         @ParameterizedTest
@@ -179,8 +213,8 @@ class CampaignLifecycleServiceTest {
             lifecycle.interact(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
-            assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(status);
+            assertThat(logs.trackedCampaignId(PLAYER)).isEmpty();
             assertThat(timeline).isEmpty();
         }
 
@@ -202,14 +236,14 @@ class CampaignLifecycleServiceTest {
             // Arrange
             given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
             given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-            store.setTrackedCampaign(PLAYER, CAMPAIGN);
+            logs.seedTracked(PLAYER, CAMPAIGN);
 
             // Act
             lifecycle.untrack(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logs.trackedCampaignId(PLAYER)).isEmpty();
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
             assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignUntrackedEvent.class,
                     event -> {
                         assertThat(event.player()).isEqualTo(PLAYER);
@@ -219,17 +253,29 @@ class CampaignLifecycleServiceTest {
         }
 
         @Test
-        void doesNotClearAnotherTrackedCampaign() {
+        void ignoresUntrackWhenNothingIsTracked() {
             // Arrange
             given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
-            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
 
             // Act
             lifecycle.untrack(PLAYER, CAMPAIGN);
 
             // Assert
-            assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
+            assertThat(timeline).isEmpty();
+        }
+
+        @Test
+        void doesNotClearAnotherTrackedCampaign() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            logs.seedTracked(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.untrack(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(logs.trackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
             assertThat(timeline).isEmpty();
         }
     }
@@ -242,17 +288,31 @@ class CampaignLifecycleServiceTest {
             // Arrange
             given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
             given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
-            store.setTrackedCampaign(PLAYER, CAMPAIGN);
+            logs.seedTracked(PLAYER, CAMPAIGN);
 
             // Act
             lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
             // Assert
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
-            assertThat(store.getTrackedCampaignId(PLAYER)).isEmpty();
-            assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
+            assertThat(logs.trackedCampaignId(PLAYER)).isEmpty();
+            assertThat(logs.statusOf(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
             assertThat(timeline).extracting(Object::getClass)
                     .containsExactly(CampaignCompletedEvent.class, CampaignAvailableEvent.class);
+        }
+
+        @Test
+        void clearsTrackingBeforePublishingCompletion() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+            logs.seedTracked(PLAYER, CAMPAIGN);
+
+            // Act
+            lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
+
+            // Assert
+            assertThat(trackedWhenPublished).containsExactly(Optional.empty(), Optional.empty());
         }
 
         @Test
@@ -260,13 +320,13 @@ class CampaignLifecycleServiceTest {
             // Arrange
             given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
             given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
-            store.setTrackedCampaign(PLAYER, OTHER_CAMPAIGN);
+            logs.seedTracked(PLAYER, OTHER_CAMPAIGN);
 
             // Act
             lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
             // Assert
-            assertThat(store.getTrackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
+            assertThat(logs.trackedCampaignId(PLAYER)).contains(OTHER_CAMPAIGN);
         }
 
         @ParameterizedTest
@@ -279,7 +339,7 @@ class CampaignLifecycleServiceTest {
             lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
             // Assert
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(status);
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(status);
             assertThat(timeline).isEmpty();
         }
 
@@ -292,7 +352,7 @@ class CampaignLifecycleServiceTest {
             lifecycle.completeCampaignForFinalQuest(PLAYER, FINAL_QUEST);
 
             // Assert
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(CampaignStatus.COMPLETED);
         }
 
         @Test
@@ -304,7 +364,7 @@ class CampaignLifecycleServiceTest {
             lifecycle.completeCampaignForFinalQuest(PLAYER, START_QUEST);
 
             // Assert
-            assertThat(store.get(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
         }
 
         @Test
@@ -328,7 +388,7 @@ class CampaignLifecycleServiceTest {
             lifecycle.completeCampaignForFinalQuest(PLAYER, QuestId.of("no_rule"));
 
             // Assert
-            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logs.statusOf(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.IN_PROGRESS);
             assertThat(timeline).isEmpty();
         }
     }
@@ -345,8 +405,24 @@ class CampaignLifecycleServiceTest {
             lifecycle.unlockEligibleCampaigns(PLAYER);
 
             // Assert
-            assertThat(store.get(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+            assertThat(logs.statusOf(PLAYER, OTHER_CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
             assertThat(timeline).singleElement().isInstanceOf(CampaignAvailableEvent.class);
+        }
+
+        @Test
+        void keepsADependentLockedWhenItsRequirementOnlyBecameAvailableInTheSamePass() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.LOCKED);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+
+            // Act
+            lifecycle.unlockEligibleCampaigns(PLAYER);
+
+            // Assert
+            assertThat(logs.statusOf(PLAYER, CAMPAIGN)).contains(CampaignStatus.AVAILABLE);
+            assertThat(logs.statusOf(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
+            assertThat(timeline).singleElement().isInstanceOfSatisfying(CampaignAvailableEvent.class,
+                    event -> assertThat(event.getCampaignId()).isEqualTo(CAMPAIGN));
         }
 
         @Test
@@ -359,13 +435,103 @@ class CampaignLifecycleServiceTest {
             lifecycle.unlockEligibleCampaigns(PLAYER);
 
             // Assert
-            assertThat(store.get(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
+            assertThat(logs.statusOf(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
+            assertThat(timeline).isEmpty();
+        }
+
+        @Test
+        void publishesEachUnlockBeforeTheNextCampaignChanges() {
+            // Arrange
+            given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
+            given(CAMPAIGN, CampaignStatus.LOCKED);
+            List<Optional<CampaignStatus>> campaignStatusWhenPublished = new ArrayList<>();
+            DomainEventPublisher observing = event -> {
+                timeline.add(event);
+                campaignStatusWhenPublished.add(logs.statusOf(PLAYER, CAMPAIGN));
+            };
+            CampaignLifecycleService observed =
+                    new CampaignLifecycleService(logs, campaigns, questUnlocks, observing);
+
+            // Act
+            observed.unlockEligibleCampaigns(PLAYER);
+
+            // Assert
+            assertThat(timeline).satisfiesExactly(
+                    event -> assertThat(event).isInstanceOfSatisfying(CampaignAvailableEvent.class,
+                            available -> assertThat(available.getCampaignId()).isEqualTo(OTHER_CAMPAIGN)),
+                    event -> assertThat(event).isInstanceOfSatisfying(CampaignAvailableEvent.class,
+                            available -> assertThat(available.getCampaignId()).isEqualTo(CAMPAIGN)));
+            assertThat(campaignStatusWhenPublished)
+                    .as("the first event sees the second campaign still locked")
+                    .containsExactly(Optional.of(CampaignStatus.LOCKED), Optional.of(CampaignStatus.AVAILABLE));
+        }
+
+        @Test
+        void changesNothingWhenARequirementCannotBeEvaluated() {
+            // Arrange
+            given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
+            given(UNTYPED_CAMPAIGN, CampaignStatus.LOCKED);
+            Campaign untyped = campaign(UNTYPED_CAMPAIGN);
+            untyped.setRequirements(List.of(requirementWithoutType(CAMPAIGN)));
+            when(campaigns.findById(UNTYPED_CAMPAIGN)).thenReturn(Optional.of(untyped));
+
+            // Act & Assert
+            assertThatThrownBy(() -> lifecycle.unlockEligibleCampaigns(PLAYER))
+                    .as("the evaluator fails on the requirement without a type")
+                    .isInstanceOf(NullPointerException.class);
+            assertThat(logs.statusOf(PLAYER, OTHER_CAMPAIGN))
+                    .as("the campaign before the failing one stays locked")
+                    .contains(CampaignStatus.LOCKED);
+            assertThat(logs.isDirty(PLAYER)).isFalse();
+            assertThat(timeline).isEmpty();
+
+            // Arrange & Act: a later successful transition publishes only its own event
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(logs.isDirty(PLAYER)).isTrue();
+            assertThat(timeline).noneMatch(CampaignAvailableEvent.class::isInstance);
+            assertThat(timeline.get(0)).isInstanceOf(CampaignActivatedEvent.class);
+        }
+    }
+
+    @Nested
+    class DirtyTracking {
+
+        @Test
+        void marksThePlayerDirtyWhenAnAvailableCampaignIsActivated() {
+            // Arrange
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+
+            // Act
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(logs.isDirty(PLAYER)).isTrue();
+        }
+
+        @Test
+        void leavesThePlayerCleanWhenAnInteractionChangesNothing() {
+            // Arrange: NEXT_CAMPAIGN stays locked because CAMPAIGN is not completed
+            given(CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(OTHER_CAMPAIGN, CampaignStatus.IN_PROGRESS);
+            given(NEXT_CAMPAIGN, CampaignStatus.LOCKED);
+            logs.seedTracked(PLAYER, OTHER_CAMPAIGN);
+
+            // Act
+            lifecycle.interact(PLAYER, NEXT_CAMPAIGN);
+            lifecycle.untrack(PLAYER, CAMPAIGN);
+            lifecycle.unlockEligibleCampaigns(PLAYER);
+
+            // Assert
+            assertThat(logs.isDirty(PLAYER)).isFalse();
             assertThat(timeline).isEmpty();
         }
     }
 
     private void given(CampaignId campaignId, CampaignStatus status) {
-        store.put(PLAYER, campaignId, status);
+        logs.seed(PLAYER, campaignId, status);
     }
 
     private static Campaign campaign(CampaignId id) {
@@ -373,6 +539,12 @@ class CampaignLifecycleServiceTest {
         campaign.setId(id);
         campaign.setQuests(List.of());
         return campaign;
+    }
+
+    private static CampaignRequirement requirementWithoutType(CampaignId campaignId) {
+        CampaignRequirement requirement = new CampaignRequirement();
+        requirement.setCampaign(campaignId);
+        return requirement;
     }
 
     private static CampaignRequirement completed(CampaignId campaignId) {
