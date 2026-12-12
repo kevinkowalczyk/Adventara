@@ -52,7 +52,7 @@ class SkillPersistenceServiceTest {
                     new SkillSnapshot(5, 200, SkillType.COMBAT)));
 
             // Act
-            service.loadPlayer(player).join();
+            service.prepareLoad(player).join().apply();
 
             // Assert
             assertThat(skillCache.getSkill(player, SkillType.MINING)).map(Skill::snapshot)
@@ -68,7 +68,7 @@ class SkillPersistenceServiceTest {
             skillsDao.saveSkills(player, Set.of(new SkillSnapshot(5, 250, SkillType.MINING)));
 
             // Act
-            service.loadPlayer(player).join();
+            service.prepareLoad(player).join().apply();
 
             // Assert
             assertThat(skillCache.getSkill(player, SkillType.MINING)).map(Skill::snapshot)

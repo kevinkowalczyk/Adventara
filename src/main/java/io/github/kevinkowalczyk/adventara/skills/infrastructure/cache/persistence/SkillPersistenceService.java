@@ -41,18 +41,6 @@ public class SkillPersistenceService implements PlayerDataPart {
 
     private final DatabaseWorker worker;
 
-    /**
-     * Loads the skills of the given player from persistent storage into the
-     * in-memory cache.
-     *
-     * @param player the UUID of the player whose skills should be loaded
-     * @return a {@link CompletableFuture} that completes when the skills
-     *        have been loaded
-     */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
-
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {

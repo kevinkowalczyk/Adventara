@@ -35,11 +35,6 @@ public class CampaignPersistenceService implements PlayerDataPart {
 
     private final DatabaseWorker worker;
 
-    /** Loads statuses and applies them to the cache once the asynchronous query completes. */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
-
     /** Prepares a load whose cache mutation is applied by the player-data coordinator. */
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {

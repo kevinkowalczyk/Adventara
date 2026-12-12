@@ -44,16 +44,6 @@ public class QuestLogPersistenceService implements PlayerDataPart {
 
     private final DatabaseWorker worker;
 
-    /**
-     * Loads the quest log of the given player into the in-memory cache.
-     *
-     * @param player the UUID of the player whose quest log should be loaded
-     * @return a future that completes when the log has been loaded into the cache
-     */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
-
     @Override
     public CompletableFuture<PreparedPlayerDataLoad> prepareLoad(UUID player) {
         return worker.submit(() -> {

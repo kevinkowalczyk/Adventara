@@ -35,11 +35,6 @@ public class PlayerDiscoveryPersistenceService implements PlayerDataPart {
 
     private final DatabaseWorker worker;
 
-    /** Loads and immediately applies a player's persisted discoveries. */
-    public CompletableFuture<Void> loadPlayer(UUID player) {
-        return prepareLoad(player).thenAccept(PreparedPlayerDataLoad::apply);
-    }
-
     /**
      * Reads discoveries asynchronously and returns a deferred cache mutation,
      * allowing the player-data coordinator to reject stale login loads.
