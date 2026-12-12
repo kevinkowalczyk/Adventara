@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.playerdata.persistence;
 
+import io.github.kevinkowalczyk.adventara.testsupport.CampaignLogs;
+
 import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
@@ -97,7 +99,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
                     new PlayerQuestProgress(dirtyPlayer, Map.of(quest.id(), dirtyProgress)));
             logCache.put(dirtyLog);
             logCache.changed(dirtyLog);
-            campaignCache.put(dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+            CampaignLogs.changeStatus(campaignCache, dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
             skillCache.putAll(new PlayerSkills(cleanPlayer, Map.of(SkillType.MINING, cleanSkill)));
 
             // Act
@@ -143,7 +145,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
                     .hasValueSatisfying(progress ->
                             assertThat(progress.snapshot()).isEqualTo(persistedProgress.snapshot()));
             assertThat(QuestStatusSetup.get(logCache, player, quest.id())).contains(QuestStatus.ACTIVE);
-            assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.AVAILABLE);
+            assertThat(campaignCache.find(player).flatMap(log -> log.statusOf(CAMPAIGN_ID))).contains(CampaignStatus.AVAILABLE);
             assertThat(playerDataCache.isDirty(player)).isFalse();
         }
     }
@@ -157,14 +159,14 @@ class PlayerDataPersistenceServiceIntegrationTest {
             UUID player = UUID.randomUUID();
             campaignDao.insertInitial(player, List.of(CAMPAIGN_ID));
             PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
-            campaignCache.put(player, CAMPAIGN_ID, CampaignStatus.COMPLETED);
+            CampaignLogs.changeStatus(campaignCache, player, CAMPAIGN_ID, CampaignStatus.COMPLETED);
 
             // Act
             persistenceService.saveAndRemove(player).join();
             PlayerLogins.joinAndLoad(playerLoads, persistenceService, player).join();
 
             // Assert
-            assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.COMPLETED);
+            assertThat(campaignCache.find(player).flatMap(log -> log.statusOf(CAMPAIGN_ID))).contains(CampaignStatus.COMPLETED);
             assertThat(playerDataCache.isDirty(player)).isFalse();
         }
 
@@ -213,7 +215,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
             initializer.initializeMissing(player);
 
             // Assert
-            assertThat(campaignCache.get(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
+            assertThat(campaignCache.find(player).flatMap(log -> log.statusOf(CAMPAIGN_ID))).contains(CampaignStatus.LOCKED);
             assertThat(campaignDao.getCampaignStatus(player, CAMPAIGN_ID)).contains(CampaignStatus.LOCKED);
             assertThat(playerDataCache.isDirty(player)).isFalse();
         }

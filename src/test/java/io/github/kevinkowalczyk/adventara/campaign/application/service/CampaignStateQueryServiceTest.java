@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -22,15 +22,15 @@ class CampaignStateQueryServiceTest {
     private static final CampaignId SIDE = CampaignId.of("side_story");
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryCampaignStateStore store = new InMemoryCampaignStateStore();
+    private final InMemoryCampaignLogRepository store = new InMemoryCampaignLogRepository();
     private final CampaignStateQueryService query = new CampaignStateQueryService(store);
 
     @BeforeEach
     void setUp() {
-        store.put(player, STORY, CampaignStatus.IN_PROGRESS);
-        store.put(player, PLAYTEST, CampaignStatus.COMPLETED);
-        store.put(player, SIDE, CampaignStatus.COMPLETED);
-        store.setTrackedCampaign(player, STORY);
+        store.seed(player, STORY, CampaignStatus.IN_PROGRESS);
+        store.seed(player, PLAYTEST, CampaignStatus.COMPLETED);
+        store.seed(player, SIDE, CampaignStatus.COMPLETED);
+        store.seedTracked(player, STORY);
     }
 
     @Nested

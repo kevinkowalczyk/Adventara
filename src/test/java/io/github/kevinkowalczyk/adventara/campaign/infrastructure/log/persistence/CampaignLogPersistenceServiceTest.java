@@ -1,11 +1,12 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.campaign.domain.log.CampaignLog;
+import io.github.kevinkowalczyk.adventara.campaign.domain.log.CampaignLogSnapshot;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
-
-import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.database.CampaignDao;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
@@ -18,12 +19,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.mockito.ArgumentCaptor;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.LinkedHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -39,16 +41,16 @@ class CampaignLogPersistenceServiceTest {
     final TestDatabase database = TestDatabase.inMemory();
 
     private final DatabaseWorker worker = DatabaseWorkers.inline();
-    private CampaignLogCache campaignCache;
+    private CampaignLogCache logCache;
     private CampaignDao campaignDao;
     private CampaignLogPersistenceService persistenceService;
 
     @BeforeEach
     void setUp() {
-        campaignCache = mock(CampaignLogCache.class);
+        logCache = mock(CampaignLogCache.class);
         campaignDao = mock(CampaignDao.class);
         persistenceService = new CampaignLogPersistenceService(
-                campaignCache,
+                logCache,
                 campaignDao,
                 new DatabaseTransactions(database.dsl(), worker),
                 worker
@@ -59,28 +61,27 @@ class CampaignLogPersistenceServiceTest {
     class PrepareLoad {
 
         @Test
-        void onlyAppliesLoadedStatusesWhenRequested() {
+        void onlyAppliesTheRestoredLogWhenRequested() {
             // Arrange
-            Map<CampaignId, CampaignStatus> persistedStatuses = Map.of(
-                    CAMPAIGN_ID,
-                    CampaignStatus.IN_PROGRESS
-            );
-            when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, persistedStatuses));
+            PlayerCampaignStatuses persistedStatuses = new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+                    CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
+            when(campaignDao.getCampaignStatuses(PLAYER_ID)).thenReturn(persistedStatuses);
             when(campaignDao.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
 
             // Act
             PreparedPlayerDataLoad preparedLoad = persistenceService.prepareLoad(PLAYER_ID).join();
 
             // Assert
-            verify(campaignCache, never()).putAll(new PlayerCampaignStatuses(PLAYER_ID, persistedStatuses));
-            verify(campaignCache, never()).loadTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
+            verify(logCache, never()).put(any());
 
             // Act
             preparedLoad.apply();
 
             // Assert
-            verify(campaignCache).putAll(new PlayerCampaignStatuses(PLAYER_ID, persistedStatuses));
-            verify(campaignCache).loadTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
+            ArgumentCaptor<CampaignLog> restored = ArgumentCaptor.forClass(CampaignLog.class);
+            verify(logCache).put(restored.capture());
+            assertThat(restored.getValue().statuses()).isEqualTo(persistedStatuses);
+            assertThat(restored.getValue().trackedCampaign()).contains(CAMPAIGN_ID);
         }
     }
 
@@ -88,33 +89,42 @@ class CampaignLogPersistenceServiceTest {
     class SavePlayer {
 
         @Test
-        void persistsTheCacheSnapshot() {
+        void persistsTheCachedSnapshot() {
             // Arrange
-            Map<CampaignId, CampaignStatus> cachedStatuses = Map.of(
-                    CAMPAIGN_ID,
-                    CampaignStatus.COMPLETED
-            );
-            when(campaignCache.getAll(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, cachedStatuses));
-            when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.of(CAMPAIGN_ID));
+            PlayerCampaignStatuses statuses = new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+                    CAMPAIGN_ID, CampaignStatus.COMPLETED));
+            when(logCache.snapshotOf(PLAYER_ID)).thenReturn(Optional.of(
+                    new CampaignLogSnapshot(statuses, Optional.of(CAMPAIGN_ID))));
 
             // Act
             saveOnDatabaseThread(persistenceService);
 
             // Assert
-            verify(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, cachedStatuses));
+            verify(campaignDao).savePlayer(statuses);
             verify(campaignDao).saveTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
+        }
+
+        @Test
+        void leavesAnUncachedPlayerUntouched() {
+            // Arrange
+            when(logCache.snapshotOf(PLAYER_ID)).thenReturn(Optional.empty());
+
+            // Act
+            saveOnDatabaseThread(persistenceService);
+
+            // Assert
+            verifyNoInteractions(campaignDao);
         }
 
         @Test
         void propagatesDatabaseFailure() {
             // Arrange
-            Map<CampaignId, CampaignStatus> cachedStatuses = Map.of(
-                    CAMPAIGN_ID,
-                    CampaignStatus.COMPLETED
-            );
+            PlayerCampaignStatuses statuses = new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+                    CAMPAIGN_ID, CampaignStatus.COMPLETED));
             DataAccessException failure = new DataAccessException("database unavailable");
-            when(campaignCache.getAll(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, cachedStatuses));
-            doThrow(failure).when(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, cachedStatuses));
+            when(logCache.snapshotOf(PLAYER_ID)).thenReturn(Optional.of(
+                    new CampaignLogSnapshot(statuses, Optional.empty())));
+            doThrow(failure).when(campaignDao).savePlayer(statuses);
 
             // Act
             Throwable thrown = catchThrowable(() -> saveOnDatabaseThread(persistenceService));
@@ -130,8 +140,8 @@ class CampaignLogPersistenceServiceTest {
             // Arrange
             Optional<CampaignId> trackedCampaignId = Optional.of(CAMPAIGN_ID);
             DataAccessException failure = new DataAccessException("database unavailable");
-            when(campaignCache.getAll(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, Map.of()));
-            when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(trackedCampaignId);
+            when(logCache.snapshotOf(PLAYER_ID)).thenReturn(Optional.of(new CampaignLogSnapshot(
+                    PlayerCampaignStatuses.empty(PLAYER_ID), trackedCampaignId)));
             doThrow(failure).when(campaignDao).saveTrackedCampaign(PLAYER_ID, trackedCampaignId);
 
             // Act
@@ -153,7 +163,7 @@ class CampaignLogPersistenceServiceTest {
             persistenceService.unloadPlayer(PLAYER_ID);
 
             // Assert
-            verify(campaignCache).remove(PLAYER_ID);
+            verify(logCache).remove(PLAYER_ID);
         }
     }
 
@@ -166,8 +176,8 @@ class CampaignLogPersistenceServiceTest {
             TestDaos daos = new TestDaos(database);
             daos.campaigns.insertInitial(PLAYER_ID, Set.of(CAMPAIGN_ID));
             CampaignLogCache realCache = new CampaignLogCache(new PlayerDataCache());
-            realCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(CAMPAIGN_ID, CampaignStatus.IN_PROGRESS)));
-            realCache.loadTrackedCampaign(PLAYER_ID, Optional.of(CAMPAIGN_ID));
+            realCache.put(CampaignLog.restore(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+                    CAMPAIGN_ID, CampaignStatus.IN_PROGRESS)), Optional.of(CAMPAIGN_ID)));
             CampaignDao failingDao = spy(daos.campaigns);
             DataAccessException failure = new DataAccessException("tracked campaign write failed");
             doThrow(failure).when(failingDao).saveTrackedCampaign(any(), any());
@@ -194,24 +204,21 @@ class CampaignLogPersistenceServiceTest {
         void persistsEveryCachedPlayer() {
             // Arrange
             UUID secondPlayerId = UUID.randomUUID();
-            Map<UUID, Map<CampaignId, CampaignStatus>> cached = new LinkedHashMap<>();
-            cached.put(PLAYER_ID, Map.of(CAMPAIGN_ID, CampaignStatus.COMPLETED));
-            cached.put(secondPlayerId, Map.of(CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
-            when(campaignCache.getAllCached()).thenReturn(cached.entrySet().stream()
-                    .map(entry -> new PlayerCampaignStatuses(entry.getKey(), entry.getValue()))
-                    .toList());
-            when(campaignCache.getAll(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, cached.get(PLAYER_ID)));
-            when(campaignCache.getAll(secondPlayerId)).thenReturn(new PlayerCampaignStatuses(secondPlayerId, cached.get(secondPlayerId)));
-            when(campaignCache.getTrackedCampaignId(PLAYER_ID)).thenReturn(Optional.empty());
-            when(campaignCache.getTrackedCampaignId(secondPlayerId)).thenReturn(Optional.of(CAMPAIGN_ID));
+            PlayerCampaignStatuses first = new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+                    CAMPAIGN_ID, CampaignStatus.COMPLETED));
+            PlayerCampaignStatuses second = new PlayerCampaignStatuses(secondPlayerId, Map.of(
+                    CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
+            when(logCache.getAllCached()).thenReturn(List.of(
+                    new CampaignLogSnapshot(first, Optional.empty()),
+                    new CampaignLogSnapshot(second, Optional.of(CAMPAIGN_ID))));
 
             // Act
             persistenceService.saveAll();
 
             // Assert
-            verify(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, cached.get(PLAYER_ID)));
+            verify(campaignDao).savePlayer(first);
             verify(campaignDao).saveTrackedCampaign(PLAYER_ID, Optional.empty());
-            verify(campaignDao).savePlayer(new PlayerCampaignStatuses(secondPlayerId, cached.get(secondPlayerId)));
+            verify(campaignDao).savePlayer(second);
             verify(campaignDao).saveTrackedCampaign(secondPlayerId, Optional.of(CAMPAIGN_ID));
         }
 
@@ -219,18 +226,15 @@ class CampaignLogPersistenceServiceTest {
         void continuesAndAggregatesFailures() {
             // Arrange
             UUID secondPlayerId = UUID.randomUUID();
-            Map<UUID, Map<CampaignId, CampaignStatus>> cached = new LinkedHashMap<>();
-            cached.put(PLAYER_ID, Map.of());
-            cached.put(secondPlayerId, Map.of());
-            when(campaignCache.getAllCached()).thenReturn(cached.entrySet().stream()
-                    .map(entry -> new PlayerCampaignStatuses(entry.getKey(), entry.getValue()))
-                    .toList());
-            when(campaignCache.getAll(PLAYER_ID)).thenReturn(new PlayerCampaignStatuses(PLAYER_ID, Map.of()));
-            when(campaignCache.getAll(secondPlayerId)).thenReturn(new PlayerCampaignStatuses(secondPlayerId, Map.of()));
+            PlayerCampaignStatuses first = new PlayerCampaignStatuses(PLAYER_ID, Map.of());
+            PlayerCampaignStatuses second = new PlayerCampaignStatuses(secondPlayerId, Map.of());
+            when(logCache.getAllCached()).thenReturn(List.of(
+                    new CampaignLogSnapshot(first, Optional.empty()),
+                    new CampaignLogSnapshot(second, Optional.empty())));
             DataAccessException firstFailure = new DataAccessException("first player failed");
             DataAccessException secondFailure = new DataAccessException("second player failed");
-            doThrow(firstFailure).when(campaignDao).savePlayer(new PlayerCampaignStatuses(PLAYER_ID, Map.of()));
-            doThrow(secondFailure).when(campaignDao).savePlayer(new PlayerCampaignStatuses(secondPlayerId, Map.of()));
+            doThrow(firstFailure).when(campaignDao).savePlayer(first);
+            doThrow(secondFailure).when(campaignDao).savePlayer(second);
 
             // Act
             Throwable thrown = catchThrowable(persistenceService::saveAll);
@@ -242,7 +246,7 @@ class CampaignLogPersistenceServiceTest {
             assertThat(thrown.getSuppressed())
                     .as("failures for both players should remain available")
                     .containsExactly(firstFailure, secondFailure);
-            verify(campaignDao).savePlayer(new PlayerCampaignStatuses(secondPlayerId, Map.of()));
+            verify(campaignDao).savePlayer(second);
         }
     }
 

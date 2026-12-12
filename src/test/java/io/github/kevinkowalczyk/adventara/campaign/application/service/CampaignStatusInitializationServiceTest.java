@@ -1,7 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -16,7 +15,7 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.outbound.Cam
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,7 +29,7 @@ class CampaignStatusInitializationServiceTest {
 
     private final UUID player = UUID.randomUUID();
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
-    private final InMemoryCampaignStateStore store = new InMemoryCampaignStateStore();
+    private final InMemoryCampaignLogRepository store = new InMemoryCampaignLogRepository();
     private final CampaignStatusRepository statusRepository = mock(CampaignStatusRepository.class);
     private final CampaignStatusInitializationService initializer =
             new CampaignStatusInitializationService(campaigns, store, statusRepository);
@@ -43,14 +42,14 @@ class CampaignStatusInitializationServiceTest {
     @Test
     void persistsAndCachesLockedStatusForUnknownCampaignsOnly() {
         // Arrange
-        store.putAll(new PlayerCampaignStatuses(player, Map.of(STORY, CampaignStatus.COMPLETED)));
+        store.seed(player, STORY, CampaignStatus.COMPLETED);
 
         // Act
         initializer.initializeMissing(player);
 
         // Assert
         verify(statusRepository).insertInitial(player, List.of(PLAYTEST));
-        assertThat(store.getAll(player).statuses())
+        assertThat(store.statuses(player).statuses())
                 .as("existing statuses must not be overwritten")
                 .containsEntry(STORY, CampaignStatus.COMPLETED)
                 .containsEntry(PLAYTEST, CampaignStatus.LOCKED);
@@ -62,8 +61,8 @@ class CampaignStatusInitializationServiceTest {
     @Test
     void skipsRepositoryWhenEveryCampaignIsKnown() {
         // Arrange
-        store.putAll(new PlayerCampaignStatuses(player, Map.of(
-                STORY, CampaignStatus.LOCKED, PLAYTEST, CampaignStatus.AVAILABLE)));
+        store.seed(player, STORY, CampaignStatus.LOCKED);
+        store.seed(player, PLAYTEST, CampaignStatus.AVAILABLE);
 
         // Act
         initializer.initializeMissing(player);
@@ -81,7 +80,7 @@ class CampaignStatusInitializationServiceTest {
         // Act & Assert
         assertThatThrownBy(() -> initializer.initializeMissing(player))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(store.getAll(player).statuses()).isEmpty();
+        assertThat(store.statuses(player).statuses()).isEmpty();
     }
 
     private static Campaign campaign(CampaignId id) {

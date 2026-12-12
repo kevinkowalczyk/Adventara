@@ -28,7 +28,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
@@ -87,7 +87,7 @@ class NpcQuestMenuServiceTest {
                 }
             },
             scope,
-            new CampaignStateQueryService(new InMemoryCampaignStateStore()),
+            new CampaignStateQueryService(new InMemoryCampaignLogRepository()),
             new CampaignCatalogQueryService(new InMemoryCampaignRepository(List.of(), Set.of())),
             (playerId, item) -> carriedItems.getOrDefault(item, 0),
             deliveries);

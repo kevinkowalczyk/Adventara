@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.journal;
 
+import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -28,7 +29,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToN
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryNpcCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
@@ -46,7 +47,7 @@ class QuestJournalServiceTest {
 
     private final UUID player = UUID.randomUUID();
     private final InMemoryQuestLogRepository statuses = new InMemoryQuestLogRepository();
-    private final InMemoryCampaignStateStore campaignStates = new InMemoryCampaignStateStore();
+    private final InMemoryCampaignLogRepository campaignStates = new InMemoryCampaignLogRepository();
     private final PlayerQuestScopeQuery scope = mock(PlayerQuestScopeQuery.class);
 
     private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(
@@ -81,7 +82,8 @@ class QuestJournalServiceTest {
         lenient().when(scope.getTrackedCampaignQuestIds(player))
                 .thenReturn(Set.of(QuestId.of("timber"), QuestId.of("defend"), QuestId.of("npc_offer"), QuestId.of("secret")));
         lenient().when(scope.getDialogueQuestIds(player)).thenReturn(Set.of());
-        campaignStates.setTrackedCampaign(player, CampaignId.of("alarm"));
+        campaignStates.seed(player, CampaignId.of("alarm"), CampaignStatus.IN_PROGRESS);
+        campaignStates.seedTracked(player, CampaignId.of("alarm"));
 
         statuses.put(player, QuestId.of("harvest"), QuestStatus.ACTIVE);
         statuses.put(player, QuestId.of("firewood"), QuestStatus.UNLOCKED);

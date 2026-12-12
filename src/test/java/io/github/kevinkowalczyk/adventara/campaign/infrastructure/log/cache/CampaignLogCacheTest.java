@@ -1,19 +1,19 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache;
 
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.campaign.domain.log.CampaignLog;
+import io.github.kevinkowalczyk.adventara.campaign.domain.log.CampaignLogSnapshot;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
+import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 
 class CampaignLogCacheTest {
 
@@ -22,59 +22,45 @@ class CampaignLogCacheTest {
     private static final CampaignId PLAYTEST_CAMPAIGN_ID = CampaignId.of("school_playtest");
 
     private PlayerDataCache playerDataCache;
-    private CampaignLogCache campaignCache;
+    private CampaignLogCache logCache;
 
     @BeforeEach
     void setUp() {
         playerDataCache = new PlayerDataCache();
-        campaignCache = new CampaignLogCache(playerDataCache);
+        logCache = new CampaignLogCache(playerDataCache);
     }
 
     @Nested
-    class PutAll {
+    class Of {
 
         @Test
-        void initializesStatusesWithoutMarkingPlayerDirty() {
-            // Arrange
-            Map<CampaignId, CampaignStatus> loadedStatuses = Map.of(
-                    STORY_CAMPAIGN_ID,
-                    CampaignStatus.LOCKED
-            );
-
+        void registersAnEmptyLogForAnUnknownPlayer() {
             // Act
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, loadedStatuses));
+            CampaignLog log = logCache.of(PLAYER_ID);
 
             // Assert
-            assertThat(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID))
-                    .as("loaded campaign status should be available in the cache")
-                    .contains(CampaignStatus.LOCKED);
-            assertThat(playerDataCache.isDirty(PLAYER_ID))
-                    .as("loading campaign statuses should not mark a player dirty")
-                    .isFalse();
+            assertThat(logCache.find(PLAYER_ID)).contains(log);
+            assertThat(log.statuses().statuses()).isEmpty();
+            assertThat(playerDataCache.isDirty(PLAYER_ID)).isFalse();
         }
 
         @Test
-        void addsMissingStatusesWithoutOverwritingExistingState() {
+        void returnsTheSameLogEachTime() {
             // Arrange
-            campaignCache.put(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED);
-            long dirtyVersionBeforeLoading = playerDataCache.getDirtyVersion(PLAYER_ID);
+            CampaignLog first = logCache.of(PLAYER_ID);
 
-            // Act
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
-                    STORY_CAMPAIGN_ID, CampaignStatus.LOCKED,
-                    PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
-            )));
+            // Act & Assert
+            assertThat(logCache.of(PLAYER_ID)).isSameAs(first);
+        }
+    }
 
-            // Assert
-            assertThat(campaignCache.getAll(PLAYER_ID).statuses())
-                    .as("loaded statuses should only fill campaigns absent from the cache")
-                    .containsExactlyInAnyOrderEntriesOf(Map.of(
-                            STORY_CAMPAIGN_ID, CampaignStatus.COMPLETED,
-                            PLAYTEST_CAMPAIGN_ID, CampaignStatus.LOCKED
-                    ));
-            assertThat(playerDataCache.getDirtyVersion(PLAYER_ID))
-                    .as("filling missing loaded statuses should not create a new dirty version")
-                    .isEqualTo(dirtyVersionBeforeLoading);
+    @Nested
+    class Find {
+
+        @Test
+        void isEmptyForAnUnknownPlayer() {
+            // Act & Assert
+            assertThat(logCache.find(PLAYER_ID)).isEmpty();
         }
     }
 
@@ -82,77 +68,66 @@ class CampaignLogCacheTest {
     class Put {
 
         @Test
-        void marksPlayerDirty() {
+        void replacesTheCachedLogWithoutMarkingPlayerDirty() {
             // Arrange
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
-                    STORY_CAMPAIGN_ID,
-                    CampaignStatus.LOCKED
-            )));
+            logCache.of(PLAYER_ID);
+            CampaignLog restored = CampaignLog.restore(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+                    STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS)), Optional.of(STORY_CAMPAIGN_ID));
 
             // Act
-            campaignCache.put(PLAYER_ID, STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);
+            logCache.put(restored);
 
             // Assert
-            assertThat(campaignCache.get(PLAYER_ID, STORY_CAMPAIGN_ID))
-                    .as("a status change should replace the cached campaign status")
-                    .contains(CampaignStatus.IN_PROGRESS);
+            assertThat(logCache.find(PLAYER_ID)).containsSame(restored);
+            assertThat(logCache.snapshotOf(PLAYER_ID).orElseThrow().statuses().statuses())
+                    .containsExactlyEntriesOf(Map.of(STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS));
             assertThat(playerDataCache.isDirty(PLAYER_ID))
-                    .as("a status change should mark the player dirty")
-                    .isTrue();
-        }
-    }
-
-    @Nested
-    class LoadTrackedCampaign {
-
-        @Test
-        void restoresTheSelectionWithoutMarkingPlayerDirty() {
-            // Act
-            campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
-
-            // Assert
-            assertThat(campaignCache.getTrackedCampaignId(PLAYER_ID))
-                    .as("tracked campaign restored from persistence")
-                    .contains(STORY_CAMPAIGN_ID);
-            assertThat(playerDataCache.isDirty(PLAYER_ID))
-                    .as("loading the tracked campaign should not mark player data dirty")
+                    .as("loading persisted campaign data should not mark the player dirty")
                     .isFalse();
         }
     }
 
     @Nested
-    class SetTrackedCampaign {
+    class Changed {
 
         @Test
-        void replacesTheSelectionAndMarksPlayerDirty() {
+        void marksThePlayerDirty() {
             // Arrange
-            campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+            CampaignLog log = logCache.of(PLAYER_ID);
 
             // Act
-            campaignCache.setTrackedCampaign(PLAYER_ID, PLAYTEST_CAMPAIGN_ID);
+            logCache.changed(log);
 
             // Assert
-            assertThat(campaignCache.getTrackedCampaignId(PLAYER_ID))
-                    .as("only the newly selected campaign should remain tracked")
-                    .contains(PLAYTEST_CAMPAIGN_ID);
-            assertThat(playerDataCache.isDirty(PLAYER_ID))
-                    .as("changing the tracked campaign should mark player data dirty")
-                    .isTrue();
+            assertThat(playerDataCache.isDirty(PLAYER_ID)).isTrue();
+        }
+    }
+
+    @Nested
+    class SnapshotOf {
+
+        @Test
+        void returnsStatusesAndTheTrackedCampaignTakenTogether() {
+            // Arrange
+            logCache.put(CampaignLog.restore(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+                    STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
+                    PLAYTEST_CAMPAIGN_ID, CampaignStatus.COMPLETED)), Optional.of(STORY_CAMPAIGN_ID)));
+
+            // Act
+            Optional<CampaignLogSnapshot> snapshot = logCache.snapshotOf(PLAYER_ID);
+
+            // Assert
+            assertThat(snapshot).isPresent();
+            assertThat(snapshot.get().statuses().statuses()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                    STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
+                    PLAYTEST_CAMPAIGN_ID, CampaignStatus.COMPLETED));
+            assertThat(snapshot.get().trackedCampaign()).contains(STORY_CAMPAIGN_ID);
         }
 
         @Test
-        void doesNotChangeDirtyVersionWhenCampaignIsAlreadyTracked() {
-            // Arrange
-            campaignCache.setTrackedCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
-            long dirtyVersionBeforeReselection = playerDataCache.getDirtyVersion(PLAYER_ID);
-
-            // Act
-            campaignCache.setTrackedCampaign(PLAYER_ID, STORY_CAMPAIGN_ID);
-
-            // Assert
-            assertThat(playerDataCache.getDirtyVersion(PLAYER_ID))
-                    .as("selecting the already tracked campaign should not change player data")
-                    .isEqualTo(dirtyVersionBeforeReselection);
+        void isEmptyForAnUnknownPlayer() {
+            // Act & Assert
+            assertThat(logCache.snapshotOf(PLAYER_ID)).isEmpty();
         }
     }
 
@@ -160,21 +135,34 @@ class CampaignLogCacheTest {
     class Remove {
 
         @Test
-        void removesStatusesAndTrackedCampaign() {
+        void removesTheLogOfThePlayer() {
             // Arrange
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(STORY_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS)));
-            campaignCache.loadTrackedCampaign(PLAYER_ID, Optional.of(STORY_CAMPAIGN_ID));
+            logCache.of(PLAYER_ID);
 
             // Act
-            campaignCache.remove(PLAYER_ID);
+            logCache.remove(PLAYER_ID);
 
             // Assert
-            assertThat(campaignCache.getAll(PLAYER_ID).statuses())
-                    .as("campaign statuses after unloading player data")
-                    .isEmpty();
-            assertThat(campaignCache.getTrackedCampaignId(PLAYER_ID))
-                    .as("tracked campaign after unloading player data")
-                    .isEmpty();
+            assertThat(logCache.find(PLAYER_ID)).isEmpty();
+        }
+    }
+
+    @Nested
+    class GetAllCached {
+
+        @Test
+        void returnsASnapshotForEveryCachedPlayer() {
+            // Arrange
+            UUID otherPlayer = UUID.fromString("0a0b0c0d-0000-4000-8000-000000000001");
+            logCache.of(PLAYER_ID);
+            logCache.of(otherPlayer);
+
+            // Act
+            var snapshots = logCache.getAllCached();
+
+            // Assert
+            assertThat(snapshots).extracting(snapshot -> snapshot.statuses().player())
+                    .containsExactlyInAnyOrder(PLAYER_ID, otherPlayer);
         }
     }
 }

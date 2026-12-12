@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.integration;
 
+import io.github.kevinkowalczyk.adventara.testsupport.CampaignLogs;
+
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
@@ -133,10 +135,10 @@ class CampaignQuestLifecycleIntegrationTest {
             when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of());
             when(questService.getQuest(ACTIVE_CAMPAIGN_QUEST))
                     .thenReturn(Optional.of(quest(ACTIVE_CAMPAIGN_QUEST)));
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+            CampaignLogs.seed(campaignCache, PLAYER_ID, Map.of(
                     ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                     INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE
-            )));
+            ));
             putStatuses(PLAYER_ID, Map.of(
                     ACTIVE_CAMPAIGN_QUEST, QuestStatus.READY,
                     INACTIVE_CAMPAIGN_QUEST, QuestStatus.READY
@@ -174,7 +176,7 @@ class CampaignQuestLifecycleIntegrationTest {
             );
             stubCampaigns(campaign);
             when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of());
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(INACTIVE_CAMPAIGN_ID, campaignStatus)));
+            CampaignLogs.seed(campaignCache, PLAYER_ID, Map.of(INACTIVE_CAMPAIGN_ID, campaignStatus));
             putStatuses(
                     PLAYER_ID,
                     Map.of(INACTIVE_CAMPAIGN_QUEST, QuestStatus.READY)
@@ -226,11 +228,11 @@ class CampaignQuestLifecycleIntegrationTest {
             stubCampaigns(activeCampaign, inactiveCampaign, completedCampaign);
             stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST, STANDALONE_QUEST);
             when(campaignRepository.getStandaloneQuestIds()).thenReturn(Set.of(STANDALONE_QUEST));
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+            CampaignLogs.seed(campaignCache, PLAYER_ID, Map.of(
                     ACTIVE_CAMPAIGN_ID, CampaignStatus.IN_PROGRESS,
                     INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
                     COMPLETED_CAMPAIGN_ID, CampaignStatus.COMPLETED
-            )));
+            ));
             putStatuses(PLAYER_ID, Map.of(
                     ACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED,
                     INACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED,
@@ -269,10 +271,10 @@ class CampaignQuestLifecycleIntegrationTest {
             Campaign otherCampaign = campaign(INACTIVE_CAMPAIGN_ID, INACTIVE_CAMPAIGN_QUEST, null);
             stubCampaigns(selectedCampaign, otherCampaign);
             stubQuestDefinitions(ACTIVE_CAMPAIGN_QUEST);
-            campaignCache.putAll(new PlayerCampaignStatuses(PLAYER_ID, Map.of(
+            CampaignLogs.seed(campaignCache, PLAYER_ID, Map.of(
                     ACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE,
                     INACTIVE_CAMPAIGN_ID, CampaignStatus.AVAILABLE
-            )));
+            ));
             putStatuses(PLAYER_ID, Map.of(
                     ACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED,
                     INACTIVE_CAMPAIGN_QUEST, QuestStatus.LOCKED

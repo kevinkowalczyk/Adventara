@@ -45,7 +45,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardItemCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignGuidanceQuery;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
@@ -93,7 +93,7 @@ public final class QuestMenuMockBukkitFixture {
         scope = new InMemoryQuestScope(quests.stream().map(Quest::id).toList());
 
         PlayerCampaignStateReader campaignState = new CampaignStateQueryService(
-                new InMemoryCampaignStateStore());
+                new InMemoryCampaignLogRepository());
         CampaignCatalogQuery campaigns = new EmptyCampaignCatalogQuery();
         QuestViewAssembler viewAssembler = new QuestViewAssembler(
                 progress, ignored -> List.of(), npcs);

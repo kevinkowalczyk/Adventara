@@ -20,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQ
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignGuidanceQuery;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
-import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignStateStore;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 class CampaignOverviewQueryServiceTest {
 
     private final UUID player = UUID.randomUUID();
-    private final InMemoryCampaignStateStore campaigns = new InMemoryCampaignStateStore();
+    private final InMemoryCampaignLogRepository campaigns = new InMemoryCampaignLogRepository();
     private final InMemoryQuestLogRepository quests = new InMemoryQuestLogRepository();
     private final InMemoryCampaignGuidanceQuery guidance = new InMemoryCampaignGuidanceQuery();
     private final Campaign alarm = campaign("alarm", "The Ashwood Alarm", List.of(QuestId.of("timber"), QuestId.of("defend")));
@@ -44,8 +44,8 @@ class CampaignOverviewQueryServiceTest {
     @Test
     void countsCompletedQuestsAndShowsActionOnlyOnTheTrackedStory() {
         // Arrange
-        campaigns.put(player, CampaignId.of("alarm"), CampaignStatus.IN_PROGRESS);
-        campaigns.setTrackedCampaign(player, CampaignId.of("alarm"));
+        campaigns.seed(player, CampaignId.of("alarm"), CampaignStatus.IN_PROGRESS);
+        campaigns.seedTracked(player, CampaignId.of("alarm"));
         quests.put(player, QuestId.of("timber"), QuestStatus.COMPLETED);
         guidance.put(player, new CampaignGuidance(1, CampaignGuidanceState.AVAILABLE,
                 Optional.of(CampaignId.of("alarm")), List.of(new CampaignGuidanceStep(QuestId.of("defend"), "Defend Ashwood",
@@ -81,7 +81,7 @@ class CampaignOverviewQueryServiceTest {
         assertThat(campaigns.isDirty(player)).isFalse();
 
         // Act
-        campaigns.put(player, CampaignId.of("alarm"), CampaignStatus.COMPLETED);
+        campaigns.seed(player, CampaignId.of("alarm"), CampaignStatus.COMPLETED);
 
         // Assert
         assertThat(query.overviewFor(player).get(1).unmetRequirements()).isEmpty();
