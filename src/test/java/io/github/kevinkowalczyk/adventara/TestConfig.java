@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.Dia
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialoguePresenter;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DslContexts;
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.FakeDialogueMovementLock;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDialoguePresenter;
@@ -59,8 +60,6 @@ import javax.sql.DataSource;
 import org.flywaydb.core.Flyway;
 import org.greenrobot.eventbus.EventBus;
 import org.jooq.DSLContext;
-import org.jooq.SQLDialect;
-import org.jooq.impl.DSL;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.*;
@@ -289,7 +288,7 @@ public class TestConfig {
 
     @Bean
     public DSLContext dslContext(DataSource dataSource) {
-        return DSL.using(dataSource, SQLDialect.SQLITE);
+        return DslContexts.create(dataSource);
     }
 
     @Bean

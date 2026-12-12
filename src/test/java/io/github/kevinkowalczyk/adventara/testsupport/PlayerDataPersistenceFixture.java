@@ -15,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordin
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.persistence.QuestLogPersistenceService;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
@@ -61,7 +62,8 @@ public final class PlayerDataPersistenceFixture {
         daos = new TestDaos(builder.database);
         worker = builder.worker;
         skills = new SkillPersistenceService(skillCache, daos.skills, worker);
-        questLogs = new QuestLogPersistenceService(questLogCache, daos.questStatuses, daos.questProgress, worker);
+        questLogs = new QuestLogPersistenceService(questLogCache, daos.questStatuses, daos.questProgress,
+                new DatabaseTransactions(builder.database.dsl(), worker), worker);
         campaigns = new CampaignPersistenceService(campaignCache, daos.campaigns, worker);
         discoveries = new PlayerDiscoveryPersistenceService(discoveryCache, daos.exploration, worker);
         achievements = new AchievementPersistenceService(achievementCache, daos.achievements, worker);

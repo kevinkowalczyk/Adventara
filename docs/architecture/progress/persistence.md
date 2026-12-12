@@ -43,7 +43,7 @@ Upserts make autosave idempotent: saving the same snapshot twice has the same du
 `QuestLogPersistenceService` persists statuses and progress together. It implements `PlayerDataPart`:
 
 - `prepareLoad` reads the statuses and the active-quest progress on the database worker and returns a deferred step that puts `QuestLog.restore(statuses, progress)` into the cache. Progress of quests that are not active is dropped during the restore.
-- `savePlayer` takes one `persistenceSnapshot()` of the cached log. A player without a cached log is not touched, so a save can never delete the rows of an unloaded player. It then writes the statuses, deletes the stored progress of every quest that is not active in that snapshot, and upserts the progress of each active quest. Deletions come first, so a quest that was restarted is written with its new progress.
+- `savePlayer` takes one `persistenceSnapshot()` of the cached log. A player without a cached log is not touched, so a save can never delete the rows of an unloaded player. It then writes the statuses, deletes the stored progress of every quest that is not active in that snapshot, and upserts the progress of each active quest. Deletions come first, so a quest that was restarted is written with its new progress. All of these writes are one transaction: a failure leaves the stored log as it was.
 - `saveAll` attempts every cached player and reports an aggregate failure afterwards;
 - `unloadPlayer` removes the player's log from the cache without writing it.
 

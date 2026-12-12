@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseTransactions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class QuestLogPersistenceService implements PlayerDataPart {
     private final QuestLogCache logCache;
     private final QuestStatusDao statusDao;
     private final QuestProgressDao progressDao;
+    private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
 
@@ -124,17 +126,19 @@ public class QuestLogPersistenceService implements PlayerDataPart {
     }
 
     /**
-     * Writes one snapshot. Deletions come before the writes of progress, so a quest that is active
-     * again is written with its new progress.
+     * Writes one snapshot in one transaction, so either all of it is stored or none of it. Deletions come before the
+     * writes of progress, so a quest that is active again is written with its new progress.
      */
     private void save(QuestLogSnapshot snapshot) {
         UUID player = snapshot.statuses().player();
         try {
-            statusDao.savePlayer(snapshot.statuses());
-            progressDao.removeProgressExcept(player, activeQuests(snapshot.statuses()));
-            snapshot.progress().quests().forEach((questId, progress) ->
-                    progressDao.saveQuestProgress(player, questId, progress.snapshot())
-            );
+            transactions.inTransaction(() -> {
+                statusDao.savePlayer(snapshot.statuses());
+                progressDao.removeProgressExcept(player, activeQuests(snapshot.statuses()));
+                snapshot.progress().quests().forEach((questId, progress) ->
+                        progressDao.saveQuestProgress(player, questId, progress.snapshot())
+                );
+            });
         } catch (DataAccessException e) {
             log.error("Failed to save quest log for player {}", player, e);
             throw e;

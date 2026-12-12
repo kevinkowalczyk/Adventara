@@ -45,6 +45,23 @@ in submission order across all features. Callers may rely only on the order of o
 which the per-player queue provides. Shutdown saves (`saveAll`) go through `DatabaseWorker.call`, so they
 never run in parallel with queued work. Code running on the worker must not wait for other worker work.
 
+### Transactions
+
+`DatabaseTransactions` (`shared.infrastructure.persistence`) runs writes that must succeed or fail together.
+Use it when several statements must commit as one unit. A single statement commits by itself and needs no
+transaction.
+
+- The transaction is bound to the thread that starts it, so every DAO call inside the work must run on the
+  database thread. `inTransaction` checks this and throws `IllegalStateException` on any other thread.
+- If the work throws, all of its writes are rolled back and the same exception is rethrown. A transaction
+  started inside another one is a savepoint, so only its own writes are rolled back.
+- The jOOQ context comes from `DslContexts`, which binds transactions to the thread. Do not start a jOOQ
+  transaction on a context made elsewhere.
+
+A quest log save is atomic. `QuestLogPersistenceService` writes the statuses, the deletion of stored progress
+and the progress of active quests in one transaction. A failure leaves the stored log as it was before the
+save, and the failure is still reported as before.
+
 ## Login and join
 
 Data is loaded **before** the player enters the world. Paper fires `AsyncPlayerPreLoginEvent` on

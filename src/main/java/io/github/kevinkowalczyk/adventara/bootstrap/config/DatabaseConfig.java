@@ -2,10 +2,9 @@ package io.github.kevinkowalczyk.adventara.bootstrap.config;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DslContexts;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
-import org.jooq.SQLDialect;
-import org.jooq.impl.DSL;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.sqlite.SQLiteConfig;
@@ -52,6 +51,6 @@ public class DatabaseConfig {
 
     @Bean
     public DSLContext dslContext(DataSource dataSource) {
-        return DSL.using(dataSource, SQLDialect.SQLITE);
+        return DslContexts.create(dataSource);
     }
 }
