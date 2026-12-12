@@ -20,6 +20,8 @@ New writes use `long` values; SQLite's `INTEGER` storage supports 64-bit integer
 ## DAO layers
 
 `SkillsDaoJooqImpl` is synchronous and owns database mapping. Unknown-player reads return empty results. `saveSkills` batch-upserts immutable `SkillSnapshot` values and creates the numeric player row only when there is state to save.
+`SkillPersistenceService.savePlayer` runs that batch in one `DatabaseTransactions` transaction, so a batch that fails
+midway stores none of the player's skills.
 
 `AsyncSkillsDaoImpl` is a general asynchronous adapter around the same DAO. It copies snapshot collections before scheduling writes so callers cannot structurally modify the input while work is pending.
 

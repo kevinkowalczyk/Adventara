@@ -155,8 +155,15 @@ PlayerDataPersistenceService
 PlayerDiscoveryPersistenceService.savePlayer(player)
       │
       ▼ immutable cache snapshot
+one DatabaseTransactions transaction
+      │
+      ▼
 ExplorationDao.insertAll(...) per world
 ```
+
+All worlds of one player are written in one transaction. If one world fails, the discoveries written for the
+other worlds by this save are rolled back too, and the player stays dirty. Other players are saved in their own
+transactions.
 
 The player is marked clean only after all player-data persistence areas have
 succeeded. If Exploration saving throws, the aggregate save fails and the
