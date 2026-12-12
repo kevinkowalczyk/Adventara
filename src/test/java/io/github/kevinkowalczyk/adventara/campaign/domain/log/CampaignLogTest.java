@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.campaign.domain.log;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.events.CampaignActivatedEvent;
@@ -177,87 +178,98 @@ class CampaignLogTest {
     }
 
     @Nested
-    class UnlockEligible {
+    class EligibleForUnlock {
 
         @Test
-        void makesACampaignWithoutRequirementsAvailable() {
+        void returnsACampaignWithoutRequirementsWithoutChangingIt() {
             // Arrange
             CampaignLog log = logWith(Map.of(STORY, CampaignStatus.LOCKED), Optional.empty());
 
             // Act
-            List<CampaignId> unlocked = log.unlockEligible(List.of(campaign(STORY)));
+            List<CampaignId> eligible = log.eligibleForUnlock(List.of(campaign(STORY)));
 
             // Assert
-            assertThat(unlocked).containsExactly(STORY);
-            assertThat(log.statusOf(STORY)).contains(CampaignStatus.AVAILABLE);
-            assertThat(log.pullEvents()).satisfiesExactly(
-                    event -> assertThat(event).isInstanceOfSatisfying(CampaignAvailableEvent.class,
-                            available -> assertThat(available.getCampaignId()).isEqualTo(STORY)));
+            assertThat(eligible).containsExactly(STORY);
+            assertThat(log.statusOf(STORY)).contains(CampaignStatus.LOCKED);
+            assertThat(log.pullEvents()).isEmpty();
         }
 
         @Test
-        void recordsEventsInTheGivenOrder() {
+        void returnsEligibleCampaignsInTheGivenOrder() {
             // Arrange
             CampaignLog log = logWith(Map.of(
                     STORY, CampaignStatus.LOCKED,
                     PLAYTEST, CampaignStatus.LOCKED), Optional.empty());
 
             // Act
-            List<CampaignId> unlocked = log.unlockEligible(List.of(campaign(PLAYTEST), campaign(STORY)));
+            List<CampaignId> eligible = log.eligibleForUnlock(List.of(campaign(PLAYTEST), campaign(STORY)));
 
             // Assert
-            assertThat(unlocked).containsExactly(PLAYTEST, STORY);
-            assertThat(log.pullEvents()).satisfiesExactly(
-                    event -> assertThat(((CampaignAvailableEvent) event).getCampaignId()).isEqualTo(PLAYTEST),
-                    event -> assertThat(((CampaignAvailableEvent) event).getCampaignId()).isEqualTo(STORY));
+            assertThat(eligible).containsExactly(PLAYTEST, STORY);
         }
 
         @Test
-        void unlocksACampaignWhoseRequirementIsCompleted() {
+        void returnsACampaignWhoseRequirementIsCompleted() {
             // Arrange
             CampaignLog log = logWith(Map.of(
                     STORY, CampaignStatus.COMPLETED,
                     FOLLOW_UP, CampaignStatus.LOCKED), Optional.empty());
 
             // Act
-            List<CampaignId> unlocked = log.unlockEligible(List.of(campaignRequiring(FOLLOW_UP, STORY)));
+            List<CampaignId> eligible = log.eligibleForUnlock(List.of(campaignRequiring(FOLLOW_UP, STORY)));
 
             // Assert
-            assertThat(unlocked).containsExactly(FOLLOW_UP);
-            assertThat(log.statusOf(FOLLOW_UP)).contains(CampaignStatus.AVAILABLE);
+            assertThat(eligible).containsExactly(FOLLOW_UP);
+            assertThat(log.statusOf(FOLLOW_UP)).contains(CampaignStatus.LOCKED);
         }
 
         @Test
-        void keepsACampaignLockedWhileItsRequirementIsNotMet() {
+        void omitsACampaignWhileItsRequirementIsNotMet() {
             // Arrange
             CampaignLog log = logWith(Map.of(
                     STORY, CampaignStatus.IN_PROGRESS,
                     FOLLOW_UP, CampaignStatus.LOCKED), Optional.empty());
 
             // Act
-            List<CampaignId> unlocked = log.unlockEligible(List.of(campaignRequiring(FOLLOW_UP, STORY)));
+            List<CampaignId> eligible = log.eligibleForUnlock(List.of(campaignRequiring(FOLLOW_UP, STORY)));
 
             // Assert
-            assertThat(unlocked).isEmpty();
+            assertThat(eligible).isEmpty();
             assertThat(log.statusOf(FOLLOW_UP)).contains(CampaignStatus.LOCKED);
             assertThat(log.pullEvents()).isEmpty();
         }
 
         @Test
-        void doesNotUnlockACampaignWhoseRequirementOnlyBecameAvailableInTheSameCall() {
+        void reevaluatesRequirementsAgainstTheStatusesAfterAnUnlock() {
             // Arrange
             CampaignLog log = logWith(Map.of(
                     STORY, CampaignStatus.LOCKED,
                     FOLLOW_UP, CampaignStatus.LOCKED), Optional.empty());
+            List<Campaign> definitions = List.of(campaign(STORY), campaignRequiring(FOLLOW_UP, STORY));
+            List<CampaignId> eligibleBefore = log.eligibleForUnlock(definitions);
 
             // Act
-            List<CampaignId> unlocked = log.unlockEligible(List.of(
-                    campaign(STORY), campaignRequiring(FOLLOW_UP, STORY)));
+            log.unlock(STORY);
 
             // Assert
-            assertThat(unlocked).containsExactly(STORY);
+            assertThat(eligibleBefore).containsExactly(STORY);
+            assertThat(log.eligibleForUnlock(definitions)).isEmpty();
             assertThat(log.statusOf(FOLLOW_UP)).contains(CampaignStatus.LOCKED);
-            assertThat(log.pullEvents()).hasExactlyElementsOfTypes(CampaignAvailableEvent.class);
+        }
+
+        @Test
+        void leavesTheLogUntouchedWhenARequirementCannotBeEvaluated() {
+            // Arrange
+            CampaignLog log = logWith(Map.of(
+                    STORY, CampaignStatus.LOCKED,
+                    FOLLOW_UP, CampaignStatus.LOCKED), Optional.empty());
+            List<Campaign> definitions = List.of(campaign(STORY), campaignRequirementWithoutType(FOLLOW_UP, STORY));
+
+            // Act & Assert
+            assertThatThrownBy(() -> log.eligibleForUnlock(definitions))
+                    .isInstanceOf(NullPointerException.class);
+            assertThat(log.statusOf(STORY)).contains(CampaignStatus.LOCKED);
+            assertThat(log.pullEvents()).isEmpty();
         }
 
         @ParameterizedTest
@@ -267,10 +279,10 @@ class CampaignLogTest {
             CampaignLog log = logWith(Map.of(STORY, status), Optional.empty());
 
             // Act
-            List<CampaignId> unlocked = log.unlockEligible(List.of(campaign(STORY)));
+            List<CampaignId> eligible = log.eligibleForUnlock(List.of(campaign(STORY)));
 
             // Assert
-            assertThat(unlocked).isEmpty();
+            assertThat(eligible).isEmpty();
             assertThat(log.statusOf(STORY)).contains(status);
             assertThat(log.pullEvents()).isEmpty();
         }
@@ -281,10 +293,59 @@ class CampaignLogTest {
             CampaignLog log = CampaignLog.empty(player);
 
             // Act
-            List<CampaignId> unlocked = log.unlockEligible(List.of(campaign(UNKNOWN)));
+            List<CampaignId> eligible = log.eligibleForUnlock(List.of(campaign(UNKNOWN)));
 
             // Assert
-            assertThat(unlocked).isEmpty();
+            assertThat(eligible).isEmpty();
+            assertThat(log.pullEvents()).isEmpty();
+        }
+    }
+
+    @Nested
+    class Unlock {
+
+        @Test
+        void movesALockedCampaignToAvailableAndRecordsAvailable() {
+            // Arrange
+            CampaignLog log = logWith(Map.of(STORY, CampaignStatus.LOCKED), Optional.empty());
+
+            // Act
+            boolean changed = log.unlock(STORY);
+
+            // Assert
+            assertThat(changed).isTrue();
+            assertThat(log.statusOf(STORY)).contains(CampaignStatus.AVAILABLE);
+            assertThat(log.pullEvents()).satisfiesExactly(
+                    event -> assertThat(event).isInstanceOfSatisfying(CampaignAvailableEvent.class,
+                            available -> assertThat(available.getCampaignId()).isEqualTo(STORY)));
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = CampaignStatus.class, names = "LOCKED", mode = EnumSource.Mode.EXCLUDE)
+        void ignoresCampaignsThatAreNotLocked(CampaignStatus status) {
+            // Arrange
+            CampaignLog log = logWith(Map.of(STORY, status), Optional.empty());
+
+            // Act
+            boolean changed = log.unlock(STORY);
+
+            // Assert
+            assertThat(changed).isFalse();
+            assertThat(log.statusOf(STORY)).contains(status);
+            assertThat(log.pullEvents()).isEmpty();
+        }
+
+        @Test
+        void ignoresUnknownCampaigns() {
+            // Arrange
+            CampaignLog log = CampaignLog.empty(player);
+
+            // Act
+            boolean changed = log.unlock(UNKNOWN);
+
+            // Assert
+            assertThat(changed).isFalse();
+            assertThat(log.statusOf(UNKNOWN)).isEmpty();
             assertThat(log.pullEvents()).isEmpty();
         }
     }
@@ -543,6 +604,14 @@ class CampaignLogTest {
     private static Campaign campaign(CampaignId id) {
         Campaign campaign = new Campaign();
         campaign.setId(id);
+        return campaign;
+    }
+
+    private static Campaign campaignRequirementWithoutType(CampaignId id, CampaignId required) {
+        CampaignRequirement requirement = new CampaignRequirement();
+        requirement.setCampaign(required);
+        Campaign campaign = campaign(id);
+        campaign.setRequirements(List.of(requirement));
         return campaign;
     }
 

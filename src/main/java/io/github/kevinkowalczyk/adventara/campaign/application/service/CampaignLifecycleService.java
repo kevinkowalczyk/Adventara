@@ -80,6 +80,12 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
         });
     }
 
+    /**
+     * Unlocks the locked campaigns whose requirements are met. All requirements are evaluated before anything
+     * changes, so a failing evaluation changes nothing and propagates. Then each eligible campaign is unlocked
+     * and its event is published before the next one changes, in campaign identifier order. A campaign
+     * unlocked by this pass does not make another one eligible in the same pass.
+     */
     @Override
     public void unlockEligibleCampaigns(UUID playerId) {
         logs.find(playerId).ifPresent(log -> {
@@ -87,8 +93,10 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
                     .map(campaignRepository::findById)
                     .flatMap(Optional::stream)
                     .toList();
-            if (!log.unlockEligible(lockedCampaigns).isEmpty()) {
-                commit(log);
+            for (CampaignId campaignId : log.eligibleForUnlock(lockedCampaigns)) {
+                if (log.unlock(campaignId)) {
+                    commit(log);
+                }
             }
         });
     }

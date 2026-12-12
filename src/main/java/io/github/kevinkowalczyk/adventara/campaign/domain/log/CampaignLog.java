@@ -30,12 +30,16 @@ import java.util.UUID;
  * backward moves. Several campaigns may be in progress, but at most one is tracked, and only an
  * {@code IN_PROGRESS} campaign can be tracked. Each change method returns {@code false} when the
  * campaign is unknown or the change does not apply; then nothing changes and no event is recorded.
- * A successful change records its event in pending order. The caller marks the player dirty and
- * publishes the events with {@link #pullEvents()}.</p>
+ * A successful change records its event in pending order.</p>
+ *
+ * <p>Threading: transitions of one player are serialized on that player's execution context, so they
+ * never overlap. Every public method is synchronized, so readers on other threads see a consistent log,
+ * but the lock does not cover event extraction. After a transition the caller marks the player dirty,
+ * calls {@link #pullEvents()}, and publishes the events outside the lock, before the next transition of
+ * the same player starts.</p>
  *
  * <p>The log knows no catalog. Methods that need campaign definitions take them as parameters, so the
- * requirement check is the only rule that depends on the definitions. Every public method is
- * synchronized, so the log can be shared by the cache and the services. Queries return copies.</p>
+ * requirement check is the only rule that depends on the definitions. Queries return copies.</p>
  */
 public final class CampaignLog {
 
@@ -141,27 +145,39 @@ public final class CampaignLog {
     }
 
     /**
-     * LOCKED -> AVAILABLE for each given campaign whose requirements are met. The requirements are checked
-     * against the statuses taken at the start of the call, so a campaign unlocked by this call does not
-     * unlock another one in the same call.
+     * Pure query: the given campaigns that are {@code LOCKED} here and whose requirements are met by the
+     * current statuses. Nothing changes and no event is recorded. All requirements are evaluated before
+     * the result is returned, so an exception from the evaluator leaves the log untouched. The caller
+     * applies the result with {@link #unlock(CampaignId)}, one campaign at a time.
      *
      * @param definitions definitions of the campaigns that may unlock; campaigns that are not locked here are ignored
-     * @return the campaigns that were unlocked, in the order given
+     * @return the eligible campaigns, in the order given
      */
-    public synchronized List<CampaignId> unlockEligible(Collection<Campaign> definitions) {
+    public synchronized List<CampaignId> eligibleForUnlock(Collection<Campaign> definitions) {
         Objects.requireNonNull(definitions, "definitions");
-        Map<CampaignId, CampaignStatus> snapshot = Map.copyOf(statuses);
-        List<CampaignId> unlocked = new ArrayList<>();
+        List<CampaignId> eligible = new ArrayList<>();
         for (Campaign campaign : definitions) {
             CampaignId campaignId = Objects.requireNonNull(campaign.getId(), "campaign id");
             if (statuses.get(campaignId) == CampaignStatus.LOCKED
-                    && CampaignRequirementEvaluator.areMet(campaign, snapshot)) {
-                statuses.put(campaignId, CampaignStatus.AVAILABLE);
-                pendingEvents.add(new CampaignAvailableEvent(player, campaignId));
-                unlocked.add(campaignId);
+                    && CampaignRequirementEvaluator.areMet(campaign, statuses)) {
+                eligible.add(campaignId);
             }
         }
-        return List.copyOf(unlocked);
+        return List.copyOf(eligible);
+    }
+
+    /**
+     * LOCKED -> AVAILABLE. Returns {@code false}, with no change and no event, when the campaign is unknown
+     * or not locked.
+     */
+    public synchronized boolean unlock(CampaignId campaignId) {
+        if (statuses.get(Objects.requireNonNull(campaignId, "campaignId")) != CampaignStatus.LOCKED) {
+            return false;
+        }
+
+        statuses.put(campaignId, CampaignStatus.AVAILABLE);
+        pendingEvents.add(new CampaignAvailableEvent(player, campaignId));
+        return true;
     }
 
     /**

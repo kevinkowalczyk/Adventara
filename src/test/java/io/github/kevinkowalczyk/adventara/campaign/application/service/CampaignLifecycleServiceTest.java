@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +39,7 @@ class CampaignLifecycleServiceTest {
     private static final CampaignId CAMPAIGN = CampaignId.of("school_playtest");
     private static final CampaignId OTHER_CAMPAIGN = CampaignId.of("main_story");
     private static final CampaignId NEXT_CAMPAIGN = CampaignId.of("follow_up");
+    private static final CampaignId UNTYPED_CAMPAIGN = CampaignId.of("untyped_requirement");
     private static final QuestId START_QUEST = QuestId.of("WelcomeToTheVillage");
     private static final QuestId FINAL_QUEST = QuestId.of("VillageTrial");
 
@@ -436,6 +438,62 @@ class CampaignLifecycleServiceTest {
             assertThat(logs.statusOf(PLAYER, NEXT_CAMPAIGN)).contains(CampaignStatus.LOCKED);
             assertThat(timeline).isEmpty();
         }
+
+        @Test
+        void publishesEachUnlockBeforeTheNextCampaignChanges() {
+            // Arrange
+            given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
+            given(CAMPAIGN, CampaignStatus.LOCKED);
+            List<Optional<CampaignStatus>> campaignStatusWhenPublished = new ArrayList<>();
+            DomainEventPublisher observing = event -> {
+                timeline.add(event);
+                campaignStatusWhenPublished.add(logs.statusOf(PLAYER, CAMPAIGN));
+            };
+            CampaignLifecycleService observed =
+                    new CampaignLifecycleService(logs, campaigns, questUnlocks, observing);
+
+            // Act
+            observed.unlockEligibleCampaigns(PLAYER);
+
+            // Assert
+            assertThat(timeline).satisfiesExactly(
+                    event -> assertThat(event).isInstanceOfSatisfying(CampaignAvailableEvent.class,
+                            available -> assertThat(available.getCampaignId()).isEqualTo(OTHER_CAMPAIGN)),
+                    event -> assertThat(event).isInstanceOfSatisfying(CampaignAvailableEvent.class,
+                            available -> assertThat(available.getCampaignId()).isEqualTo(CAMPAIGN)));
+            assertThat(campaignStatusWhenPublished)
+                    .as("the first event sees the second campaign still locked")
+                    .containsExactly(Optional.of(CampaignStatus.LOCKED), Optional.of(CampaignStatus.AVAILABLE));
+        }
+
+        @Test
+        void changesNothingWhenARequirementCannotBeEvaluated() {
+            // Arrange
+            given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
+            given(UNTYPED_CAMPAIGN, CampaignStatus.LOCKED);
+            Campaign untyped = campaign(UNTYPED_CAMPAIGN);
+            untyped.setRequirements(List.of(requirementWithoutType(CAMPAIGN)));
+            when(campaigns.findById(UNTYPED_CAMPAIGN)).thenReturn(Optional.of(untyped));
+
+            // Act & Assert
+            assertThatThrownBy(() -> lifecycle.unlockEligibleCampaigns(PLAYER))
+                    .as("the evaluator fails on the requirement without a type")
+                    .isInstanceOf(NullPointerException.class);
+            assertThat(logs.statusOf(PLAYER, OTHER_CAMPAIGN))
+                    .as("the campaign before the failing one stays locked")
+                    .contains(CampaignStatus.LOCKED);
+            assertThat(logs.isDirty(PLAYER)).isFalse();
+            assertThat(timeline).isEmpty();
+
+            // Arrange & Act: a later successful transition publishes only its own event
+            given(CAMPAIGN, CampaignStatus.AVAILABLE);
+            lifecycle.interact(PLAYER, CAMPAIGN);
+
+            // Assert
+            assertThat(logs.isDirty(PLAYER)).isTrue();
+            assertThat(timeline).noneMatch(CampaignAvailableEvent.class::isInstance);
+            assertThat(timeline.get(0)).isInstanceOf(CampaignActivatedEvent.class);
+        }
     }
 
     @Nested
@@ -481,6 +539,12 @@ class CampaignLifecycleServiceTest {
         campaign.setId(id);
         campaign.setQuests(List.of());
         return campaign;
+    }
+
+    private static CampaignRequirement requirementWithoutType(CampaignId campaignId) {
+        CampaignRequirement requirement = new CampaignRequirement();
+        requirement.setCampaign(campaignId);
+        return requirement;
     }
 
     private static CampaignRequirement completed(CampaignId campaignId) {
