@@ -90,6 +90,11 @@ public final class FakePlayerDataPart implements PlayerDataPart {
     }
 
     @Override
+    public void saveAll() {
+        throw new UnsupportedOperationException("The player-data lifecycle saves player by player");
+    }
+
+    @Override
     public void unloadPlayer(UUID player) {
         unloads++;
     }

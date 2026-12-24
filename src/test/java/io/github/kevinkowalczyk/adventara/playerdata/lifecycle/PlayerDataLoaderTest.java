@@ -8,13 +8,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerLoadParticipant;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataLifecycleFixture;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -39,6 +42,25 @@ class PlayerDataLoaderTest {
             verify(lifecycle.questStatuses).initializeMissing(player);
             verify(lifecycle.campaignStatuses).initializeMissing(player);
             verify(lifecycle.achievements).completeLoad(player);
+        }
+
+        @Test
+        void completesTheLoadOnlyAfterEveryParticipantReconciled() {
+            // Arrange
+            PlayerLoadParticipant first = mock(PlayerLoadParticipant.class);
+            PlayerLoadParticipant second = mock(PlayerLoadParticipant.class);
+            PlayerDataLoader twoParticipants = new PlayerDataLoader(
+                    lifecycle.events, lifecycle.scheduler, coordinator, List.of(first, second));
+
+            // Act
+            twoParticipants.reconcile(pendingLogin());
+
+            // Assert
+            var order = inOrder(first, second);
+            order.verify(first).reconcile(player);
+            order.verify(second).reconcile(player);
+            order.verify(first).completeLoad(player);
+            order.verify(second).completeLoad(player);
         }
 
         @Test

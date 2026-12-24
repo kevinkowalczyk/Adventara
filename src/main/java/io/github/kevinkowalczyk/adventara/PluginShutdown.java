@@ -1,77 +1,46 @@
 package io.github.kevinkowalczyk.adventara;
 
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence.CampaignLogPersistenceService;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.persistence.QuestLogPersistenceService;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerSessionEndParticipant;
+import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
+import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import jakarta.annotation.PreDestroy;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.util.ClassUtils;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class PluginShutdown {
 
-    private final QuestLogPersistenceService questLogPersistenceService;
-    private final SkillPersistenceService skillPersistenceService;
-    private final CampaignLogPersistenceService campaignPersistenceService;
-    private final PlayerDiscoveryPersistenceService discoveryPersistenceService;
-    private final EncounterPersistenceService encounterPersistenceService;
-    private final AchievementPersistenceService achievementPersistenceService;
-    private final EncounterSessionTermination encounters;
+    private final List<PlayerDataPart> parts;
+    private final List<PlayerSessionEndParticipant> sessionEndParticipants;
 
     @PreDestroy
     public void preDestroy() {
         log.info("Plugin Shutdown called..");
         log.info("Saving Players data..");
 
+        // Every change to player data has to be applied before the first part is saved.
+        List<CompletableFuture<Void>> pending = sessionEndParticipants.stream()
+                .map(participant -> Futures.call(() -> participant.beforeShutdownSave().toCompletableFuture()))
+                .toList();
         try {
-            // Only cache-result application is awaited; entity cleanup stays on its schedulers.
-            encounters.shutdownSessions().toCompletableFuture().join();
+            Futures.allOf(pending).join();
         } catch (Exception failure) {
-            log.error("Failed to apply encounter outcomes before shutdown saving", failure);
+            log.error("Failed to finish session work before shutdown saving", failure);
         }
 
-        try {
-            questLogPersistenceService.saveAll();
-        } catch (Exception e) {
-            log.error("Failed to save quest logs during plugin shutdown.", e);
-        }
-
-        try {
-            skillPersistenceService.saveAll();
-        } catch (Exception e) {
-            log.error("Failed to save skills during plugin shutdown.", e);
-        }
-
-        try {
-            campaignPersistenceService.saveAll();
-        } catch (Exception e) {
-            log.error("Failed to save campaigns during plugin shutdown.", e);
-        }
-
-        try {
-            discoveryPersistenceService.saveAll();
-        } catch (Exception e) {
-            log.error("Failed to save exploration discoveries during plugin shutdown.", e);
-        }
-
-        try {
-            encounterPersistenceService.saveAll();
-        } catch (Exception e) {
-            log.error("Failed to save encounter outcomes during plugin shutdown.", e);
-        }
-
-        // Last: achievement progress comes from encounter and quest events, so it goes after the outcomes awaited above.
-        try {
-            achievementPersistenceService.saveAll();
-        } catch (Exception e) {
-            log.error("Failed to save achievements during plugin shutdown.", e);
+        for (PlayerDataPart part : parts) {
+            try {
+                part.saveAll();
+            } catch (Exception failure) {
+                log.error("Failed to save player data of {} during plugin shutdown.",
+                        ClassUtils.getUserClass(part).getSimpleName(), failure);
+            }
         }
 
         log.info("Player data saving finished.");

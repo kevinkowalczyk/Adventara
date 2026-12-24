@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.adapter.EncounterPlayerSessionEndParticipantAdapter;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerSessionEndParticipant;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -290,7 +292,9 @@ class PlayerDataPersistenceServiceTest {
             EncounterSessionTermination encounters = mock(EncounterSessionTermination.class);
             when(encounters.stopForPlayer(player, login.generation())).thenReturn(outcomesPending);
             var service = new PlayerDataPersistenceService(
-                    coordinator, List.of(quests), encounters, dirtyFlags, DatabaseWorkers.manual(database));
+                    coordinator, List.of(quests),
+                    List.of(new EncounterPlayerSessionEndParticipantAdapter(encounters)),
+                    dirtyFlags, DatabaseWorkers.manual(database));
             AtomicBoolean outcomeApplied = new AtomicBoolean();
 
             // Act
@@ -306,6 +310,42 @@ class PlayerDataPersistenceServiceTest {
             assertThat(outcomeAccepted).as("the outcome of the logging-out login must still apply").isTrue();
             assertThat(outcomeApplied).isTrue();
             assertThat(logout.isDone()).isTrue();
+        }
+    }
+
+    @Nested
+    class SessionEndParticipants {
+
+        @Test
+        void awaitsEveryParticipantEvenWhenOneThrows() {
+            // Arrange
+            var login = coordinator.beginPendingSession(player).orElseThrow();
+            coordinator.activate(player);
+            coordinator.applyLoadedData(login, () -> { });
+            dirtyFlags.markDirty(player);
+            PlayerSessionEndParticipant throwing = mock(PlayerSessionEndParticipant.class);
+            when(throwing.beforeLogoutSave(player, login.generation()))
+                    .thenThrow(new IllegalStateException("cannot stop"));
+            CompletableFuture<Void> slowWork = new CompletableFuture<>();
+            PlayerSessionEndParticipant slow = mock(PlayerSessionEndParticipant.class);
+            when(slow.beforeLogoutSave(player, login.generation())).thenReturn(slowWork);
+            var service = new PlayerDataPersistenceService(coordinator, List.of(quests),
+                    List.of(throwing, slow), dirtyFlags, DatabaseWorkers.inline());
+
+            // Act
+            CompletableFuture<Void> logout = service.saveAndRemove(player);
+
+            // Assert
+            assertThat(logout).isNotDone();
+
+            // Act
+            slowWork.complete(null);
+
+            // Assert
+            assertThat(logout).isCompletedExceptionally();
+            assertThat(quests.saves()).isZero();
+            assertThat(quests.isUnloaded()).isFalse();
+            assertThat(dirtyFlags.isDirty(player)).isTrue();
         }
     }
 

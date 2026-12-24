@@ -1,10 +1,8 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.QuestPlayerLoadParticipantAdapter;
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.AppConfig;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStateQueryService;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.PlayerQuestScopeService;
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
@@ -39,8 +37,8 @@ import org.greenrobot.eventbus.EventBus;
  * <p>The quest definitions are loaded from the YAML fixtures by {@link QuestDefinitionFixtures},
  * and the definitions are synchronized into the database as plugin startup does. Domain events go
  * through a real Greenrobot bus, so the quest listeners react to posted events exactly as in
- * production. The player-data stack and login path are real too; the campaign and achievement
- * collaborators do nothing, because the quest fixtures contain no campaigns or achievements.</p>
+ * production. The player-data stack and login path are real too; only the quest feature takes part
+ * in the login, because the quest fixtures contain no campaigns or achievements.</p>
  *
  * <pre>{@code
  * @RegisterExtension
@@ -103,18 +101,9 @@ public final class QuestServicesFixture {
         new ExplorationQuestProgressListener(subscriptions, progress).registerEventHandlers();
         new SkillLevelQuestUnlockListener(subscriptions, lifecycle).registerEventHandlers();
 
-        CampaignStatusInitializer noCampaigns = playerId -> { };
-        CampaignUnlockUseCase noCampaignUnlocks = playerId -> { };
-        AchievementLoadCompletion noAchievements = playerId -> { };
-        PlayerDataLoader loader = new PlayerDataLoader(
-                publisher,
-                statusAdministration,
-                new TestPlatformTaskScheduler(),
-                lifecycle,
-                noCampaigns,
-                noCampaignUnlocks,
+        PlayerDataLoader loader = new PlayerDataLoader(publisher, new TestPlatformTaskScheduler(),
                 persistence.coordinator,
-                noAchievements);
+                List.of(new QuestPlayerLoadParticipantAdapter(statusAdministration, lifecycle)));
         logins = new PlayerLoginService(persistence.coordinator, persistence.persistence, loader);
     }
 

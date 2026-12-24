@@ -1,11 +1,9 @@
 package io.github.kevinkowalczyk.adventara.encounters;
 
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.adapter.EncounterPlayerSessionEndParticipantAdapter;
 import static org.mockito.Mockito.mock;
 
 import io.github.kevinkowalczyk.adventara.PluginShutdown;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterDefinitionSource;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.outbound.EncounterEntitySpawner;
@@ -25,8 +23,6 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.listener.Enc
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataUnloader;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataPersistenceFixture;
@@ -86,13 +82,11 @@ public final class EncounterTestFixture {
         termination.target = sessions;
         startListener = new EncounterStartListener(subscriptions, sessions);
 
-        loader = new PlayerDataLoader(events, mock(QuestStatusInitializer.class), scheduler,
-                mock(QuestUnlockUseCase.class), mock(CampaignStatusInitializer.class),
-                mock(CampaignUnlockUseCase.class), player.coordinator, mock(AchievementLoadCompletion.class));
+        loader = new PlayerDataLoader(events, scheduler, player.coordinator, List.of());
         logins = new PlayerLoginService(player.coordinator, player.persistence, loader);
         unloader = new PlayerDataUnloader(subscriptions, player.persistence);
-        shutdown = new PluginShutdown(player.questLogs, player.skills,
-                player.campaigns, player.discoveries, player.encounters, player.achievements, sessions);
+        shutdown = new PluginShutdown(player.parts(),
+                List.of(new EncounterPlayerSessionEndParticipantAdapter(sessions)));
         registrar = new EncounterDefinitionRegistrar(definitions, player.daos.encounterDefinitions);
 
         outcomeListener.registerEventHandlers();

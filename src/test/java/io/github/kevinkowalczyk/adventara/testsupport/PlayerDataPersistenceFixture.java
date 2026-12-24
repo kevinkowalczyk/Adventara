@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.adapter.EncounterPlayerSessionEndParticipantAdapter;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.AchievementCache;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
@@ -72,7 +73,9 @@ public final class PlayerDataPersistenceFixture {
         achievements = new AchievementPersistenceService(achievementCache, daos.achievements, worker);
         encounters = new EncounterPersistenceService(encounterCache, daos.encounters, worker);
         persistence = new PlayerDataPersistenceService(
-                coordinator, parts(), builder.encounterSessions, playerData, worker);
+                coordinator, parts(),
+                List.of(new EncounterPlayerSessionEndParticipantAdapter(builder.encounterSessions)),
+                playerData, worker);
     }
 
     /** The whole stack with inline database work and no active encounters. */

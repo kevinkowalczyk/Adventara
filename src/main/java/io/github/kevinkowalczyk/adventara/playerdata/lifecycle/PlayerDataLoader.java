@@ -1,14 +1,11 @@
 package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerLoadParticipant;
 import io.github.kevinkowalczyk.adventara.PlatformTaskScheduler;
-import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignStatusInitializer;
-import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestUnlockUseCase;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,11 +18,12 @@ import org.springframework.stereotype.Component;
  * <ol>
  *   <li><b>Load</b> (pre-login, database worker): read all player-data parts and publish them to
  *       the caches; see {@link PlayerDataPersistenceService#load}.</li>
- *   <li><b>Reconcile</b> (pre-login, database worker, queued behind the load): create missing
- *       quest and campaign statuses for definitions added since the last login and finish the
- *       achievement load; see {@link #reconcile}, which the persistence load runs.</li>
- *   <li><b>Unlock</b> (after the join, player context): unlock eligible campaigns and quests, mark
- *       the login {@code READY} and publish {@link PlayerLoadedEvent}; see {@link #completeJoin}.</li>
+ *   <li><b>Reconcile</b> (pre-login, database worker, queued behind the load): every
+ *       {@link PlayerLoadParticipant} reconciles its data and then completes its load; see
+ *       {@link #reconcile}, which the persistence load runs.</li>
+ *   <li><b>Unlock</b> (after the join, player context): the participants run their unlock checks,
+ *       then the login is marked {@code READY} and {@link PlayerLoadedEvent} is published; see
+ *       {@link #completeJoin}.</li>
  * </ol>
  *
  * <p>Phases 1 and 2 finish while the client still waits in the login screen. Phase 3 needs the
@@ -44,27 +42,22 @@ public class PlayerDataLoader {
     public static final Duration JOIN_GRACE_PERIOD = Duration.ofSeconds(60);
 
     private final DomainEventPublisher eventPublisher;
-    private final QuestStatusInitializer questStatusInitializer;
     private final PlatformTaskScheduler taskScheduler;
-    private final QuestUnlockUseCase questUnlocks;
-    private final CampaignStatusInitializer campaignStatusInitializer;
-    private final CampaignUnlockUseCase campaignUnlocks;
     private final PlayerLoadCoordinator loadCoordinator;
-    private final AchievementLoadCompletion achievementLoadCompletion;
+    private final List<PlayerLoadParticipant> participants;
 
     /**
-     * Phase 2: initializes statuses for definitions added since the last login and finishes the
-     * achievement load.
+     * Phase 2: lets every participant reconcile its data and then completes their loads.
      *
      * <p>Called by {@link PlayerDataPersistenceService#load} on the database worker, inside the
-     * player's queue, and only while the login is still current. The achievement step checks the
+     * player's queue, and only while the login is still current. The completion step checks the
      * login again, so a login that started meanwhile is not applied to.</p>
      */
     public void reconcile(PlayerLoadCoordinator.Session session) {
         UUID player = session.player();
-        questStatusInitializer.initializeMissing(player);
-        campaignStatusInitializer.initializeMissing(player);
-        loadCoordinator.applyIfCurrent(session, () -> achievementLoadCompletion.completeLoad(player));
+        participants.forEach(participant -> participant.reconcile(player));
+        loadCoordinator.applyIfCurrent(session,
+                () -> participants.forEach(participant -> participant.completeLoad(player)));
     }
 
     /**
@@ -99,10 +92,8 @@ public class PlayerDataLoader {
         UUID player = session.player();
         boolean ready;
         try {
-            ready = loadCoordinator.completePostLoad(session, () -> {
-                campaignUnlocks.unlockEligibleCampaigns(player);
-                questUnlocks.unlockEligible(player);
-            });
+            ready = loadCoordinator.completePostLoad(session,
+                    () -> participants.forEach(participant -> participant.unlock(player)));
         } catch (RuntimeException failure) {
             loadCoordinator.markFailed(session);
             log.error("Could not finish post-load checks for player {}", player, failure);
