@@ -13,7 +13,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrok
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
@@ -291,11 +290,7 @@ public class QuestProgressServiceIntegrationTest {
     }
 
     private void activateTimberQuest() {
-        quests.eventBus.post(new NpcInteractionEvent(
-                player,
-                GATHER_TIMBER_QUEST_ID,
-                NpcId.of(MINER_NPC_ID)
-        ));
+        quests.lifecycle.interactAtNpc(player, GATHER_TIMBER_QUEST_ID, NpcId.of(MINER_NPC_ID));
 
         assertThat(quests.statusQuery.statusOf(player, GATHER_TIMBER_QUEST_ID))
                 .as("the miner should unlock and accept the timber quest in one interaction")

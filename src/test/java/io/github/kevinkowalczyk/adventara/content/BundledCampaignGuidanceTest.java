@@ -67,7 +67,6 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.QuestMapper;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
@@ -172,7 +171,6 @@ class BundledCampaignGuidanceTest {
                 questCatalog, questStatuses,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope), publisher);
-        subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle));
         campaignLifecycle = new CampaignLifecycleService(
                 campaignCache, campaigns, questLifecycle, publisher);
         var conditions = new PlayerProgressConditionSource(skills, statuses, encounterStatuses);
@@ -185,7 +183,7 @@ class BundledCampaignGuidanceTest {
                 new DialogueQuestOfferQueryService(dialogues, conditions));
         overviewQuery = new CampaignOverviewQueryService(
                 campaignState, campaigns, guidanceQuery, statuses);
-        campaignListener = new CampaignListener(subscriptions, campaignLifecycle, campaignLifecycle);
+        campaignListener = new CampaignListener(subscriptions, campaignLifecycle);
         var coordinator = new CampaignTransitionNotificationService(
                 campaignNotificationScheduler, readiness, guidanceQuery, campaigns, questCatalog,
                 new NotificationFactory(), (player, notification) -> notifications.add(notification));

@@ -16,7 +16,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -112,7 +111,7 @@ class CampaignEndToEndTest {
                     .containsExactly(FOREST_QUEST);
 
             // Act
-            fixture.eventBus.post(new QuestInteractionEvent(playerId, FOREST_QUEST));
+            fixture.questLifecycle.interact(playerId, FOREST_QUEST);
 
             // Assert
             assertThat(fixture.questStatuses.statusOf(playerId, FOREST_QUEST))
@@ -202,7 +201,7 @@ class CampaignEndToEndTest {
     /** Starts a campaign and activates its unlocked quest through the real interaction event. */
     private void activateCampaignQuest(CampaignId campaignId, QuestId questId) {
         fixture.campaignLifecycle.interact(playerId, campaignId);
-        fixture.eventBus.post(new QuestInteractionEvent(playerId, questId));
+        fixture.questLifecycle.interact(playerId, questId);
     }
 
     private void postBlockBroken(BlockKey sourceKey) {

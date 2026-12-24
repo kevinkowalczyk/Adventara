@@ -21,7 +21,6 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.SkillRequ
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry.InMemoryQuestDefinitionSource;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.ExplorationQuestProgressListener;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestProgressListener;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.SkillLevelQuestUnlockListener;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
@@ -98,7 +97,6 @@ public final class QuestServicesFixture {
                 new CampaignQuestPlayabilityAdapter(scope),
                 publisher);
 
-        new QuestLifecycleEventListener(subscriptions, lifecycle).registerEventHandlers();
         new QuestProgressListener(subscriptions, progress).registerEventHandlers();
         new ExplorationQuestProgressListener(subscriptions, progress).registerEventHandlers();
         new SkillLevelQuestUnlockListener(subscriptions, lifecycle).registerEventHandlers();
