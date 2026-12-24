@@ -3,12 +3,11 @@ package io.github.kevinkowalczyk.adventara.bootstrap.config;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DslContexts;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SqliteDataSources;
 import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.sqlite.SQLiteConfig;
-import org.sqlite.SQLiteDataSource;
 
 import javax.sql.DataSource;
 import java.io.IOException;
@@ -23,17 +22,8 @@ public class DatabaseConfig {
         Files.createDirectories(dataFolderPath);
         Path dbPath = dataFolderPath.resolve("adventara.sqlite");
 
-        SQLiteConfig config = new SQLiteConfig();
-        config.setJournalMode(SQLiteConfig.JournalMode.WAL);
-        config.setPragma(SQLiteConfig.Pragma.SYNCHRONOUS, "NORMAL");
-        config.setPragma(SQLiteConfig.Pragma.FOREIGN_KEYS, "ON");
-        config.setBusyTimeout(5000);
-
-        SQLiteDataSource ds = new SQLiteDataSource(config);
-        ds.setUrl("jdbc:sqlite:" + dbPath.toAbsolutePath());
-
         HikariConfig hikariConfig = new HikariConfig();
-        hikariConfig.setDataSource(ds);
+        hikariConfig.setDataSource(SqliteDataSources.forFile(dbPath));
 
         hikariConfig.setMaximumPoolSize(3);
         hikariConfig.setMinimumIdle(1);

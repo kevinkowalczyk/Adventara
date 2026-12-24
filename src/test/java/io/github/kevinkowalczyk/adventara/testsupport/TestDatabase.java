@@ -12,12 +12,11 @@ import org.flywaydb.core.Flyway;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DslContexts;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.SqliteDataSources;
 import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
-import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteConnection;
-import org.sqlite.SQLiteDataSource;
 
 /**
  * A fresh, fully migrated SQLite database for one test, without Spring.
@@ -56,8 +55,8 @@ public final class TestDatabase implements AfterEachCallback, AutoCloseable {
     }
 
     /**
-     * A database file in {@code directory} (use a {@code @TempDir}) behind a small connection pool in
-     * WAL mode, like production. Only for tests that need several connections at once.
+     * A database file in {@code directory} (use a {@code @TempDir}) behind a small connection pool with
+     * the SQLite settings of production. Only for tests that need several connections at once.
      */
     public static TestDatabase pooledFile(Path directory) {
         Path file = directory.resolve("adventara-test.sqlite").toAbsolutePath();
@@ -67,16 +66,8 @@ public final class TestDatabase implements AfterEachCallback, AutoCloseable {
             throw new IllegalStateException("could not create the test database file", exception);
         }
 
-        SQLiteConfig sqliteConfig = new SQLiteConfig();
-        sqliteConfig.setJournalMode(SQLiteConfig.JournalMode.WAL);
-        sqliteConfig.setPragma(SQLiteConfig.Pragma.SYNCHRONOUS, "NORMAL");
-        sqliteConfig.setBusyTimeout(5_000);
-        sqliteConfig.setPragma(SQLiteConfig.Pragma.FOREIGN_KEYS, "ON");
-        SQLiteDataSource sqliteDataSource = new SQLiteDataSource(sqliteConfig);
-        sqliteDataSource.setUrl("jdbc:sqlite:" + file);
-
         HikariConfig hikariConfig = new HikariConfig();
-        hikariConfig.setDataSource(sqliteDataSource);
+        hikariConfig.setDataSource(SqliteDataSources.forFile(file));
         hikariConfig.setMaximumPoolSize(3);
         hikariConfig.setMinimumIdle(1);
         HikariDataSource pool = new HikariDataSource(hikariConfig);

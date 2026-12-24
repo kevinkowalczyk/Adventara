@@ -59,6 +59,10 @@ transaction.
   started inside another one is a savepoint, so only its own writes are rolled back.
 - The jOOQ context comes from `DslContexts`, which binds transactions to the thread. Do not start a jOOQ
   transaction on a context made elsewhere.
+- A transaction takes SQLite's write lock when it begins (`BEGIN IMMEDIATE`, set in `SqliteDataSources`), even if
+  it only reads. The block tracker writes to the same file from its own thread. A transaction that took the lock
+  only at its first write would fail at once with `SQLITE_BUSY_SNAPSHOT` if that thread had committed since its
+  first read. Instead, the other writer waits, up to the busy timeout of 5 seconds. Keep transactions short.
 
 Atomicity is per part. A part's save either stores all of its writes or none, but a player's save can still
 leave some parts written and others not. Nothing is marked clean in that case, and the next save writes every

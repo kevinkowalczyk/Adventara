@@ -18,8 +18,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 /**
- * The one thread that talks to SQLite, shared by every store. SQLite has a single writer, so all work runs one
- * piece after the other in submission order.
+ * The database thread, shared by the stores that use it. Its work runs one piece after the other in submission order.
+ * <p>
+ * It is not the only thread that writes to SQLite: the block tracker has its own, so that its long passes do not
+ * delay logins. SQLite allows one writer at a time, so a write on either thread may wait for the other one, up to
+ * the busy timeout set in {@link SqliteDataSources}.
  * <p>
  * Spring closes the stores before the worker, and {@link #close} waits for everything that was accepted. Only if
  * that takes longer than the close timeout is work given up: its futures fail, so whoever waits can say what was
