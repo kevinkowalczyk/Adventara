@@ -16,7 +16,7 @@ final class Features {
     static final List<String> FEATURE_ORDER = List.of(
             "blocktracker", "playerdata", "debug", "gameplay", "bukkit", "npc", "encounters",
             "exploration", "skills", "quest", "dialogue", "campaign", "achievement", "delivery",
-            "notification");
+            "questui", "notification");
 
     /** Available to every feature; the root classes are platform-neutral helpers. */
     private static final Set<String> SHARED_PACKAGES = Set.of("shared", "jooq");
@@ -56,7 +56,7 @@ final class Features {
         return featureOf(type).equals(BOOTSTRAP) || outermostName(type).equals(EVENT_INDEX);
     }
 
-    /** The name of a plugin class relative to the base package, with nested classes reported as their outermost class. */
+    /** The name of a plugin class relative to the base package; nested classes use their outermost class. */
     static String nameOf(JavaClass type) {
         String packageName = type.getPackageName();
         String prefix = packageName.startsWith(BASE + ".")
@@ -66,7 +66,7 @@ final class Features {
 
     /**
      * Describes the matching dependencies of a class on other plugin classes, once per pair of
-     * outermost classes, so descriptions survive renamed methods and moved lines.
+     * outermost classes.
      */
     static Stream<String> dependenciesOf(JavaClass type, BiPredicate<JavaClass, JavaClass> matches) {
         return type.getDirectDependenciesFromSelf().stream()

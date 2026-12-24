@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgres
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusMaintenanceService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
 import io.github.kevinkowalczyk.adventara.quest.domain.definition.registry.QuestRegistry;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.SkillRequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry.InMemoryQuestDefinitionSource;

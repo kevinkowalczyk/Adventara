@@ -37,7 +37,6 @@ Ports are cut by caller role rather than one interface per method:
 | `QuestLogRepository` / `QuestStatusRepository` | `QuestLogCache` / `QuestStatusDao` (progress is saved by the quest log persistence service through `QuestProgressDao`) |
 | `CampaignQuestPlayability` | `CampaignQuestPlayabilityAdapter` (campaign feature) |
 | `RequirementContextSource` | `SkillRequirementContextSource` (skill feature) |
-| `QuestSourceCatalog` | `BukkitQuestSourceCatalog` |
 
 `RequirementContextSource` returns a complete `RequirementContext` instead of skill
 snapshots because `quest.application` must not depend on the skills feature.
@@ -49,7 +48,8 @@ implement the inbound ports. Pure rules stay in the domain: the `QuestLog` aggre
 and readiness rules for both; `MilestonePolicy` holds the progress milestones and `Quest`
 is an immutable value built by `QuestMapper`. The
 progress listeners in `quest.infrastructure.listener` translate domain events into
-use-case calls. Bukkit menus, the tracker and commands only use inbound ports.
+use-case calls. The admin commands in `quest.bukkit` and the player-facing screens in `questui`
+(journal, details, NPC quest menu, sidebar) only use inbound ports.
 
 Player load and save go through `QuestLogPersistenceService`, which is migrated together
 with `playerdata`.

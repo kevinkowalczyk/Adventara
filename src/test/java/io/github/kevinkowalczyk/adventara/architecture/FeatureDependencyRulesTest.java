@@ -1,7 +1,6 @@
 package io.github.kevinkowalczyk.adventara.architecture;
 
-import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
-import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -13,37 +12,26 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
-import com.tngtech.archunit.library.dependencies.SliceAssignment;
-import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import java.util.Collection;
 import java.util.TreeSet;
 
-/** Keeps the dependencies between features in one direction. */
+/** Keeps the dependencies between features in one direction, which also rules out cycles. */
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
         importOptions = ImportOption.DoNotIncludeTests.class
 )
 class FeatureDependencyRulesTest {
 
-    /** Strict: domain and application packages have no known violations and must not get any. */
-    @ArchTest
-    static final ArchRule featureCoresShouldBeFreeOfCycles = slices()
-            .assignedFrom(featureCores())
-            .should().beFreeOfCycles()
-            .because("use cases and domain values of two features must not need each other");
-
     /**
-     * Known violations are listed in {@code src/test/archunit-store}; new ones fail the build. To fix
-     * one, move the type to the earlier feature, or let the earlier feature declare an outbound port
-     * that the later one implements.
+     * To fix a violation, move the type to the earlier feature, or let the earlier feature declare an
+     * outbound port that the later one implements.
      */
     @ArchTest
-    static final ArchRule featuresShouldOnlyDependOnEarlierFeatures = freeze(ArchRuleDefinition.classes()
+    static final ArchRule featuresShouldOnlyDependOnEarlierFeatures = classes()
             .should(onlyDependOnEarlierFeatures())
-            .as("features should only depend on features before them in FEATURE_ORDER"));
+            .as("features should only depend on features before them in FEATURE_ORDER");
 
-    /** A new top-level package needs a place in the order before the rules above can protect it. */
+    /** A new top-level package needs a place in the order before the rule above can protect it. */
     @ArchTest
     static void everyClassShouldHaveAPlaceInTheFeatureOrder(JavaClasses classes) {
         assertThat(classes.stream()
@@ -54,30 +42,9 @@ class FeatureDependencyRulesTest {
                 .isEmpty();
     }
 
-    private static SliceAssignment featureCores() {
-        return new SliceAssignment() {
-            @Override
-            public SliceIdentifier getIdentifierOf(JavaClass type) {
-                JavaClass component = type.getBaseComponentType();
-                if (Features.positionOf(component) < 0) {
-                    return SliceIdentifier.ignore();
-                }
-                String feature = Features.featureOf(component);
-                String name = Features.nameOf(component);
-                return name.startsWith(feature + ".domain.") || name.startsWith(feature + ".application.")
-                        ? SliceIdentifier.of(feature) : SliceIdentifier.ignore();
-            }
-
-            @Override
-            public String getDescription() {
-                return "domain and application packages per feature";
-            }
-        };
-    }
-
     private static ArchCondition<JavaClass> onlyDependOnEarlierFeatures() {
         return new ArchCondition<>("only depend on earlier features") {
-            /** Collected over all classes, so nested classes do not repeat their outermost class. */
+            /** Collected over all classes, so a pair of outermost classes is reported once. */
             private final Collection<String> violations = new TreeSet<>();
 
             @Override

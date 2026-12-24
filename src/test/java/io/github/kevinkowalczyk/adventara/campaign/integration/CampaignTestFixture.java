@@ -22,7 +22,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQ
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestProgressListener;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;

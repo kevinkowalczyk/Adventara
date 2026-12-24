@@ -112,7 +112,7 @@ class BlockHarvestListenersMockBukkitTest extends MockBukkitTestBase {
                                       BukkitBlockSourceFactory sourceFactory,
                                       FixedBlockSkillRewardQuery rewards) {
         var listener = new BlockBreakListener(new BlockBreakEventPublisher(sourceFactory, actions), placed,
-                new BlockBreakHandlerRegistry(List.of()), sourceFactory, rewards);
+                new BlockBreakHandlerRegistry(List.of(), rewards), sourceFactory);
         server.getPluginManager().registerEvents(listener, plugin);
     }
 

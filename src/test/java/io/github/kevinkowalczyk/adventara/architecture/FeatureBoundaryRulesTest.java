@@ -34,27 +34,16 @@ class FeatureBoundaryRulesTest {
             "Adventara -> quest.infrastructure.definition.QuestDefinitionCleanupMode",
             "Adventara -> quest.infrastructure.definition.QuestDefinitionSynchronizer",
             "PluginShutdown -> playerdata.application.port.outbound.PlayerSessionEndParticipant",
-            // Configuration validation checks references to quest sources.
-            "achievement.infrastructure.definition.validator.AchievementConfigValidator"
-                    + " -> quest.application.port.outbound.QuestSourceCatalog",
-            "encounters.infrastructure.definition.validator.rules.EncounterWavesRule"
-                    + " -> quest.application.port.outbound.QuestSourceCatalog",
-            // The shared platform listeners capture gameplay sources and run the skill handlers.
+            // The shared platform listeners and the skill listener capture gameplay sources.
             "bukkit.listener.BlockBreakEventPublisher -> gameplay.bukkit.adapter.BukkitBlockSourceFactory",
             "bukkit.listener.BlockBreakListener -> gameplay.bukkit.adapter.BukkitBlockSourceFactory",
-            "bukkit.listener.BlockDamageListener -> gameplay.bukkit.adapter.BukkitBlockSourceFactory",
             "bukkit.listener.PlayerKillListener -> gameplay.bukkit.adapter.BukkitEnemyKeyFactory",
-            "bukkit.listener.BlockBreakListener -> skills.bukkit.registries.block.BlockBreakHandlerRegistry",
-            "bukkit.listener.BlockDamageListener -> skills.bukkit.registries.damage.BlockDamageHandlerRegistry",
-            "bukkit.listener.EntityDamageListener -> skills.bukkit.registries.entity.DamageFeedbackService",
-            "bukkit.listener.EntityDamageListener -> skills.bukkit.registries.entity.EntityDamageHandlerRegistry",
-            "bukkit.listener.EntityDamageListener -> skills.bukkit.registries.entity.model.DamageContext",
-            // One adapter per feature opens the NPC quest menu behind that feature's own port.
-            "dialogue.bukkit.adapter.NpcQuestMenuAdapter -> quest.bukkit.menu.npc.NpcQuestMenus",
-            "npc.bukkit.adapter.QuestNpcMenuAdapter -> quest.bukkit.menu.npc.NpcQuestMenus",
+            "skills.bukkit.listener.BlockDamageListener -> gameplay.bukkit.adapter.BukkitBlockSourceFactory",
+            // Clicks on an NPC start its dialogue; the marker on the entity belongs to the npc feature.
+            "dialogue.bukkit.listener.NpcListener -> npc.bukkit.NpcKeys",
             // Pure presentation helpers without a port.
-            "notification.bukkit.listener.NotificationListener -> quest.bukkit.menu.QuestDisplayNameResolver",
-            "quest.bukkit.menu.journal.QuestJournalService"
+            "notification.bukkit.listener.NotificationListener -> questui.bukkit.menu.QuestDisplayNameResolver",
+            "questui.bukkit.menu.journal.QuestJournalService"
                     + " -> campaign.application.service.CampaignGuidancePresenter");
 
     @ArchTest

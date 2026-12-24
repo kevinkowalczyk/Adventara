@@ -61,7 +61,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.SkillRequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.QuestMapper;

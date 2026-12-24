@@ -7,7 +7,7 @@ import static io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.CommandT
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mojang.brigadier.CommandDispatcher;
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +22,7 @@ class TargetsAdminSubcommandTest extends MockBukkitTestBase {
 
     @BeforeEach
     void setUp() {
-        dispatcher = adventara(new TargetsAdminSubcommand(TestQuestSourceCatalog.vanilla()));
+        dispatcher = adventara(new TargetsAdminSubcommand(TestGameplaySourceCatalog.vanilla()));
         console = server.getConsoleSender();
     }
 

@@ -56,7 +56,7 @@ valid domain quest.
 requires exactly one of raw `target` or `tag`; other action types reject tags.
 There is no default action or legacy progress model. `ObjectiveSourceRule` checks
 canonical keys and registered block tags through the application-owned
-`QuestSourceCatalog`; discovery validates the supported `StructureType`.
+`GameplaySourceCatalog`; discovery validates the supported `StructureType`.
 Only validated values become `BlockKey`, `EnemyKey` or `BlockTagKey` objects.
 `RequirementFactory` maps requirements to their sealed domain implementations.
 

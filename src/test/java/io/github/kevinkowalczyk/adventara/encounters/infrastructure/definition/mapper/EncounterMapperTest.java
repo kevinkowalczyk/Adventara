@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.parser.EncounterParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
@@ -21,7 +21,7 @@ class EncounterMapperTest {
         // Arrange
         var parser = new EncounterParserYamlImpl();
         var validator = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
-                new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
+                new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
         var mapper = new EncounterMapper();
         try (var input = getClass().getResourceAsStream("/encounter-parser-example.yml")) {
             var config = parser.parse(input);

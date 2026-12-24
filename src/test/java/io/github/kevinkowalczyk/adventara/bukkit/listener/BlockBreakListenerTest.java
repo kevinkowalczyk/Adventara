@@ -7,10 +7,6 @@ import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
 import io.github.kevinkowalczyk.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
-import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillExperienceReward;
-import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
-import io.github.kevinkowalczyk.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -26,7 +22,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -47,10 +42,7 @@ class BlockBreakListenerTest {
     private PlacedBlockRecorder placedBlocks;
 
     @Mock
-    private BlockBreakHandlerRegistry handlerRegistry;
-
-    @Mock
-    private BlockSkillRewardQuery skillRewards;
+    private BlockBreakHook hook;
 
     @Mock
     private BukkitBlockSourceFactory sourceFactory;
@@ -74,7 +66,7 @@ class BlockBreakListenerTest {
 
     @BeforeEach
     void setUp() {
-        listener = new BlockBreakListener(eventPublisher, placedBlocks, handlerRegistry, sourceFactory, skillRewards);
+        listener = new BlockBreakListener(eventPublisher, placedBlocks, hook, sourceFactory);
         when(event.getBlock()).thenReturn(block);
     }
 
@@ -121,7 +113,7 @@ class BlockBreakListenerTest {
     class Snapshot {
 
         @Test
-        void publishesTheOriginalSnapshotAfterAHandlerChangesTheBlock() {
+        void publishesTheOriginalSnapshotAfterTheHookChangesTheBlock() {
             // Arrange
             var currentMaterial = new AtomicReference<>(Material.OAK_LOG);
             when(block.getType()).thenAnswer(ignored -> currentMaterial.get());
@@ -130,7 +122,7 @@ class BlockBreakListenerTest {
             doAnswer(ignored -> {
                 currentMaterial.set(Material.AIR);
                 return null;
-            }).when(handlerRegistry).handle(eq(player), eq(block), any());
+            }).when(hook).beforeRecording(player, block, original);
 
             // Act
             listener.onBlockBreak(event);
@@ -140,26 +132,6 @@ class BlockBreakListenerTest {
             verify(sourceFactory).capture(Material.OAK_LOG);
             verify(eventPublisher).publish(player, original);
             verifyNoMoreInteractions(sourceFactory, eventPublisher);
-        }
-    }
-
-    @Nested
-    class SkillReward {
-
-        @Test
-        void stillPublishesQuestProgressWithoutASkillReward() {
-            // Arrange
-            when(block.getType()).thenReturn(Material.DIRT);
-            configureMappedBlock(Material.DIRT);
-            var source = new BlockSource(BlockKey.minecraft("dirt"), false, false);
-            when(skillRewards.resolve(source)).thenReturn(Optional.empty());
-
-            // Act
-            listener.onBlockBreak(event);
-
-            // Assert
-            verifyNoInteractions(handlerRegistry);
-            verify(eventPublisher).publish(player, source);
         }
     }
 
@@ -181,7 +153,5 @@ class BlockBreakListenerTest {
                 .thenReturn(BlockPlacementStatus.NATURAL);
         when(event.getPlayer()).thenReturn(player);
         when(sourceFactory.capture(material)).thenReturn(source);
-        when(skillRewards.resolve(source)).thenReturn(Optional.of(
-                new SkillExperienceReward(SkillType.FARMING, 2)));
     }
 }
