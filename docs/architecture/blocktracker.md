@@ -118,6 +118,10 @@ of at most 128. Each chunk is attempted once per pass; a failed chunk does not p
 chunks from being attempted. Requests arriving before a queued pass starts are coalesced, and at
 most one additional regular pass is queued while another is running.
 
+The player-data stores write to the same SQLite file from the database thread. SQLite allows one writer at a
+time, so a write of either side may wait for the other one, up to the busy timeout of 5 seconds. A write that
+still fails is retried as described below. See [Transactions](playerdata/lifecycle.md#transactions).
+
 Every snapshot contains its chunk generation and current revision. A successful repository
 save/delete is followed by cache acknowledgement, which counts only for the same generation. Taking
 a snapshot alone never makes a chunk clean. Mutations during a write retain a newer dirty revision
