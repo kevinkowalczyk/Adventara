@@ -8,7 +8,6 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.ItemReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -84,8 +83,7 @@ class QuestDetailMenuMockBukkitTest extends MockBukkitTestBase {
             dispatchClick(player, 49, ClickType.LEFT, 2);
 
             // Assert
-            assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                    .extracting(QuestInteractionEvent::getQuestId)
+            assertThat(fixture.interactions.journalCalls())
                     .containsExactly(QuestId.of("deliver_logs"));
         }
     }

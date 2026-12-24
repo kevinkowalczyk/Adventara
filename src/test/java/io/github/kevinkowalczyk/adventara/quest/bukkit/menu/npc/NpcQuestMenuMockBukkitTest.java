@@ -2,11 +2,11 @@ package io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.QuestMenuMockBukkitFixture.NpcCall;
 import io.github.kevinkowalczyk.adventara.delivery.domain.DeliveryResult;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -62,13 +62,8 @@ class NpcQuestMenuMockBukkitTest extends MockBukkitTestBase {
             dispatchClick(player, 10, ClickType.SHIFT_LEFT);
 
             // Assert
-            assertThat(fixture.events.eventsOf(NpcInteractionEvent.class))
-                    .singleElement()
-                    .satisfies(event -> {
-                        assertThat(event.getPlayer()).isEqualTo(player.getUniqueId());
-                        assertThat(event.getQuestId()).isEqualTo(QuestId.of("talk_to_elin"));
-                        assertThat(event.getNpcId()).isEqualTo(NpcId.of("elin"));
-                    });
+            assertThat(fixture.interactions.npcCalls()).containsExactly(new NpcCall(
+                    player.getUniqueId(), QuestId.of("talk_to_elin"), NpcId.of("elin")));
             assertThat(openTop(player).getHolder()).isSameAs(menu);
         }
     }
