@@ -2,11 +2,11 @@ package io.github.kevinkowalczyk.adventara.gameplay.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.UUID;
 
 /**
- * Records gameplay actions captured by platform listeners as independent quest and skill outcomes.
+ * Records gameplay actions captured by platform listeners as events and awards their experience.
  * Calls run synchronously in the caller's context and perform no scheduler switch.
  */
 public interface GameplayActionRecorder {

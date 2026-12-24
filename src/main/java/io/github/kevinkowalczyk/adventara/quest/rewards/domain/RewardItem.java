@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.domain;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;

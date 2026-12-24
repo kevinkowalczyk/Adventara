@@ -2,7 +2,7 @@
 
 The skills system turns gameplay activity and quest rewards into persistent player progression. It owns skill levels, experience curves, configurable ability values, active ability state, and the events used by Minecraft presentation and quest requirements.
 
-The domain and application layers are independent of Bukkit. Minecraft-specific listeners and effects live under `skills.bukkit` and consume the inbound ports. `SkillBoundaryRulesTest` guards this boundary.
+The domain and application layers are independent of Bukkit. Minecraft-specific listeners and effects live under `skills.bukkit` and consume the inbound ports. `SkillBoundaryRulesTest` and `FeatureBoundaryRulesTest` guard this boundary.
 
 ## Responsibilities
 
@@ -70,7 +70,7 @@ skills/bukkit/
 | `SkillRewardCatalogQuery` | best vanilla XP sources in the skill overview, scaled by the XP multiplier of the player's level (`AbilityDefinitionIndex.xpMultiplier`, shared with XP gains) |
 | `AbilityStateRetention` | `AbilityStateCleanupListener` |
 | `PassiveAbilityUseCase` | `PassiveAbilityListener` |
-| `BlockSkillRewardQuery`, `EnemySkillRewardQuery` | gameplay, block listeners |
+| `BlockSkillRewardQuery`, `EnemySkillRewardQuery` | `SkillActionExperienceAdapter`, block listeners |
 
 No port returns a live `Skill`; other features receive `SkillSnapshot` or `SkillProgress`.
 
@@ -84,8 +84,11 @@ captured BlockSource / EnemyKey
         │
         ▼
 GameplayProgressService
-    ├─ independent quest target -> quest event
-    └─ BlockSkillRewardQuery / EnemySkillRewardQuery
+    ├─ BlockBrokenEvent / EntityKillEvent -> quests, achievements
+    └─ ActionExperiencePort (SkillActionExperienceAdapter)
+        │
+        ▼
+BlockSkillRewardQuery / EnemySkillRewardQuery
         │
         ▼
 SkillExperienceRecorder.addExperience

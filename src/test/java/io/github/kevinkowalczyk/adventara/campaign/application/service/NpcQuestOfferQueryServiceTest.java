@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.application.service;
+package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
@@ -18,8 +18,8 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOffer;
-import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOfferAction;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOffer;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOfferAction;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestDirectory;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;

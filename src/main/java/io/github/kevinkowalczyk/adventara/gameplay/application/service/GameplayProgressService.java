@@ -1,60 +1,48 @@
 package io.github.kevinkowalczyk.adventara.gameplay.application.service;
 
 import io.github.kevinkowalczyk.adventara.gameplay.application.port.inbound.GameplayActionRecorder;
+import io.github.kevinkowalczyk.adventara.gameplay.application.port.outbound.ActionExperiencePort;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.EnemySkillRewardQuery;
-import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillExperienceReward;
-import io.github.kevinkowalczyk.adventara.skills.domain.model.XpSource;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
-import java.util.Objects;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-/** Coordinates independent quest and skill outcomes synchronously in the caller's context. */
+/**
+ * Publishes each gameplay action as an event and then awards its experience, synchronously in the
+ * caller's context. Listeners such as quest progress therefore finish before any experience is added.
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class GameplayProgressService implements GameplayActionRecorder {
 
     private final DomainEventPublisher events;
-    private final BlockSkillRewardQuery blockRewards;
-    private final EnemySkillRewardQuery enemyRewards;
-    private final SkillExperienceRecorder skills;
+    private final ActionExperiencePort experience;
 
     @Override
     public void recordBlockBreak(UUID player, BlockSource source) {
-        Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(source, "source");
-        var reward = blockRewards.resolve(source);
         events.publish(new BlockBrokenEvent(player, source));
-        reward.ifPresent(value -> awardExperience(player, value, XpSource.BLOCK_BREAK));
+        awardExperience(player, source, () -> experience.awardForBlockBreak(player, source));
     }
 
     @Override
     public void recordEntityKill(UUID player, EnemyKey source, WorldPosition position) {
-        Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(source, "source");
-        Objects.requireNonNull(position, "position");
-        var reward = enemyRewards.resolve(source);
         events.publish(new EntityKillEvent(player, source, position));
-        reward.ifPresent(value -> awardExperience(player, value, XpSource.ENTITY_KILL));
+        awardExperience(player, source, () -> experience.awardForEntityKill(player, source));
     }
 
-    /** Preserves the former EventBus subscriber isolation so XP failures do not prevent a break. */
-    private void awardExperience(UUID player, SkillExperienceReward reward, XpSource source) {
+    /** A failed award is logged, so it does not prevent the block break or kill that caused it. */
+    private void awardExperience(UUID player, Object source, Runnable award) {
         try {
-            skills.addExperience(player, reward.xp(), reward.skillType(), source);
+            award.run();
         } catch (RuntimeException failure) {
-            log.error("Could not award {} experience for player {} from {}",
-                    reward.skillType(), player, source, failure);
+            log.error("Could not award experience for player {} from {}", player, source, failure);
         }
     }
 }

@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parse
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;

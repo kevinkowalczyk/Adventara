@@ -24,7 +24,7 @@ visibility and client-side NPCs remain separate features.
 
 The NPC quest menu itself (`NpcQuestMenus`, `NpcQuestMenu`, `NpcQuestMenuService`) is quest presentation
 on the shared menu kit and lives in `quest.bukkit.menu.npc`. A locked quest whose remaining requirement is
-talking to this NPC is unlocked and accepted with one click. `NpcBoundaryRulesTest` guards these boundaries.
+talking to this NPC is unlocked and accepted with one click. `NpcBoundaryRulesTest` and `FeatureBoundaryRulesTest` guard these boundaries.
 
 ### Loading and validation
 

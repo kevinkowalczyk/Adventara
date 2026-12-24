@@ -10,8 +10,8 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementProgressRecorder;
 import io.github.kevinkowalczyk.adventara.campaign.domain.events.CampaignCompletedEvent;
 import io.github.kevinkowalczyk.adventara.exploration.domain.events.StructureDiscoveredEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;

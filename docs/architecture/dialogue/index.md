@@ -60,7 +60,7 @@ Definitions are loaded once at startup. Player-specific conditions are evaluated
 
 The YAML model is an input format, not the runtime model. Validation can therefore report malformed fields before the mapper creates typed conditions and actions. The domain records hold the validated conversation graph, while `DialogueConversationService` holds only the player's current `DialogueSession`.
 
-`DialoguePresenter`, `DialogueMovementLock` and `NpcQuestMenuPort` isolate the conversation from the platform. The conversation service works on UUIDs and `DialogueView` values; `ChatDialoguePresenter` writes to chat and action bar. Bukkit input is captured by the listeners and passed as `DialogueInput`. `DialogueBoundaryRulesTest` guards these boundaries.
+`DialoguePresenter`, `DialogueMovementLock` and `NpcQuestMenuPort` isolate the conversation from the platform. The conversation service works on UUIDs and `DialogueView` values; `ChatDialoguePresenter` writes to chat and action bar. Bukkit input is captured by the listeners and passed as `DialogueInput`. `DialogueBoundaryRulesTest` and `FeatureBoundaryRulesTest` guard these boundaries.
 
 ## Documentation map
 

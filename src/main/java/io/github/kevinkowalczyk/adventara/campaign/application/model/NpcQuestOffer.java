@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.application.model;
+package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;

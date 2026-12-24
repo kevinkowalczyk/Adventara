@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.bootstrap.config.AppConfig;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.ExecutorsConfig;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.ScheduledExecutorConfig;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
 import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcPresentationPort;

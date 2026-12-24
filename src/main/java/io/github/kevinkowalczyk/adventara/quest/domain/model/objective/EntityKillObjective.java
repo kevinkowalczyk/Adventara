@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.model.objective;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.Optional;
 import java.util.Objects;
 

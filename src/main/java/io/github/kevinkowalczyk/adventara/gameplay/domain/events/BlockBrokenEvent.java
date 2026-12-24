@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.domain.events.progress;
+package io.github.kevinkowalczyk.adventara.gameplay.domain.events;
 
 import io.github.kevinkowalczyk.adventara.debug.DebuggableEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;

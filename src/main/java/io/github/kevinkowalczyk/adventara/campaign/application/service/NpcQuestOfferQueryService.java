@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.application.service;
+package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -6,9 +6,9 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.Play
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.ConditionContext;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSelectionQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueQuestMenuQuery;
-import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOffer;
-import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOfferAction;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestOfferQuery;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOffer;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOfferAction;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.NpcQuestOfferQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;

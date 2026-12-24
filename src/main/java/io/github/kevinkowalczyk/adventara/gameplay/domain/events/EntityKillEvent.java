@@ -1,9 +1,9 @@
-package io.github.kevinkowalczyk.adventara.quest.domain.events.progress;
+package io.github.kevinkowalczyk.adventara.gameplay.domain.events;
 
 import io.github.kevinkowalczyk.adventara.debug.DebuggableEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.Getter;

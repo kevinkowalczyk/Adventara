@@ -17,7 +17,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Guards the public surface of the campaign feature after its ports-and-adapters migration. */
+/** Guards the layers inside the campaign feature; {@link FeatureBoundaryRulesTest} guards its public surface. */
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -86,19 +86,4 @@ class CampaignBoundaryRulesTest {
             .that().resideInAPackage(CAMPAIGN + ".bukkit..")
             .should().dependOnClassesThat(CAMPAIGN_INTERNALS)
             .because("the campaign menu reads state, definitions and guidance through public contracts");
-
-    @ArchTest
-    static final ArchRule otherFeaturesShouldUseCampaignThroughItsPublicSurface = noClasses()
-            .that().resideOutsideOfPackages(CAMPAIGN + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..")
-            .and().resideOutsideOfPackage(BASE)
-            .should().dependOnClassesThat(CAMPAIGN_INTERNALS)
-            .because("other features use campaign inbound ports, application models, events and "
-                    + "domain values, never the campaign cache or concrete services");
-
-    @ArchTest
-    static final ArchRule rootClassesShouldNotUseCampaignInternals = noClasses()
-            .that().resideInAPackage(BASE)
-            .should().dependOnClassesThat(CAMPAIGN_INTERNALS)
-            .because("the plugin entry point and shutdown reach features through contracts");
 }

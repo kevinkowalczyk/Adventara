@@ -4,7 +4,7 @@ import static io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.de
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItemEnchantment;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.exception.RewardDefinitionException;

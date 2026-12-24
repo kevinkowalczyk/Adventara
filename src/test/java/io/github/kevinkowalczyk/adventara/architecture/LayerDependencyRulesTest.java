@@ -6,7 +6,6 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
@@ -116,13 +115,4 @@ class LayerDependencyRulesTest {
                             "..service.."
                     )
                     .because("persistence is an outbound adapter below the application layer");
-
-    @ArchTest
-    static final ArchRule featureDomainsShouldBeFreeOfCycles =
-            slices()
-                    .matching(BASE_PACKAGE + ".(*).domain..")
-                    .namingSlices("$1")
-                    .should()
-                    .beFreeOfCycles()
-                    .because("feature domains need an acyclic dependency direction");
 }

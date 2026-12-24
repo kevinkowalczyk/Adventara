@@ -9,7 +9,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-/** Guards the public surface of the skills feature after its ports-and-adapters migration. */
+/** Guards the layers inside the skills feature; {@link FeatureBoundaryRulesTest} guards its public surface. */
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -43,21 +43,6 @@ class SkillBoundaryRulesTest {
             .should().dependOnClassesThat(SKILL_INTERNALS)
             .because("menus, commands and gameplay handlers use inbound queries; only platform "
                     + "adapters implement outgoing ports");
-
-    @ArchTest
-    static final ArchRule otherFeaturesShouldUseSkillsThroughItsPublicSurface = noClasses()
-            .that().resideOutsideOfPackages(SKILLS + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..")
-            .and().resideOutsideOfPackage(BASE)
-            .should().dependOnClassesThat(SKILL_INTERNALS)
-            .because("other features use skill inbound ports, application models, events and "
-                    + "domain values, never the skill cache or concrete services");
-
-    @ArchTest
-    static final ArchRule rootClassesShouldNotUseSkillInternals = noClasses()
-            .that().resideInAPackage(BASE)
-            .should().dependOnClassesThat(SKILL_INTERNALS)
-            .because("the plugin entry point and shutdown reach features through contracts");
 
     @ArchTest
     static final ArchRule skillsShouldNotDependOnQuests = noClasses()

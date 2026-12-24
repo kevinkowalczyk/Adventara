@@ -93,19 +93,19 @@ feature from the domain/application dependency rules:
 | `encounters.application.port.outbound.EncounterEntitySpawner` | Outgoing spawning/removal capability; adapters own all live access. |
 | Root `PlatformTaskScheduler`, `TaskHandle` | Shared neutral execution/cancellation contracts retain their public package for compatibility. `bukkit.BukkitPlatformTaskScheduler` is the existing outgoing adapter. A shared-package migration must update all feature consumers together. |
 | `encounters.application.service.EncounterSessionService` | The sole application exception for depending on `PlatformTaskScheduler`, exclusively for `scheduleAsync` wave delays/timeouts. ArchUnit still forbids player, region and global dispatch here. Remove this exception when shared background scheduling is separated from platform dispatch; do not create an encounter-only scheduler duplicate. |
-| `encounters.infrastructure.cache.persistence.EncounterPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Encounter use cases only see `EncounterStatusStore`; `EncounterBoundaryRulesTest` allows no other access to encounter infrastructure except `EncounterDefinitionRegistrar` for the plugin entry point. |
+| `encounters.infrastructure.cache.persistence.EncounterPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Encounter use cases only see `EncounterStatusStore`; `FeatureBoundaryRulesTest` allows no other access to encounter infrastructure except `EncounterDefinitionRegistrar` for the plugin entry point. |
 | `playerdata.lifecycle.PlayerLoadCoordinator` | Neutral login-generation guard, reused by encounter coordination and the encounter notification listener to reject stale work. No Minecraft access is introduced through it. `PlayerDataBoundaryRulesTest` keeps the rest of the lifecycle (`PlayerDataPersistenceService`, loader, unloader) private to `playerdata`; see [player data lifecycle](./playerdata/lifecycle.md). |
-| `quest.infrastructure.log.persistence.QuestLogPersistenceService` | Implements `PlayerDataPart` for both quest statuses and objective progress, through which `playerdata` loads, saves and unloads them. The quest application only sees `QuestLogRepository` and the repositories; `QuestBoundaryRulesTest` allows no other access to quest infrastructure. |
-| `campaign.infrastructure.log.persistence.CampaignLogPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Campaign use cases only see `CampaignLogRepository` and `CampaignStatusRepository`; `CampaignBoundaryRulesTest` allows no other access to campaign infrastructure. |
-| `dialogue.bukkit.adapter.NpcQuestMenuAdapter` | The only dialogue class that touches `quest.bukkit` (`NpcQuestMenus`, through `NpcQuestMenuPort`); `DialogueBoundaryRulesTest` allows no other access. |
-| `npc.bukkit.adapter.QuestNpcMenuAdapter` | The only npc class that touches `quest.bukkit` (through `NpcQuestMenuPort`); `NpcBoundaryRulesTest` allows no other access. |
+| `quest.infrastructure.log.persistence.QuestLogPersistenceService` | Implements `PlayerDataPart` for both quest statuses and objective progress, through which `playerdata` loads, saves and unloads them. The quest application only sees `QuestLogRepository` and the repositories; `FeatureBoundaryRulesTest` allows no other access to quest infrastructure. |
+| `campaign.infrastructure.log.persistence.CampaignLogPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Campaign use cases only see `CampaignLogRepository` and `CampaignStatusRepository`; `FeatureBoundaryRulesTest` allows no other access to campaign infrastructure. |
+| `dialogue.bukkit.adapter.NpcQuestMenuAdapter` | The only dialogue class that touches `quest.bukkit` (`NpcQuestMenus`, through `NpcQuestMenuPort`); `FeatureBoundaryRulesTest` allows no other access. |
+| `npc.bukkit.adapter.QuestNpcMenuAdapter` | The only npc class that touches `quest.bukkit` (through `NpcQuestMenuPort`); `FeatureBoundaryRulesTest` allows no other access. |
 | `bukkit.gui` (menu kit, hub), `bukkit.actionbar`, `bukkit.wayfinding` | Shared, feature-independent platform code. Features plug in from their `bukkit` layer through `MenuOpener`, `HubBannerProvider`, the `bukkit.gui.navigation`/`guidance` contracts and `ActionbarBlocker`, and map their locations onto `WayfindingTarget`; `MenuKitBoundaryRulesTest` forbids these packages any feature dependency. See [menu kit](./gui/menu-kit.md). |
-| `blocktracker.infrastructure.persistence.BlockPersistenceCoordinator` | Owns the dedicated I/O executor and its Spring destruction callback (final flush, retry, shutdown barrier). The application only sees `PlacedBlockSync.requestSync()`; `BlockTrackerBoundaryRulesTest` allows no other access to blocktracker infrastructure. |
+| `blocktracker.infrastructure.persistence.BlockPersistenceCoordinator` | Owns the dedicated I/O executor and its Spring destruction callback (final flush, retry, shutdown barrier). The application only sees `PlacedBlockSync.requestSync()`; `FeatureBoundaryRulesTest` allows no other access to blocktracker infrastructure. |
 | `blocktracker.bukkit.LoadedChunkInitializer` | Startup hook called once from `Adventara.onEnable` after the database migration, to track chunks that were loaded before the plugin was enabled. It only calls `ChunkTracking`; no other class outside the feature touches `blocktracker.bukkit`. |
-| `skills.infrastructure.cache.persistence.SkillPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Skill use cases only see `SkillStore`; `SkillBoundaryRulesTest` allows no other access to skill infrastructure. |
+| `skills.infrastructure.cache.persistence.SkillPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Skill use cases only see `SkillStore`; `FeatureBoundaryRulesTest` allows no other access to skill infrastructure. |
 | `skills.application.port.outbound.PassiveEffectPort` | Outgoing capability implemented by `skills.bukkit.adapter.passive.BukkitPassiveEffectAdapter`; the bukkit rule exempts exactly this adapter package. |
-| `achievement.infrastructure.cache.persistence.AchievementPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Achievement use cases only see `AchievementStateStore`, `AchievementDefinitionSource` and `AchievementRequirementProvider`; `AchievementBoundaryRulesTest` allows no other access to achievement infrastructure. |
-| `exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Exploration use cases only see `DiscoveryStore`; `ExplorationBoundaryRulesTest` allows no other access to exploration infrastructure. |
+| `achievement.infrastructure.cache.persistence.AchievementPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Achievement use cases only see `AchievementStateStore`, `AchievementDefinitionSource` and `AchievementRequirementProvider`; `FeatureBoundaryRulesTest` allows no other access to achievement infrastructure. |
+| `exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService` | Implements `PlayerDataPart`, through which `playerdata` loads, saves and unloads it. Exploration use cases only see `DiscoveryStore`; `FeatureBoundaryRulesTest` allows no other access to exploration infrastructure. |
 | Native greenrobot `@Subscribe` / `ThreadMode` | Deliberate listener metadata exception. Transport operations still use event ports. |
 
 Other features that have not yet gained `application` packages keep their existing
@@ -243,9 +243,28 @@ not see.
 - no application dependency on the platform scheduler except the documented encounter timer.
 
 The existing `LayerDependencyRulesTest` separately protects domain independence,
-application/adapter boundaries, cache and persistence responsibilities, and domain cycles.
+application/adapter boundaries, and cache and persistence responsibilities.
 The checks import production classes only; test doubles may implement ports wherever
 they are useful to tests.
+
+## Dependencies between features
+
+`FeatureDependencyRulesTest` keeps the dependencies between features in one direction:
+
+- The `domain` and `application` packages of all features are free of cycles, without exceptions.
+- Across all layers, a feature may only use the features before it in `Features.FEATURE_ORDER`.
+  `shared`, `jooq` and the root types `PlatformTaskScheduler`, `TaskHandle` and `GuiTextFormat` are
+  available to everyone; `Adventara`, `PluginShutdown` and `bootstrap` may use everything.
+- A new top-level package needs a place in that order.
+
+Existing violations of the order are frozen in `src/test/archunit-store`, one line per pair of classes.
+A new one fails the build. When one is fixed, the next test run removes its line; commit that change. Do
+not add lines by hand. To avoid a violation, move the type to the earlier feature, or let the earlier
+feature declare an outbound port that the later one implements, as `ActionExperiencePort` does.
+
+`FeatureBoundaryRulesTest` limits what a feature may use of another one: domain values, application models
+and inbound ports. Outbound ports may be implemented but not called. The few deliberate accesses to
+services or adapters are listed in the test with their reason.
 
 ## Player-data hooks
 

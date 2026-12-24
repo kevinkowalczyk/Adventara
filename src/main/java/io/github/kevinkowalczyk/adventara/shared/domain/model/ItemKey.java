@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.delivery.domain;
+package io.github.kevinkowalczyk.adventara.shared.domain.model;
 
 import java.util.Locale;
 

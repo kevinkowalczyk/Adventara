@@ -26,7 +26,7 @@ protocol.
 | `blocktracker.bukkit.LoadedChunkInitializer` | Starts tracking chunks that were already loaded when the plugin was enabled |
 | `shared.domain.ChunkKeys`, `shared.infrastructure.persistence.WorldRepository` | Chunk key packing and the `WorldId` ↔ database id mapping, shared with `npc` and `exploration` |
 
-`BlockTrackerBoundaryRulesTest` guards the boundary: other features depend only on the inbound
+`BlockTrackerBoundaryRulesTest` and `FeatureBoundaryRulesTest` guard the boundary: other features depend only on the inbound
 ports and the domain values, platform code does not reach application services or infrastructure,
 and the application layer does not touch Bukkit, jOOQ or fastutil.
 

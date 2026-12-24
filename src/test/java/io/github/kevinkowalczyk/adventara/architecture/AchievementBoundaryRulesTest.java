@@ -9,7 +9,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-/** Guards the public surface of the achievement feature after its ports-and-adapters migration. */
+/** Guards the layers inside the achievement feature; {@link FeatureBoundaryRulesTest} guards its public surface. */
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -41,26 +41,4 @@ class AchievementBoundaryRulesTest {
             .that().resideInAPackage(ACHIEVEMENT + ".bukkit..")
             .should().dependOnClassesThat(ACHIEVEMENT_INTERNALS)
             .because("the achievement menu reads its overview through the inbound query port");
-
-    @ArchTest
-    static final ArchRule otherFeaturesShouldUseAchievementsThroughItsPublicSurface = noClasses()
-            .that().resideOutsideOfPackages(ACHIEVEMENT + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..")
-            .and().resideOutsideOfPackage(BASE)
-            .should().dependOnClassesThat(ACHIEVEMENT_INTERNALS)
-            .because("other features use achievement inbound ports, application models, events and "
-                    + "domain values, never the achievement cache, registry or concrete services");
-
-    @ArchTest
-    static final ArchRule rootClassesShouldNotUseAchievementInternals = noClasses()
-            .that().resideInAPackage(BASE)
-            .should().dependOnClassesThat(ACHIEVEMENT_INTERNALS)
-            .because("the plugin entry point and shutdown reach features through contracts");
-
-    @ArchTest
-    static final ArchRule achievementShouldNotReadForeignInfrastructure = noClasses()
-            .that().resideInAPackage(ACHIEVEMENT + "..")
-            .should().dependOnClassesThat().resideInAnyPackage(
-                    BASE + ".skills.infrastructure..", BASE + ".exploration.infrastructure..")
-            .because("achievement providers read skills and discoveries through their query ports");
 }

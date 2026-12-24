@@ -50,7 +50,7 @@ import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.Pl
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
-import io.github.kevinkowalczyk.adventara.quest.application.service.NpcQuestOfferQueryService;
+import io.github.kevinkowalczyk.adventara.campaign.application.service.NpcQuestOfferQueryService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;

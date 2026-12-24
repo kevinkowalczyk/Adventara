@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.domain.model;
+package io.github.kevinkowalczyk.adventara.shared.domain.model;
 
 import java.util.Objects;
 

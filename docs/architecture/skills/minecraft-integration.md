@@ -8,8 +8,8 @@ Minecraft adapters translate Paper objects and events into domain inputs and app
 
 Bukkit adapters capture a `BlockSource` or `EnemyKey` while the original object
 is still available. Separate quest and skill ports classify these immutable
-values. `GameplayProgressService` publishes a quest event when a target is present
-and awards the independently resolved skill reward exactly once per invocation.
+values. `GameplayProgressService` publishes one gameplay event per action
+and then awards the independently resolved skill reward exactly once per invocation.
 It does not query a destroyed block or dead entity afterward.
 
 The pure vanilla skill tables retain all base XP values. Explicit entries take

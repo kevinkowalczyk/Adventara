@@ -24,7 +24,7 @@ kill events retain the death-time position. The listener checks matching concret
 objectives once per event. There is no optional legacy classification or alias event
 constructor. Incoming adapters never retain Bukkit objects in the progress domain.
 
-Quest and achievement listeners may consume the same quest event. Skill XP is resolved independently by `GameplayProgressService` and awarded directly once per recorded action; these quest events no longer carry skill gains or trigger an XP subscriber. See [target resolution](target-resolution.md).
+Quest and achievement listeners may consume the same gameplay event. `GameplayProgressService` awards skill XP separately through `ActionExperiencePort`, once per recorded action; these events no longer carry skill gains or trigger an XP subscriber. See [target resolution](target-resolution.md).
 
 ### Exploration
 

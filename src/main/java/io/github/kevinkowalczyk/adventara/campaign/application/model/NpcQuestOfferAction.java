@@ -1,4 +1,4 @@
-package io.github.kevinkowalczyk.adventara.quest.application.model;
+package io.github.kevinkowalczyk.adventara.campaign.application.model;
 
 /** Explicit interaction available for a default quest offer at or through an NPC. */
 public enum NpcQuestOfferAction {

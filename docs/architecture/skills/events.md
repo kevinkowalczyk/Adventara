@@ -12,13 +12,14 @@ Gameplay actions retain the incoming Bukkit entity or region context. `GameplayP
 
 ## Gameplay coordination
 
-`GameplayProgressService` resolves source snapshots through separate block/enemy
-skill-reward queries and calls `SkillExperienceRecorder.addExperience` with
-`BLOCK_BREAK` or `ENTITY_KILL`. Quest targets are resolved independently and
-published as quest events for quest and achievement consumers.
+`GameplayProgressService` publishes `BlockBrokenEvent` or `EntityKillEvent` for quest
+and achievement consumers and then calls its outbound port `ActionExperiencePort`.
+`SkillActionExperienceAdapter` implements the port: it resolves the source through the
+block/enemy skill-reward queries and calls `SkillExperienceRecorder.addExperience` with
+`BLOCK_BREAK` or `ENTITY_KILL`. Gameplay therefore does not know the skills feature.
 
-The old `SkillsListener` and the XP fields in quest events have been removed.
-Reposting a quest event therefore cannot award XP again. Unsupported sources and
+The old `SkillsListener` and the XP fields in these events have been removed.
+Reposting such an event therefore cannot award XP again. Unsupported sources and
 passive animals without combat rewards do not trigger an XP call. XP assignment
 failures are logged without stopping an already eligible synthetic break,
 preserving the former EventBus subscriber isolation.

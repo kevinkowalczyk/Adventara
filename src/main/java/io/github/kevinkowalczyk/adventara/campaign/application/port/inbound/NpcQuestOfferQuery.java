@@ -1,7 +1,7 @@
-package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
+package io.github.kevinkowalczyk.adventara.campaign.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOffer;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOffer;
 import java.util.List;
 import java.util.UUID;
 

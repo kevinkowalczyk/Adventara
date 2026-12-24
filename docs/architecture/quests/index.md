@@ -22,8 +22,7 @@ Ports are cut by caller role rather than one interface per method:
 | Inbound port | Purpose | Main callers |
 | --- | --- | --- |
 | `QuestCatalogQuery` | immutable quest definitions (`getQuest` returns `Optional`) | most features |
-| `NpcQuestDirectory` | playable quests offered or received by an NPC | NPC menu, offer query |
-| `NpcQuestOfferQuery` | actionable default-quest offers of an NPC | campaign guidance |
+| `NpcQuestDirectory` | playable quests offered or received by an NPC | NPC menu, campaign offer query |
 | `QuestStatusQuery` | read-only status snapshots | achievements, campaign, dialogue, delivery, menus |
 | `QuestStatusInitializer` | `LOCKED` rows for newly configured quests | `QuestPlayerLoadParticipantAdapter` |
 | `QuestStatusAdministration` | admin override that bypasses the lifecycle | `QuestStatusCommand` |
@@ -54,41 +53,4 @@ use-case calls. Bukkit menus, the tracker and commands only use inbound ports.
 
 Player load and save go through `QuestLogPersistenceService`, which is migrated together
 with `playerdata`.
-`QuestBoundaryRulesTest` enforces these boundaries.
-
-
-## Read-only NPC quest offers
-
-`quest.application.port.inbound.NpcQuestOfferQuery.findOffers` discovers ordinary
-`DEFAULT` quest offers for one player and NPC. The application query uses the
-existing NPC offer index, the current visible campaign/standalone scope and one
-immutable dialogue-condition snapshot. It does not treat index membership as
-proof that a requirement is met, and it omits quests with no loaded status.
-
-The result separates actions:
-
-- `UNLOCK_AT_NPC`: a locked quest's requirements pass with this NPC context and
-  the NPC quest menu is reachable. An explicit click there unlocks and accepts
-  the quest; querying an offer does not change its status.
-- `ACCEPT_FROM_JOURNAL`: an indexed, visible `DEFAULT` quest is already unlocked;
-  the existing journal action can accept it even if this NPC selects a dialogue.
-- `ACCEPT_AT_NPC`: the same unlocked quest can additionally be accepted through
-  the reachable NPC quest menu.
-
-Active, ready and completed quests are not new acceptance offers. Dialogue-only
-acceptance is supplied by the separate dialogue offer query. The NPC menu is
-reachable when no dialogue is selected, or when `DialogueQuestMenuQuery` finds a
-visible `OPEN_QUESTS` route in the selected conversation. The route query uses
-the same condition snapshot and follows only action-free navigation. Selecting
-a dialogue without such a route still suppresses NPC-menu recommendations.
-
-`QuestRequirementEvaluator` applies the existing `Requirement.isMet` rules to an
-immutable `RequirementContext`. The NPC lifecycle and offer query share this
-all-requirements decision; skill values are `SkillSnapshot` records. The lifecycle
-builds its context through `RequirementContextFactory`; the offer query deliberately
-reuses the dialogue `ConditionContext` snapshot so dialogue selection and requirement
-evaluation see the same state. This prevents
-preview and actual NPC unlocking from developing different requirement rules.
-The lifecycle retains its existing status transitions and event ordering. Queries
-are synchronous, cache-only and perform no mutations or platform scheduling;
-callers must check player-data readiness before presenting campaign guidance.
+`QuestBoundaryRulesTest` and `FeatureBoundaryRulesTest` enforce these boundaries.
