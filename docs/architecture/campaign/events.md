@@ -10,13 +10,12 @@ publishing thread. The lifecycle publishes the events of each transition after t
 
 Campaign menu interaction and quest completion normally originate in the owning player context. Login-time eligibility evaluation is explicitly scheduled through `PlatformTaskScheduler` once the player has joined; the player data was already loaded during pre-login.
 
-## Incoming events
+## Incoming calls and events
 
-### `CampaignInteractionEvent`
+### Campaign selection
 
-`CampaignListener` still accepts this semantic interaction event and delegates to
-`CampaignInteractionUseCase`. The rebuilt menu controller calls the same incoming use case
-directly; lifecycle validation resolves the player's current status:
+The campaign menu calls `CampaignInteractionUseCase` directly; selecting a campaign is a command, not an event.
+Lifecycle validation resolves the player's current status:
 
 | Status        | Action                 |
 |---------------|------------------------|

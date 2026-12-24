@@ -55,7 +55,7 @@ status/
 quest/infrastructure/log/persistence/
                     Shared PlayerData adapter (statuses and progress)
 
-events/status/      Quest lifecycle and interaction events
+events/status/      Quest lifecycle events
 ```
 
 ## Runtime flow
@@ -70,7 +70,7 @@ player login
 gameplay / interaction
     │
     ▼
-QuestLifecycleEventListener / feature callers
+quest menus / dialogue / feature callers
     │
     ▼
 QuestLifecycleService checks requirements and scope

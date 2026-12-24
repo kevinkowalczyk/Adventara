@@ -29,7 +29,7 @@ Ports are cut by caller role rather than one interface per method:
 | `QuestStatusAdministration` | admin override that bypasses the lifecycle | `QuestStatusCommand` |
 | `QuestProgressQuery` | read-only objective-count snapshots | delivery, guidance, journal, sidebar |
 | `QuestProgressRecorder` | apply gameplay facts and deliveries; the log moves quests to `READY` | progress listeners, delivery |
-| `QuestInteractionUseCase` | journal, NPC and dialogue interactions | event listener, dialogue |
+| `QuestInteractionUseCase` | journal, NPC and dialogue interactions | quest menus, dialogue |
 | `QuestUnlockUseCase` | automatic unlocking | campaign, skills, player loading |
 
 | Outbound port | Adapter |
@@ -48,7 +48,7 @@ The application services (`QuestCatalogService`, `QuestStatusQueryService`,
 implement the inbound ports. Pure rules stay in the domain: the `QuestLog` aggregate
 (`quest.domain.log`) holds one player's statuses and objective progress, and the lifecycle
 and readiness rules for both; `MilestonePolicy` holds the progress milestones and `Quest`
-is an immutable value built by `QuestMapper`. `QuestLifecycleEventListener` and the
+is an immutable value built by `QuestMapper`. The
 progress listeners in `quest.infrastructure.listener` translate domain events into
 use-case calls. Bukkit menus, the tracker and commands only use inbound ports.
 

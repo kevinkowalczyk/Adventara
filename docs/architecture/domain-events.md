@@ -27,6 +27,13 @@ other infrastructure code. Only `GreenrobotDomainEventPublisher`,
 exception. Consumers use `DomainEventPublisher` and `DomainEventSubscriptions`; native
 `@Subscribe` annotations remain allowed.
 
+## Commands and facts
+
+An event is a fact: something that has happened, which any number of listeners may react to. A request to do
+something is a command and goes through an inbound port instead, for example `QuestInteractionUseCase` from the
+quest menus. Publishing a command as an event would nest the resulting events inside the command's dispatch, where
+they are queued until the whole use case has returned.
+
 ## Publication and handler declarations
 
 ```java
