@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -10,6 +12,8 @@ import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.P
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 
 class PluginShutdownTest {
@@ -20,7 +24,7 @@ class PluginShutdownTest {
     private final PluginShutdown shutdown = new PluginShutdown(List.of(first, second), List.of(participant));
 
     @Test
-    void savesEveryPartAfterTheSessionWorkHasStarted() {
+    void savesEveryPartAfterTheSessionWork() {
         // Arrange
         when(participant.beforeShutdownSave()).thenReturn(CompletableFuture.completedStage(null));
 
@@ -32,6 +36,25 @@ class PluginShutdownTest {
         order.verify(participant).beforeShutdownSave();
         order.verify(first).saveAll();
         order.verify(second).saveAll();
+    }
+
+    @Test
+    void waitsForTheSessionWorkToFinishBeforeSaving() {
+        // Arrange
+        CompletableFuture<Void> sessionWork =
+                new CompletableFuture<Void>().completeOnTimeout(null, 50, TimeUnit.MILLISECONDS);
+        when(participant.beforeShutdownSave()).thenReturn(sessionWork);
+        AtomicBoolean finishedBeforeSave = new AtomicBoolean();
+        doAnswer(invocation -> {
+            finishedBeforeSave.set(sessionWork.isDone());
+            return null;
+        }).when(first).saveAll();
+
+        // Act
+        shutdown.preDestroy();
+
+        // Assert
+        assertThat(finishedBeforeSave).isTrue();
     }
 
     @Test
