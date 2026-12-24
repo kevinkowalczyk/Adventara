@@ -6,7 +6,6 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
@@ -58,7 +57,7 @@ class QuestStatusIntegrationTest {
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.UNLOCKED);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);
@@ -71,7 +70,7 @@ class QuestStatusIntegrationTest {
             assertThat(quests.statusQuery.statusOf(player, DEPENDENT_QUEST)).contains(QuestStatus.LOCKED);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, DEPENDENT_QUEST));
+            quests.lifecycle.interact(player, DEPENDENT_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, DEPENDENT_QUEST)).contains(QuestStatus.LOCKED);
@@ -81,11 +80,11 @@ class QuestStatusIntegrationTest {
         void playerCanCompleteAReadyQuestOnTheSecondInteraction() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
             completeTheObjectivesOfFirstQuest();
 
             // Act: click again to submit
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.COMPLETED);
@@ -95,11 +94,11 @@ class QuestStatusIntegrationTest {
         void completingTheFirstQuestUnlocksTheDependentQuest() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
             completeTheObjectivesOfFirstQuest();
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.COMPLETED);
@@ -114,7 +113,7 @@ class QuestStatusIntegrationTest {
         void completedRequirementsSetTheActiveQuestToReady() {
             // Arrange
             PlayerLogins.login(quests.logins, player);
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);
 
             // Act

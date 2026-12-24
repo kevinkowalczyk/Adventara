@@ -34,7 +34,6 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestSt
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
@@ -70,7 +69,6 @@ class CampaignQuestLifecycleIntegrationTest {
     private PlayerCampaignStateReader campaignState;
     private QuestStatusQuery questStatuses;
     private QuestLifecycleService questLifecycleService;
-    private QuestLifecycleEventListener questLifecycleEvents;
     private CampaignLifecycleService campaignLifecycleService;
     private CampaignListener campaignListener;
     private EventBus eventBus;
@@ -94,8 +92,6 @@ class CampaignQuestLifecycleIntegrationTest {
                         questStatuses, campaignState, campaignRepository, questService)),
                 new GreenrobotDomainEventPublisher(eventBus)
         );
-        questLifecycleEvents = new QuestLifecycleEventListener(
-                mock(DomainEventSubscriptions.class), questLifecycleService);
         campaignLifecycleService = new CampaignLifecycleService(
                 campaignCache,
                 campaignRepository,
@@ -103,16 +99,14 @@ class CampaignQuestLifecycleIntegrationTest {
                 new GreenrobotDomainEventPublisher(eventBus)
         );
         campaignListener = new CampaignListener(mock(DomainEventSubscriptions.class),
-                campaignLifecycleService, campaignLifecycleService);
+                campaignLifecycleService);
         var subscriptions = new GreenrobotDomainEventSubscriptions(eventBus);
         subscriptions.register(campaignListener);
-        subscriptions.register(questLifecycleEvents);
     }
 
     @AfterEach
     void tearDown() {
         eventBus.unregister(campaignListener);
-        eventBus.unregister(questLifecycleEvents);
     }
 
     @Nested

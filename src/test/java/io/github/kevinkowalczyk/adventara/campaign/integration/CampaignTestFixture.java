@@ -24,7 +24,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestLifecycleEventListener;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.listener.QuestProgressListener;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
@@ -89,8 +88,7 @@ final class CampaignTestFixture {
         // Startup order of the plugin: quest definitions are stored before any player data is loaded.
         new QuestDefinitionSynchronizer(questCatalog, persistence.daos.questDefinitions).synchronize();
 
-        subscriptions.register(new CampaignListener(subscriptions, campaignLifecycle, campaignLifecycle));
-        subscriptions.register(new QuestLifecycleEventListener(subscriptions, questLifecycle));
+        subscriptions.register(new CampaignListener(subscriptions, campaignLifecycle));
         subscriptions.register(new QuestProgressListener(subscriptions, questProgress));
     }
 

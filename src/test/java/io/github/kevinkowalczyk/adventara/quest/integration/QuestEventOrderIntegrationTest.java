@@ -8,10 +8,8 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlockedEvent;
@@ -154,7 +152,7 @@ class QuestEventOrderIntegrationTest {
             recorder.events.clear();
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, TIMBER));
+            quests.lifecycle.interact(player, TIMBER);
 
             // Assert
             assertThat(recorder.events).containsExactly(
@@ -204,7 +202,7 @@ class QuestEventOrderIntegrationTest {
     }
 
     private void talkToTheMiner() {
-        quests.eventBus.post(new NpcInteractionEvent(player, TIMBER, NpcId.of("miner")));
+        quests.lifecycle.interactAtNpc(player, TIMBER, NpcId.of("miner"));
     }
 
     private void breakLogs(int amount) {
@@ -217,8 +215,8 @@ class QuestEventOrderIntegrationTest {
     private void activateTheSuppliesQuest() {
         talkToTheMiner();
         breakLogs(REQUIRED_LOGS);
-        quests.eventBus.post(new QuestInteractionEvent(player, TIMBER));
-        quests.eventBus.post(new QuestInteractionEvent(player, SUPPLIES));
+        quests.lifecycle.interact(player, TIMBER);
+        quests.lifecycle.interact(player, SUPPLIES);
     }
 
     /** Records quest events as short strings, in delivery order. */

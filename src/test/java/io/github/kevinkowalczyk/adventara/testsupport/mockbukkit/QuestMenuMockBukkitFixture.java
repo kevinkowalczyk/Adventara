@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
@@ -70,6 +72,7 @@ public final class QuestMenuMockBukkitFixture {
     public final InMemoryQuestLogRepository questStatusStore = new InMemoryQuestLogRepository();
     public final InMemoryQuestProgressQuery progress = new InMemoryQuestProgressQuery();
     public final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
+    public final RecordingQuestInteractionUseCase interactions = new RecordingQuestInteractionUseCase();
     public final InMemoryRewardItemCatalog rewardItems = new InMemoryRewardItemCatalog();
     public final InMemoryNpcCatalog npcs = new InMemoryNpcCatalog();
     public final InMemoryDeliveryReadiness deliveryReadiness = new InMemoryDeliveryReadiness();
@@ -119,7 +122,7 @@ public final class QuestMenuMockBukkitFixture {
                 new PlayerTaskCoalescer(plugin),
                 new QuestPinStorage(),
                 plugin);
-        actions = new QuestMenuActions(events, tracker, statuses, questCatalog, feedback);
+        actions = new QuestMenuActions(interactions, tracker, statuses, questCatalog, feedback);
         wayfinder = new WayfinderService(plugin, actionbar, events);
         wayfinding = new QuestWayfindingActions(questCatalog, statuses, progress, npcs, wayfinder);
 
@@ -251,6 +254,39 @@ public final class QuestMenuMockBukkitFixture {
         public int carriedAmount(UUID playerId, String item) {
             return amounts.getOrDefault(playerId, Map.of()).getOrDefault(item, 0);
         }
+    }
+
+    /** Records the quest interactions requested by the menus without changing any status. */
+    public static final class RecordingQuestInteractionUseCase implements QuestInteractionUseCase {
+
+        private final List<QuestId> journalCalls = new ArrayList<>();
+        private final List<NpcCall> npcCalls = new ArrayList<>();
+
+        public List<QuestId> journalCalls() {
+            return List.copyOf(journalCalls);
+        }
+
+        public List<NpcCall> npcCalls() {
+            return List.copyOf(npcCalls);
+        }
+
+        @Override
+        public void interact(UUID player, QuestId questId) {
+            journalCalls.add(questId);
+        }
+
+        @Override
+        public void interactAtNpc(UUID player, QuestId questId, NpcId npcId) {
+            npcCalls.add(new NpcCall(player, questId, npcId));
+        }
+
+        @Override
+        public AcceptanceResult acceptFromDialogue(UUID player, QuestId questId) {
+            throw new UnsupportedOperationException("Menus do not accept quests from dialogue");
+        }
+    }
+
+    public record NpcCall(UUID player, QuestId questId, NpcId npcId) {
     }
 
     /** Records the delivery objective selected by the real NPC-menu service. */

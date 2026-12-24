@@ -110,8 +110,7 @@ UUID -> QuestLog (quest key -> QuestStatus, pending events)
 - completing the objectives of an active quest moves it to `READY` inside the progress recording (no lifecycle decision is needed);
 - interaction completes `READY -> COMPLETED` only when campaign scope permits it.
 
-`QuestLifecycleEventListener` in `quest.infrastructure.listener` translates the
-interaction events into use-case calls, so the lifecycle itself is tested without an
-event bus. The status subsystem records those decisions and exposes
+Quest menus and dialogue call `QuestInteractionUseCase` directly, so the lifecycle itself
+is tested without an event bus. The status subsystem records those decisions and exposes
 them to other features. It does not replicate the rules, which prevents lifecycle policy
 from diverging between cache and database code.

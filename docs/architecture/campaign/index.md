@@ -58,7 +58,7 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 | --- | --- | --- |
 | `PlayerCampaignStateReader` | read-only status, status snapshots and tracked campaign | guidance, menu, achievements, quest scope |
 | `PlayerQuestScopeQuery` | visible and playable quest sets | quest/NPC menus, NPC offers, quest playability adapter |
-| `CampaignInteractionUseCase` | start an available or track an in-progress campaign | menu controller, `CampaignListener` |
+| `CampaignInteractionUseCase` | start an available or track an in-progress campaign | menu controller |
 | `CampaignUntrackingUseCase` | clear matching story selection | story menu |
 | `CampaignCompletionUseCase` | complete the campaign of a completed final quest | `CampaignListener` (`QuestCompletedEvent`) |
 | `CampaignUnlockUseCase` | make campaigns with met requirements available | `PlayerDataLoader` |

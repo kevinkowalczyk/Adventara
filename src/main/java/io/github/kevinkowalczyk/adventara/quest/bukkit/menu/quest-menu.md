@@ -2,7 +2,7 @@
 
 The quest journal, the quest detail view and the NPC quest menu are built on the shared menu kit
 (`bukkit.gui`, see `docs/architecture/gui/menu-kit.md`). Quest lifecycle decisions stay in the
-application layer; the menus only prepare views and publish the existing interaction events.
+application layer; the menus only prepare views and call its inbound ports.
 
 ## Components
 
@@ -27,9 +27,9 @@ application layer; the menus only prepare views and publish the existing interac
 | Right | pin / unpin (active or pinned quests); active quests of the tracked story are on the sidebar automatically, glint and say "On sidebar with your story", and offer no toggle | same |
 | Shift-left | accept (available) / claim (ready) | accept (also locked quests this NPC unlocks) / claim / deliver |
 
-Accepting and claiming publish `QuestInteractionEvent` (journal) or `NpcInteractionEvent` (NPC
-menu) exactly as before; `QuestLifecycleEventListener` delegates them to the lifecycle. The
-outcome is read back from `QuestStatusQuery` to choose the feedback. Tracking reports a
+Accepting and claiming call `QuestInteractionUseCase`: `interact` (journal) or `interactAtNpc` (NPC
+menu). The outcome is read back from `QuestStatusQuery` to choose the feedback. If the use case throws,
+`QuestMenuActions` logs it, gives the feedback for the resulting status and redraws the menu. Tracking reports a
 `TrackingResult` through a callback in the player's context.
 
 ## Execution

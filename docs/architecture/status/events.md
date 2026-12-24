@@ -2,24 +2,22 @@
 
 > Part of the [Quest Status documentation](index.md).
 
-The `quest.domain.events.status` package contains both input events and lifecycle
-notifications. Core services use `DomainEventPublisher`; listeners declare
+The `quest.domain.events.status` package contains lifecycle notifications: facts about
+transitions that have happened. Core services use `DomainEventPublisher`; listeners declare
 `@Subscribe` methods registered through their own lifecycle hooks. The shared greenrobot adapter dispatches synchronously on the
 publishing thread.
 
-## Interaction events
+## Player interactions are commands
 
-### `QuestInteractionEvent`
+Selecting a quest is not an event. Quest menus call `QuestInteractionUseCase` directly:
 
-Represents a player selecting a quest, normally from a menu. The quest lifecycle interprets the current status:
+- `interact` (journal) activates an `UNLOCKED` quest and completes a `READY` one; every other status does nothing;
+- `interactAtNpc` (NPC menu) also uses the NPC in `RequirementContext`, so a locked NPC quest is unlocked only through
+  the correct character.
 
-- `UNLOCKED` activates the quest;
-- `READY` completes it;
-- every other status does nothing.
-
-### `NpcInteractionEvent`
-
-Carries player, quest key, and NPC ID. The lifecycle uses the NPC in `RequirementContext`, allowing a locked NPC quest to be unlocked only through the correct character. An already-unlocked quest is activated, and a ready quest is completed.
+Because the call does not go through the bus, the events of a completion are delivered at once: rewards and the
+campaign final-quest check run before dependent quests are unlocked. Interactions are not events, so the player
+debug log does not show them; it still shows the resulting lifecycle events.
 
 ## Lifecycle events
 
@@ -65,6 +63,6 @@ Consumers that need business meaning should prefer semantic events. A generic st
 
 ## Threading rule
 
-The event bus does not move work to the Bukkit main thread. Normal quest interaction and progress events already originate there. Login post-processing explicitly uses `PlatformTaskScheduler` before publishing unlock-related events.
+The event bus does not move work to the Bukkit main thread. Normal quest interactions and progress events already originate there. Login post-processing explicitly uses `PlatformTaskScheduler` before publishing unlock-related events.
 
 Any future asynchronous producer must perform the same transfer before invoking lifecycle paths whose subscribers use Bukkit APIs.

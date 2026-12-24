@@ -7,7 +7,6 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
@@ -49,7 +48,7 @@ class QuestLifecycleServiceIntegrationTest {
     }
 
     @Nested
-    class InteractionEvent {
+    class Interaction {
 
         @Test
         void activatesAnUnlockedQuest() {
@@ -58,7 +57,7 @@ class QuestLifecycleServiceIntegrationTest {
             QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.UNLOCKED);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);
@@ -71,7 +70,7 @@ class QuestLifecycleServiceIntegrationTest {
             QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.READY);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.COMPLETED);
@@ -84,7 +83,7 @@ class QuestLifecycleServiceIntegrationTest {
             QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.LOCKED);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.LOCKED);
@@ -97,7 +96,7 @@ class QuestLifecycleServiceIntegrationTest {
             QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.ACTIVE);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);
@@ -110,7 +109,7 @@ class QuestLifecycleServiceIntegrationTest {
             QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.READY);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.COMPLETED);
@@ -124,7 +123,7 @@ class QuestLifecycleServiceIntegrationTest {
             QuestStatusSetup.put(quests.statusStore, player, FIRST_QUEST, QuestStatus.ACTIVE);
 
             // Act
-            quests.eventBus.post(new QuestInteractionEvent(player, FIRST_QUEST));
+            quests.lifecycle.interact(player, FIRST_QUEST);
 
             // Assert
             assertThat(quests.statusQuery.statusOf(player, FIRST_QUEST)).contains(QuestStatus.ACTIVE);

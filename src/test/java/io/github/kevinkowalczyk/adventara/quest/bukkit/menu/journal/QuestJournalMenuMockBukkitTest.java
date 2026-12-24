@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.detail.QuestDetailMenu;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -129,8 +128,7 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
             dispatchClick(player, 10, ClickType.SHIFT_LEFT);
 
             // Assert
-            assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                    .extracting(QuestInteractionEvent::getQuestId)
+            assertThat(fixture.interactions.journalCalls())
                     .containsExactly(QuestId.of("claim_logs"));
 
             // Act
@@ -146,8 +144,7 @@ class QuestJournalMenuMockBukkitTest extends MockBukkitTestBase {
             dispatchClick(player, 10, ClickType.SHIFT_LEFT);
 
             // Assert
-            assertThat(fixture.events.eventsOf(QuestInteractionEvent.class))
-                    .extracting(QuestInteractionEvent::getQuestId)
+            assertThat(fixture.interactions.journalCalls())
                     .containsExactly(QuestId.of("claim_logs"), QuestId.of("accept_logs"));
         }
     }

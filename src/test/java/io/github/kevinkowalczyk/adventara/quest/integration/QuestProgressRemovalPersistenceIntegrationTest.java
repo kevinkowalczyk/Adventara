@@ -6,8 +6,6 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.NpcInteractionEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestInteractionEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
@@ -71,7 +69,7 @@ class QuestProgressRemovalPersistenceIntegrationTest {
 
             // The quest is reset and accepted again before the removal reached the database.
             quests.statusAdministration.forceStatus(player, QUEST, QuestStatus.UNLOCKED);
-            quests.eventBus.post(new QuestInteractionEvent(player, QUEST));
+            quests.lifecycle.interact(player, QUEST);
             breakLogs(3);
 
             // Act
@@ -88,8 +86,8 @@ class QuestProgressRemovalPersistenceIntegrationTest {
 
     private void acceptTheTimberQuest() {
         PlayerLogins.login(quests.logins, player);
-        quests.eventBus.post(new NpcInteractionEvent(player, QUEST, NpcId.of("miner")));
-        quests.eventBus.post(new QuestInteractionEvent(player, QUEST));
+        quests.lifecycle.interactAtNpc(player, QUEST, NpcId.of("miner"));
+        quests.lifecycle.interact(player, QUEST);
         assertThat(quests.statusQuery.statusOf(player, QUEST)).contains(QuestStatus.ACTIVE);
     }
 
