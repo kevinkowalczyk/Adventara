@@ -9,7 +9,9 @@ import io.github.kevinkowalczyk.adventara.testsupport.TestRewardItemTypeCatalog;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.DefaultDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.config.CampaignConfig;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.mapper.CampaignMapper;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.parser.YamlCampaignParserImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
@@ -41,8 +43,9 @@ import java.util.function.Function;
 public final class BundledContent {
     final List<QuestConfig> questConfigs = DefaultDefinitionConfig.QUEST_FILES.stream()
             .map(file -> read("quests/" + file, input -> new YamlQuestParserImpl().parse(input))).toList();
-    final List<Campaign> campaigns = DefaultDefinitionConfig.CAMPAIGN_FILES.stream()
+    final List<CampaignConfig> campaignConfigs = DefaultDefinitionConfig.CAMPAIGN_FILES.stream()
             .map(file -> read("campaigns/" + file, input -> new YamlCampaignParserImpl().parse(input))).toList();
+    final List<Campaign> campaigns = campaignConfigs.stream().map(new CampaignMapper()::map).toList();
     final List<DialogueConfig> dialogueConfigs = DefaultDefinitionConfig.DIALOGUE_FILES.stream()
             .map(file -> read("dialogues/" + file, input -> new DialogueParserYamlImpl().parse(input))).toList();
     final List<EncounterConfig> encounters = DefaultDefinitionConfig.ENCOUNTER_FILES.stream()
@@ -81,7 +84,7 @@ public final class BundledContent {
     /** Exposes shipped campaigns without an infrastructure mock or a fixed list of IDs. */
     public CampaignRepository campaignRepository() {
         var standalone = new HashSet<>(quests.keySet());
-        campaigns.forEach(campaign -> standalone.removeAll(campaign.getQuests()));
+        campaigns.forEach(campaign -> standalone.removeAll(campaign.quests()));
         return new InMemoryCampaignRepository(campaigns, standalone);
     }
 

@@ -312,40 +312,36 @@ class CampaignLifecycleIntegrationTest {
      * campaign-gated and ungated unlock paths.
      */
     private static Campaign startCampaign() {
-        Completion completion = new Completion();
-        completion.setFinalQuest(START_QUEST);
+        Completion completion = new Completion(START_QUEST);
 
-        Campaign campaign = new Campaign();
-        campaign.setId(START_CAMPAIGN_ID);
-        campaign.setName("Starter campaign");
-        campaign.setQuests(List.of(START_QUEST));
-        campaign.setCompletion(completion);
-        return campaign;
+        return Campaign.builder()
+                .id(START_CAMPAIGN_ID)
+                .name("Starter campaign")
+                .quests(List.of(START_QUEST))
+                .completion(completion)
+                .build();
     }
 
     private static Campaign secondCampaign() {
-        Completion completion = new Completion();
-        completion.setFinalQuest(SECOND_QUEST);
+        Completion completion = new Completion(SECOND_QUEST);
 
-        Campaign campaign = new Campaign();
-        campaign.setId(SECOND_CAMPAIGN_ID);
-        campaign.setName("Second campaign");
-        campaign.setQuests(List.of(SECOND_QUEST));
-        campaign.setCompletion(completion);
-        return campaign;
+        return Campaign.builder()
+                .id(SECOND_CAMPAIGN_ID)
+                .name("Second campaign")
+                .quests(List.of(SECOND_QUEST))
+                .completion(completion)
+                .build();
     }
 
     private static Campaign followUpCampaign() {
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign(START_CAMPAIGN_ID);
+        CampaignRequirement requirement = new CampaignRequirement(CampaignType.CAMPAIGN_COMPLETED, START_CAMPAIGN_ID);
 
-        Campaign campaign = new Campaign();
-        campaign.setId(FOLLOW_UP_CAMPAIGN_ID);
-        campaign.setName("Follow-up campaign");
-        campaign.setRequirements(List.of(requirement));
-        campaign.setQuests(List.of(FOLLOW_UP_QUEST));
-        return campaign;
+        return Campaign.builder()
+                .id(FOLLOW_UP_CAMPAIGN_ID)
+                .name("Follow-up campaign")
+                .requirements(List.of(requirement))
+                .quests(List.of(FOLLOW_UP_QUEST))
+                .build();
     }
 
     private static Quest quest(String name) {

@@ -54,7 +54,7 @@ public class CampaignHubBanner implements HubBannerProvider {
         }
 
         Campaign campaign = tracked.get();
-        List<QuestId> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
+        List<QuestId> quests = campaign.quests();
         Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player).statuses();
         int completed = (int) quests.stream()
                 .filter(quest -> statuses.get(quest) == QuestStatus.COMPLETED)
@@ -68,7 +68,7 @@ public class CampaignHubBanner implements HubBannerProvider {
         presentation.highlightedStep().ifPresentOrElse(
                 step -> lore.text(NEXT + step, MenuColor.READY),
                 () -> lore.text(presentation.statusText()));
-        return new HubBanner(displayName(campaign), lore.build(), presentation.highlightedStep().isPresent());
+        return new HubBanner(campaign.name(), lore.build(), presentation.highlightedStep().isPresent());
     }
 
     @Override
@@ -81,10 +81,5 @@ public class CampaignHubBanner implements HubBannerProvider {
         Optional.ofNullable(storyOpeners.getIfAvailable()).ifPresentOrElse(
                 opener -> opener.openTracked(player, parent),
                 () -> feedback.error(player, MenuFeedback.UNAVAILABLE));
-    }
-
-    private static String displayName(Campaign campaign) {
-        String name = campaign.getName();
-        return name == null || name.isBlank() ? campaign.getId().value() : name;
     }
 }

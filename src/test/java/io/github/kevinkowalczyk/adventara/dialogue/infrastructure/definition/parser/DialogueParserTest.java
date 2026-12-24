@@ -11,7 +11,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.condition.Encoun
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueChoiceConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.exception.DialogueParseException;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.mapper.DialogueMapper;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -292,7 +292,7 @@ class DialogueParserTest {
             // Assert
             assertThat(thrown)
                     .as("malformed YAML should be reported as a dialogue parse error")
-                    .isInstanceOf(DialogueParseException.class);
+                    .isInstanceOf(DefinitionParseException.class);
         }
 
         @Test
@@ -314,7 +314,7 @@ class DialogueParserTest {
             // Assert
             assertThat(thrown)
                     .as("duplicate node keys must not silently overwrite earlier dialogue content")
-                    .isInstanceOf(DialogueParseException.class);
+                    .isInstanceOf(DefinitionParseException.class);
         }
     }
 

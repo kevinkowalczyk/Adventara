@@ -46,7 +46,7 @@ class StoryDialogueFlowTest {
         void givesSelectedAcceptanceToFreshAndAlreadyUnlockedPlayers() {
             Set<QuestId> completed = new HashSet<>();
             for (var campaign : storyOrder()) {
-                for (QuestId id : campaign.getQuests()) {
+                for (QuestId id : campaign.quests()) {
                     if (content.quests.get(id).method() == Availability.DIALOGUE) {
                         for (QuestStatus status : List.of(QuestStatus.LOCKED, QuestStatus.UNLOCKED)) {
                             // Arrange
@@ -74,7 +74,7 @@ class StoryDialogueFlowTest {
             Set<QuestId> completed = new HashSet<>();
             var menus = new DialogueQuestMenuQueryService(content.npcDialogues());
             for (var campaign : storyOrder()) {
-                for (QuestId id : campaign.getQuests()) {
+                for (QuestId id : campaign.quests()) {
                     for (QuestStatus status : QuestStatus.values()) {
                         ConditionContext context = context(completed, id.value(), status, EncounterStatus.INCOMPLETE);
 
@@ -117,7 +117,7 @@ class StoryDialogueFlowTest {
                     content.encounters.stream().map(encounter -> encounter.getId()).toList());
             Set<QuestId> completed = new HashSet<>();
             for (var campaign : storyOrder()) {
-                for (QuestId id : campaign.getQuests()) {
+                for (QuestId id : campaign.quests()) {
                     if (encounters.containsKey(id.value())) {
                         for (EncounterStatus encounterStatus : List.of(EncounterStatus.INCOMPLETE,
                                 EncounterStatus.FAILED, EncounterStatus.COMPLETED)) {
@@ -157,7 +157,7 @@ class StoryDialogueFlowTest {
             assertThat(content.quests.values()).allSatisfy(quest ->
                     assertThat(quest.description()).doesNotMatch(uiInstructions));
             assertThat(content.campaigns).allSatisfy(campaign ->
-                    assertThat(campaign.getDescription()).doesNotMatch(uiInstructions));
+                    assertThat(campaign.description()).doesNotMatch(uiInstructions));
             assertThat(content.dialogues.values()).allSatisfy(dialogue ->
                     assertThat(dialogue.nodes().values()).allSatisfy(node ->
                             assertThat(node.text()).doesNotMatch(uiInstructions)));
@@ -172,7 +172,7 @@ class StoryDialogueFlowTest {
             Campaign next = remaining.stream().filter(campaign ->
                     CampaignRequirementEvaluator.areMet(campaign, states)).findFirst().orElseThrow();
             ordered.add(next);
-            states.put(next.getId(), CampaignStatus.COMPLETED);
+            states.put(next.id(), CampaignStatus.COMPLETED);
             remaining.remove(next);
         }
         return ordered;

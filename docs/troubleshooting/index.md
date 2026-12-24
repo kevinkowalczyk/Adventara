@@ -7,6 +7,11 @@
 3. Vergleiche Enum-Werte mit der jeweiligen Referenz.
 4. Prüfe, ob referenzierte Quest-, Kampagnen- und NPC-IDs existieren.
 5. Stelle sicher, dass die Datei auf `.yml` endet und im richtigen Ordner liegt.
+6. Schreibe ganze Zahlen ohne Anführungszeichen (`amount: 5`, nicht `amount: "5"`) und
+   verwende jeden Schlüssel pro Ebene nur einmal.
+
+Eine Datei mit solchen Fehlern wird übersprungen. Verweist eine Kampagne auf eine
+übersprungene Quest, startet das Plugin nicht; behebe zuerst den früheren Fehler im Log.
 
 ## Eine Quest erscheint nicht
 

@@ -74,12 +74,11 @@ class CampaignTransitionNotificationServiceTest {
         @Test
         void producesOneCombinedCompletionNotice() {
             // Arrange
-            Campaign campaign = new Campaign();
-            campaign.setId(CampaignId.of(CAMPAIGN_ID));
-            campaign.setName("Ashwood Alarm");
-            Completion completion = new Completion();
-            completion.setFinalQuest(QuestId.of("last_watch"));
-            campaign.setCompletion(completion);
+            Campaign campaign = Campaign.builder()
+                    .id(CampaignId.of(CAMPAIGN_ID))
+                    .name("Ashwood Alarm")
+                    .completion(new Completion(QuestId.of("last_watch")))
+                    .build();
             when(campaignRepository.findById(CampaignId.of(CAMPAIGN_ID))).thenReturn(Optional.of(campaign));
             Quest finalQuest = Quest.builder()
                     .id(QuestId.of("last_watch"))

@@ -2,7 +2,6 @@ package io.github.kevinkowalczyk.adventara.campaign.application.service;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidance;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignOverviewEntry;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignOverviewQuery;
@@ -66,10 +65,9 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
             Map<QuestId, QuestStatus> questStatusSnapshot,
             Optional<String> nextGuidanceStep
     ) {
-        CampaignId campaignId = campaign.getId();
+        CampaignId campaignId = campaign.id();
         CampaignStatus status = campaignStatuses.getOrDefault(campaignId, CampaignStatus.LOCKED);
-        List<QuestId> questIds = campaign.getQuests() == null
-                ? List.of() : List.copyOf(campaign.getQuests());
+        List<QuestId> questIds = campaign.quests();
         int completedCount = (int) questIds.stream()
                 .filter(questId -> questStatusSnapshot.get(questId) == QuestStatus.COMPLETED)
                 .count();
@@ -83,10 +81,10 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
                 : List.of();
         return new CampaignOverviewEntry(
                 campaignId,
-                displayName(campaign),
+                campaign.name(),
                 status,
                 isTracked,
-                campaign.getDescription() == null ? "" : campaign.getDescription(),
+                campaign.description(),
                 completedCount,
                 questIds.size(),
                 nextStep,
@@ -98,21 +96,13 @@ public class CampaignOverviewQueryService implements CampaignOverviewQuery {
             Map<CampaignId, CampaignStatus> campaignStatuses
     ) {
         return CampaignRequirementEvaluator.unmet(campaign, campaignStatuses).stream()
-                .map(requirement -> campaignName(requirement.getCampaign()))
+                .map(requirement -> campaignName(requirement.campaign()))
                 .toList();
     }
 
     private String campaignName(CampaignId campaignId) {
         return campaigns.findById(campaignId)
-                .map(CampaignOverviewQueryService::displayName)
+                .map(Campaign::name)
                 .orElse(campaignId.value());
-    }
-
-    private static String displayName(Campaign campaign) {
-        return displayQuestName(campaign.getName(), campaign.getId().value());
-    }
-
-    private static String displayQuestName(String name, String fallback) {
-        return name == null || name.isBlank() ? fallback : name;
     }
 }

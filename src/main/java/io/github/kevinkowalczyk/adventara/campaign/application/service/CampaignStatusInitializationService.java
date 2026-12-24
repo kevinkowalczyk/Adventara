@@ -27,7 +27,7 @@ public class CampaignStatusInitializationService implements CampaignStatusInitia
                 .map(log -> log.statuses().statuses().keySet())
                 .orElseGet(Set::of);
         List<CampaignId> missing = campaignRepository.findAll().stream()
-                .map(Campaign::getId)
+                .map(Campaign::id)
                 .filter(campaignId -> !known.contains(campaignId))
                 .toList();
 

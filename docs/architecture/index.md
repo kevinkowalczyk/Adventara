@@ -7,6 +7,7 @@ systems work. Pages describe the implementation and its design trade-offs.
 
 - [Domain event transport](./domain-events.md)
 - [Ports and adapters conventions](./ports-and-adapters.md)
+- [Definition loading](./definition-loading.md)
 - [Shared cache concurrency decisions](./cache-concurrency.md)
 - [Platform execution contexts](./execution-contexts.md)
 - [Notification delivery](./notifications.md)

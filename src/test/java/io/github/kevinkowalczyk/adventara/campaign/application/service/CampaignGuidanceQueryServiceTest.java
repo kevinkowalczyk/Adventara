@@ -607,10 +607,10 @@ class CampaignGuidanceQueryServiceTest {
     }
 
     private static Campaign campaign(String id) {
-        Campaign campaign = new Campaign();
-        campaign.setId(CampaignId.of(id));
-        campaign.setName(id);
-        return campaign;
+        return Campaign.builder()
+                .id(CampaignId.of(id))
+                .name(id)
+                .build();
     }
 
     private static final class FakeReadiness implements PlayerDataReadinessQuery {

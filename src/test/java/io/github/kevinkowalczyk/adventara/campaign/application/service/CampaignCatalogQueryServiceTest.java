@@ -64,10 +64,10 @@ class CampaignCatalogQueryServiceTest {
     }
 
     private static Campaign campaign(String id, String name, List<String> quests) {
-        Campaign campaign = new Campaign();
-        campaign.setId(CampaignId.of(id));
-        campaign.setName(name);
-        campaign.setQuests(quests.stream().map(QuestId::of).toList());
-        return campaign;
+        return Campaign.builder()
+                .id(CampaignId.of(id))
+                .name(name)
+                .quests(quests.stream().map(QuestId::of).toList())
+                .build();
     }
 }

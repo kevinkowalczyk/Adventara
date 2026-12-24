@@ -28,7 +28,7 @@ public class CampaignCatalogQueryService implements CampaignCatalogQuery {
         List<Campaign> all = campaigns.findAll();
         for (int order = 0; order < all.size(); order++) {
             Campaign campaign = all.get(order);
-            if (campaign.getId().equals(campaignId)) {
+            if (campaign.id().equals(campaignId)) {
                 return Optional.of(summary(campaign, order));
             }
         }
@@ -36,9 +36,6 @@ public class CampaignCatalogQueryService implements CampaignCatalogQuery {
     }
 
     private static CampaignSummary summary(Campaign campaign, int order) {
-        String name = campaign.getName() == null || campaign.getName().isBlank()
-                ? campaign.getId().value() : campaign.getName();
-        List<QuestId> quests = campaign.getQuests() == null ? List.of() : campaign.getQuests();
-        return new CampaignSummary(campaign.getId(), name, order, quests);
+        return new CampaignSummary(campaign.id(), campaign.name(), order, campaign.quests());
     }
 }

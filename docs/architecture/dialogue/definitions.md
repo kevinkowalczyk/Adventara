@@ -40,11 +40,11 @@ a quest ID; encounter start needs an encounter ID. Optional `condition` blocks c
 
 `AppConfig.dialogueResourceNames` creates the data directory, optionally installs missing bundled definitions through `DefaultDefinitionConfig`, and discovers `.yml` and `.yaml` files in sorted order. With bundled content disabled, the scan excludes bundled file names. Existing files are never overwritten by the default installer.
 
-`DialogueLoaderYamlImpl` reads those files and delegates to `DialogueParserYamlImpl`. The parser binds YAML directly to mutable `DialogueConfig` beans using SnakeYAML's `Constructor`; `nodes` can therefore have arbitrary keys while their values still bind to `DialogueNodeConfig`. Duplicate YAML keys are rejected.
+`DialogueLoaderYamlImpl` reads those files and delegates to `DialogueParserYamlImpl`. The parser binds YAML to mutable `DialogueConfig` beans with the [shared parsing rules](../definition-loading.md); `nodes` can therefore have arbitrary keys while their values still bind to `DialogueNodeConfig`. Duplicate YAML keys are rejected.
 
 The config beans retain `action`, quest and encounter `status`, and skill `type` as strings. An unknown value can pass parsing and receive a precise validation error at its dialogue or choice location. Binding these fields directly to enums would fail earlier with a less contextual parse exception. The runtime model still uses enums after validation.
 
-Syntax or binding failures become `DialogueParseException`. The loader logs and skips such a file; file I/O errors propagate to the registry. A skipped dialogue referenced by an NPC will later fail repository construction as an unknown dialogue ID. An unreferenced malformed file can leave the server with an incomplete catalogue, so parse logs matter.
+Syntax or binding failures become `DefinitionParseException`. The loader logs and skips such a file; file I/O errors propagate to the registry. A skipped dialogue referenced by an NPC will later fail repository construction as an unknown dialogue ID. An unreferenced malformed file can leave the server with an incomplete catalogue, so parse logs matter.
 
 ## Validation before mapping
 

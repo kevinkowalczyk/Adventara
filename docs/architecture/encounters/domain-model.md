@@ -112,6 +112,6 @@ while an attacker remains alive.
 implementation delegates delivery to the notification subsystem. The service
 does not need a `Player` object to report an outcome through the request listener.
 
-`EncounterException` and `EncounterParseException` describe configuration/startup
+`EncounterException` and the shared `DefinitionParseException` describe configuration/startup
 failures. Runtime spawn failures travel through completion stages; they are not
 reinterpreted as configuration validation results.

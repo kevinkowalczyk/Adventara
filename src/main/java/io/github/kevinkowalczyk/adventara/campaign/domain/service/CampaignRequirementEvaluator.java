@@ -34,20 +34,15 @@ public final class CampaignRequirementEvaluator {
     public static List<CampaignRequirement> unmet(Campaign campaign, Map<CampaignId, CampaignStatus> statuses) {
         Objects.requireNonNull(campaign, "campaign");
         Objects.requireNonNull(statuses, "statuses");
-        List<CampaignRequirement> requirements = campaign.getRequirements();
 
-        if (requirements == null) {
-            return List.of();
-        }
-
-        return requirements.stream()
+        return campaign.requirements().stream()
                 .filter(requirement -> !isMet(requirement, statuses))
                 .toList();
     }
 
     private static boolean isMet(CampaignRequirement requirement, Map<CampaignId, CampaignStatus> statuses) {
-        return switch (requirement.getType()) {
-            case CAMPAIGN_COMPLETED -> statuses.get(requirement.getCampaign()) == CampaignStatus.COMPLETED;
+        return switch (requirement.type()) {
+            case CAMPAIGN_COMPLETED -> statuses.get(requirement.campaign()) == CampaignStatus.COMPLETED;
         };
     }
 }

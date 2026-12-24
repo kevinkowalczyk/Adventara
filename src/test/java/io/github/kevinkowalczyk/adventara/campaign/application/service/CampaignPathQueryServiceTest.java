@@ -15,7 +15,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -56,7 +55,6 @@ class CampaignPathQueryServiceTest {
 
         // Act
         statuses.put(player, QuestId.of("defend"), QuestStatus.COMPLETED);
-        campaign.getQuests().clear();
 
         // Assert
         assertThat(path.nodes()).hasSize(4);
@@ -76,25 +74,16 @@ class CampaignPathQueryServiceTest {
     }
 
     @Test
-    void unknownCampaignHasNoPathAndMissingNameUsesId() {
+    void unknownCampaignHasNoPath() {
         // Act & Assert
         assertThat(query.pathOf(player, CampaignId.of("unknown"))).isEmpty();
-
-        // Arrange
-        campaign.setName(null);
-
-        // Act
-        CampaignPath path = query.pathOf(player, CampaignId.of("alarm")).orElseThrow();
-
-        // Assert
-        assertThat(path.name()).isEqualTo("alarm");
     }
 
     private static Campaign campaign() {
-        Campaign campaign = new Campaign();
-        campaign.setId(CampaignId.of("alarm"));
-        campaign.setName("The Ashwood Alarm");
-        campaign.setQuests(new ArrayList<>(List.of(QuestId.of("defend"), QuestId.of("timber"), QuestId.of("missing"), QuestId.of("nameless"))));
-        return campaign;
+        return Campaign.builder()
+                .id(CampaignId.of("alarm"))
+                .name("The Ashwood Alarm")
+                .quests(List.of(QuestId.of("defend"), QuestId.of("timber"), QuestId.of("missing"), QuestId.of("nameless")))
+                .build();
     }
 }
