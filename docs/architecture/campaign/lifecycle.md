@@ -84,7 +84,7 @@ This separates gameplay eligibility from display focus. A menu can stay concise 
 
 ## Newly added definitions
 
-After persisted player data loads, `PlayerDataLoader` calls `CampaignStatusInitializer.initializeMissing`, which compares cached campaign IDs with the current repository. Missing campaign definitions are inserted through `CampaignStatusRepository` with `LOCKED` status and added to the store without marking the player dirty; persistence failures propagate to the coordinated login. Eligibility is evaluated in the player's owning execution context through
+After persisted player data loads, `CampaignPlayerLoadParticipantAdapter` calls `CampaignStatusInitializer.initializeMissing`, which compares cached campaign IDs with the current repository. Missing campaign definitions are inserted through `CampaignStatusRepository` with `LOCKED` status and added to the store without marking the player dirty; persistence failures propagate to the coordinated login. Eligibility is evaluated in the player's owning execution context through
 `PlatformTaskScheduler.executeForPlayer(...)`. See [platform execution contexts](../execution-contexts.md).
 
 This supports adding campaigns between server versions without resetting existing player progress. Existing statuses are preserved because cache initialization uses put-if-absent semantics and database inserts use conflict-do-nothing semantics.

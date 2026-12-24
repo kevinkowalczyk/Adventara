@@ -135,7 +135,8 @@ data. No database work runs under the cache-generation guard.
 
 ## Shutdown and definition registration
 
-`PluginShutdown` explicitly calls `EncounterSessionTermination.shutdownSessions` and waits
+`PluginShutdown` reaches `EncounterSessionTermination.shutdownSessions` through the encounter
+`PlayerSessionEndParticipant` and waits
 for result application before persistence snapshots. It does not wait for entity
 removal. The session coordinator depends on the result listener, which therefore
 remains registered while results are emitted. The coordinator's own `@PreDestroy`

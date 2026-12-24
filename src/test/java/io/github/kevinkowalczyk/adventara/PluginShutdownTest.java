@@ -1,77 +1,99 @@
 package io.github.kevinkowalczyk.adventara;
 
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.cache.persistence.AchievementPersistenceService;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.persistence.CampaignLogPersistenceService;
-import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
-import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.persistence.QuestLogPersistenceService;
-import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
-import io.github.kevinkowalczyk.adventara.testsupport.EncounterTestSupport;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerSessionEndParticipant;
+import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 
 class PluginShutdownTest {
 
+    private final PlayerDataPart first = mock(PlayerDataPart.class);
+    private final PlayerDataPart second = mock(PlayerDataPart.class);
+    private final PlayerSessionEndParticipant participant = mock(PlayerSessionEndParticipant.class);
+    private final PluginShutdown shutdown = new PluginShutdown(List.of(first, second), List.of(participant));
+
     @Test
-    void preDestroyAttemptsEveryPersistenceAreaWhenOneAreaFails() {
+    void savesEveryPartAfterTheSessionWork() {
         // Arrange
-        QuestLogPersistenceService questLogService = mock(QuestLogPersistenceService.class);
-        SkillPersistenceService skillService = mock(SkillPersistenceService.class);
-        CampaignLogPersistenceService campaignService = mock(CampaignLogPersistenceService.class);
-        PlayerDiscoveryPersistenceService discoveryService =
-                mock(PlayerDiscoveryPersistenceService.class);
-        EncounterPersistenceService encounters = mock(EncounterPersistenceService.class);
-        AchievementPersistenceService achievements = mock(AchievementPersistenceService.class);
-        EncounterSessionTermination runtime = EncounterTestSupport.noActiveEncounters();
-        PluginShutdown shutdown = new PluginShutdown(
-                questLogService,
-                skillService,
-                campaignService,
-                discoveryService,
-                encounters,
-                achievements,
-                runtime
-        );
-        doThrow(new IllegalStateException("quest log save failed"))
-                .when(questLogService).saveAll();
+        when(participant.beforeShutdownSave()).thenReturn(CompletableFuture.completedStage(null));
 
         // Act
         shutdown.preDestroy();
 
         // Assert
-        verify(questLogService).saveAll();
-        verify(skillService).saveAll();
-        verify(campaignService).saveAll();
-        verify(discoveryService).saveAll();
-        var order = inOrder(runtime, encounters, achievements);
-        order.verify(runtime).shutdownSessions();
-        order.verify(encounters).saveAll();
-        order.verify(achievements).saveAll();
+        var order = inOrder(participant, first, second);
+        order.verify(participant).beforeShutdownSave();
+        order.verify(first).saveAll();
+        order.verify(second).saveAll();
     }
 
     @Test
-    void preDestroySavesAchievementsEvenWhenAnEarlierAreaFails() {
+    void waitsForTheSessionWorkToFinishBeforeSaving() {
         // Arrange
-        EncounterSessionTermination runtime = EncounterTestSupport.noActiveEncounters();
-        AchievementPersistenceService achievements = mock(AchievementPersistenceService.class);
-        PluginShutdown shutdown = new PluginShutdown(
-                mock(QuestLogPersistenceService.class),
-                mock(SkillPersistenceService.class),
-                mock(CampaignLogPersistenceService.class),
-                mock(PlayerDiscoveryPersistenceService.class),
-                mock(EncounterPersistenceService.class),
-                achievements,
-                runtime
-        );
-        doThrow(new IllegalStateException("encounter outcomes failed"))
-                .when(runtime).shutdownSessions();
+        CompletableFuture<Void> sessionWork =
+                new CompletableFuture<Void>().completeOnTimeout(null, 50, TimeUnit.MILLISECONDS);
+        when(participant.beforeShutdownSave()).thenReturn(sessionWork);
+        AtomicBoolean finishedBeforeSave = new AtomicBoolean();
+        doAnswer(invocation -> {
+            finishedBeforeSave.set(sessionWork.isDone());
+            return null;
+        }).when(first).saveAll();
 
         // Act
         shutdown.preDestroy();
 
         // Assert
-        verify(achievements).saveAll();
+        assertThat(finishedBeforeSave).isTrue();
+    }
+
+    @Test
+    void savesTheRemainingPartsWhenOnePartFails() {
+        // Arrange
+        when(participant.beforeShutdownSave()).thenReturn(CompletableFuture.completedStage(null));
+        doThrow(new IllegalStateException("save failed")).when(first).saveAll();
+
+        // Act
+        shutdown.preDestroy();
+
+        // Assert
+        verify(second).saveAll();
+    }
+
+    @Test
+    void savesEvenWhenAParticipantThrows() {
+        // Arrange
+        doThrow(new IllegalStateException("outcomes failed")).when(participant).beforeShutdownSave();
+
+        // Act
+        shutdown.preDestroy();
+
+        // Assert
+        verify(first).saveAll();
+        verify(second).saveAll();
+    }
+
+    @Test
+    void savesEvenWhenAParticipantsStageFails() {
+        // Arrange
+        when(participant.beforeShutdownSave())
+                .thenReturn(CompletableFuture.failedStage(new IllegalStateException("outcomes failed")));
+
+        // Act
+        shutdown.preDestroy();
+
+        // Assert
+        verify(first).saveAll();
+        verify(second).saveAll();
     }
 }

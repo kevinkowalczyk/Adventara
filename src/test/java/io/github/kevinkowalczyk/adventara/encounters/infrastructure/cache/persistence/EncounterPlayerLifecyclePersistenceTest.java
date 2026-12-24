@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence;
 
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.adapter.EncounterPlayerSessionEndParticipantAdapter;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.PlayerEncounterStatuses;
@@ -56,7 +57,8 @@ class EncounterPlayerLifecyclePersistenceTest {
             new EncounterPersistenceService(cache, dao, worker);
     private final PlayerDataPersistenceService lifecycle = new PlayerDataPersistenceService(
             coordinator, List.of(skills, statuses, campaigns, discoveries, achievements, encounters),
-            EncounterTestSupport.noActiveEncounters(), dirty, worker);
+            List.of(new EncounterPlayerSessionEndParticipantAdapter(EncounterTestSupport.noActiveEncounters())),
+            dirty, worker);
 
     /** Runs the queued database work, including work that the tasks queue themselves. */
     private void runDatabase() {

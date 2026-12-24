@@ -25,7 +25,7 @@ Ports are cut by caller role rather than one interface per method:
 | `NpcQuestDirectory` | playable quests offered or received by an NPC | NPC menu, offer query |
 | `NpcQuestOfferQuery` | actionable default-quest offers of an NPC | campaign guidance |
 | `QuestStatusQuery` | read-only status snapshots | achievements, campaign, dialogue, delivery, menus |
-| `QuestStatusInitializer` | `LOCKED` rows for newly configured quests | `PlayerDataLoader` |
+| `QuestStatusInitializer` | `LOCKED` rows for newly configured quests | `QuestPlayerLoadParticipantAdapter` |
 | `QuestStatusAdministration` | admin override that bypasses the lifecycle | `QuestStatusCommand` |
 | `QuestProgressQuery` | read-only objective-count snapshots | delivery, guidance, journal, sidebar |
 | `QuestProgressRecorder` | apply gameplay facts and deliveries; the log moves quests to `READY` | progress listeners, delivery |

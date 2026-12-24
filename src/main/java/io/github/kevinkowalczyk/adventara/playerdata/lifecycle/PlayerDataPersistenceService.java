@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.playerdata.lifecycle;
 
-import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterSessionTermination;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerSessionEndParticipant;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
@@ -12,7 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 /**
  * Loads, saves and unloads all {@link PlayerDataPart}s of a player as one unit. Every operation
@@ -23,13 +23,13 @@ import org.springframework.stereotype.Service;
  * attempt writes all of them again.</p>
  */
 @Slf4j
-@Service
+@Component
 @RequiredArgsConstructor
 public class PlayerDataPersistenceService {
 
     private final PlayerLoadCoordinator loadCoordinator;
     private final List<PlayerDataPart> parts;
-    private final EncounterSessionTermination encounters;
+    private final List<PlayerSessionEndParticipant> sessionEndParticipants;
     private final PlayerDataCache playerDataCache;
     private final DatabaseWorker worker;
 
@@ -39,9 +39,8 @@ public class PlayerDataPersistenceService {
      * Loads a pending login's data into the caches, then runs {@code reconcile} behind it in the
      * player's queue while the login is still current.
      *
-     * <p>Reconcile is passed in because persistence must not depend on the quest, campaign and
-     * achievement ports; the loader supplies that work. A failing reconcile fails the future but
-     * does not mark the login failed.</p>
+     * <p>Reconcile is passed in by the loader, which runs the load participants. A failing reconcile
+     * fails the future but does not mark the login failed.</p>
      *
      * @param session the pending login started by {@link PlayerLoadCoordinator#beginPendingSession}
      * @param reconcile work to run after the data was published, on the database worker
@@ -180,26 +179,29 @@ public class PlayerDataPersistenceService {
      * @param player the player whose data should be saved and removed
      */
     public CompletableFuture<Void> saveAndRemove(UUID player) {
-        CompletableFuture<Void> encounterOutcomesApplied = new CompletableFuture<>();
+        CompletableFuture<Void> sessionWorkFinished = new CompletableFuture<>();
         // A rejoin either happened before this logout or queues its load behind the save.
         PlayerLoadCoordinator.EndedSession<Void> logout = loadCoordinator.endSessionAndEnqueue(player,
-                session -> encounterOutcomesApplied.thenCompose(ignored ->
+                session -> sessionWorkFinished.thenCompose(ignored ->
                         worker.execute(() -> saveAndUnload(session))));
-        stopEncounters(logout.session(), encounterOutcomesApplied);
+        finishSessionWork(logout.session(), sessionWorkFinished);
         return logout.completion();
     }
 
-    /** Lets running encounters record their results before the final save captures the data. */
-    private void stopEncounters(PlayerLoadCoordinator.Session session, CompletableFuture<Void> outcomesApplied) {
-        Futures.call(() -> encounters.stopForPlayer(session.player(), session.generation())
-                        .toCompletableFuture())
-                .whenComplete((ignored, failure) -> {
-                    if (failure == null) {
-                        outcomesApplied.complete(null);
-                    } else {
-                        outcomesApplied.completeExceptionally(failure);
-                    }
-                });
+    /** Lets the participants apply their results before the final save captures the data. */
+    private void finishSessionWork(PlayerLoadCoordinator.Session session, CompletableFuture<Void> finished) {
+        List<CompletableFuture<Void>> pending = sessionEndParticipants.stream()
+                .map(participant -> Futures.call(() -> participant
+                        .beforeLogoutSave(session.player(), session.generation())
+                        .toCompletableFuture()))
+                .toList();
+        Futures.allOf(pending).whenComplete((ignored, failure) -> {
+            if (failure == null) {
+                finished.complete(null);
+            } else {
+                finished.completeExceptionally(failure);
+            }
+        });
     }
 
     /** Saves the finished login after result processing and removes only clean offline data. */

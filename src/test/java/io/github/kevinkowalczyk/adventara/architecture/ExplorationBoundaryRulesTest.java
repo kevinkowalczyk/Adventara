@@ -19,11 +19,6 @@ class ExplorationBoundaryRulesTest {
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String EXPLORATION = BASE + ".exploration";
 
-    /** Player load, save and shutdown still coordinate the discovery cache persistence. */
-    private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
-            DescribedPredicate.describe("legacy discovery cache persistence service", type ->
-                    type.getPackageName().startsWith(EXPLORATION + ".infrastructure.cache.persistence"));
-
     private static final DescribedPredicate<JavaClass> EXPLORATION_INTERNALS =
             DescribedPredicate.describe(
                     "exploration application services, outbound ports, infrastructure or platform code",
@@ -54,16 +49,14 @@ class ExplorationBoundaryRulesTest {
     @ArchTest
     static final ArchRule otherFeaturesShouldUseExplorationThroughItsPublicSurface = noClasses()
             .that().resideOutsideOfPackages(EXPLORATION + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..", BASE + ".playerdata..")
+                    BASE + ".shared.infrastructure.event..")
             .and().resideOutsideOfPackage(BASE)
             .should().dependOnClassesThat(EXPLORATION_INTERNALS)
             .because("other features use exploration inbound ports, events and domain values");
 
     @ArchTest
-    static final ArchRule playerDataAndShutdownShouldOnlyUseLegacyDiscoveryPersistence = noClasses()
-            .that().resideInAPackage(BASE + ".playerdata..")
-            .or().resideInAPackage(BASE)
-            .should().dependOnClassesThat(
-                    EXPLORATION_INTERNALS.and(LEGACY_PLAYER_DATA_PERSISTENCE.negate()))
-            .because("player load/save/unload and shutdown are the documented persistence exception");
+    static final ArchRule rootClassesShouldNotUseExplorationInternals = noClasses()
+            .that().resideInAPackage(BASE)
+            .should().dependOnClassesThat(EXPLORATION_INTERNALS)
+            .because("the plugin entry point and shutdown reach features through contracts");
 }

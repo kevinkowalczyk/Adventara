@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.bootstrap;
 
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.QuestPlayerLoadParticipantAdapter;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerLoadParticipant;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.CampaignPlayerLoadParticipantAdapter;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.TestConfig;
@@ -17,13 +20,15 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCa
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.AbilityActivationUseCase;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 /**
  * Reference wiring smoke test: starts the real component scan once (Bukkit adapters replaced by test
- * doubles in {@link TestConfig}) and only checks that the beans fit together. Behaviour is tested
+ * doubles in {@link TestConfig}) and only checks that the beans fit together and in which order
+ * ordered collections are injected. Behaviour is tested
  * elsewhere, without Spring. See docs/testing.md.
  */
 @SpringJUnitConfig(TestConfig.class)
@@ -45,6 +50,19 @@ class ApplicationWiringSmokeTest {
 
     @Autowired
     private ApplicationContext context;
+
+    @Autowired
+    private List<PlayerLoadParticipant> loadParticipants;
+
+    @Test
+    void campaignsTakePartInTheLoginBeforeQuests() {
+        // Act
+        List<Class<?>> order = loadParticipants.stream().<Class<?>>map(AopUtils::getTargetClass).toList();
+
+        // Assert
+        assertThat(order).containsSubsequence(
+                CampaignPlayerLoadParticipantAdapter.class, QuestPlayerLoadParticipantAdapter.class);
+    }
 
     @Test
     void everyFeatureExposesItsInboundPorts() {

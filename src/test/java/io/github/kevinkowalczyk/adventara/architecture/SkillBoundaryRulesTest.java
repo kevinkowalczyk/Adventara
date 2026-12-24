@@ -19,11 +19,6 @@ class SkillBoundaryRulesTest {
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String SKILLS = BASE + ".skills";
 
-    /** Player load, save and shutdown still coordinate the skill cache persistence. */
-    private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
-            DescribedPredicate.describe("legacy skill cache persistence service", type ->
-                    type.getPackageName().startsWith(SKILLS + ".infrastructure.cache.persistence"));
-
     private static final DescribedPredicate<JavaClass> SKILL_INTERNALS =
             DescribedPredicate.describe("skill application services, outbound ports or infrastructure",
                     type -> {
@@ -52,18 +47,17 @@ class SkillBoundaryRulesTest {
     @ArchTest
     static final ArchRule otherFeaturesShouldUseSkillsThroughItsPublicSurface = noClasses()
             .that().resideOutsideOfPackages(SKILLS + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..", BASE + ".playerdata..")
+                    BASE + ".shared.infrastructure.event..")
             .and().resideOutsideOfPackage(BASE)
             .should().dependOnClassesThat(SKILL_INTERNALS)
             .because("other features use skill inbound ports, application models, events and "
                     + "domain values, never the skill cache or concrete services");
 
     @ArchTest
-    static final ArchRule playerDataAndShutdownShouldOnlyUseLegacySkillPersistence = noClasses()
-            .that().resideInAPackage(BASE + ".playerdata..")
-            .or().resideInAPackage(BASE)
-            .should().dependOnClassesThat(SKILL_INTERNALS.and(LEGACY_PLAYER_DATA_PERSISTENCE.negate()))
-            .because("player load/save/unload and shutdown are the documented persistence exception");
+    static final ArchRule rootClassesShouldNotUseSkillInternals = noClasses()
+            .that().resideInAPackage(BASE)
+            .should().dependOnClassesThat(SKILL_INTERNALS)
+            .because("the plugin entry point and shutdown reach features through contracts");
 
     @ArchTest
     static final ArchRule skillsShouldNotDependOnQuests = noClasses()

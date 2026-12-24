@@ -61,8 +61,8 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 | `CampaignInteractionUseCase` | start an available or track an in-progress campaign | menu controller |
 | `CampaignUntrackingUseCase` | clear matching story selection | story menu |
 | `CampaignCompletionUseCase` | complete the campaign of a completed final quest | `CampaignListener` (`QuestCompletedEvent`) |
-| `CampaignUnlockUseCase` | make campaigns with met requirements available | `PlayerDataLoader` |
-| `CampaignStatusInitializer` | `LOCKED` rows for newly configured campaigns | `PlayerDataLoader` |
+| `CampaignUnlockUseCase` | make campaigns with met requirements available | `CampaignPlayerLoadParticipantAdapter` |
+| `CampaignStatusInitializer` | `LOCKED` rows for newly configured campaigns | `CampaignPlayerLoadParticipantAdapter` |
 | `CampaignPathQuery` | ordered quest path and statuses | story details |
 | `CampaignOverviewQuery` | card data and named requirements | campaign overview |
 | `CampaignGuidanceQuery` | next steps of the tracked campaign | campaign and quest menus, notifications |

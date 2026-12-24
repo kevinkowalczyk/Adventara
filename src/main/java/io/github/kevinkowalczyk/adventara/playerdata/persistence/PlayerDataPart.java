@@ -19,6 +19,13 @@ public interface PlayerDataPart {
     /** Persists the player's cached data; throws if the data could not be written. */
     void savePlayer(UUID player);
 
+    /**
+     * Persists the cached data of every player; used by plugin shutdown only, after all
+     * {@code PlayerSessionEndParticipant}s have finished. Every player is attempted; throws if any
+     * of them could not be written. The order in which parts are saved must not matter.
+     */
+    void saveAll();
+
     /** Removes the player's data from memory without deleting it from the database. */
     void unloadPlayer(UUID player);
 

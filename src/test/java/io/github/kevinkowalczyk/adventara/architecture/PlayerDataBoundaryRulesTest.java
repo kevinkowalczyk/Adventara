@@ -9,7 +9,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-/** Guards the player-data lifecycle: it drives other features only through public contracts. */
+/** Guards the player-data lifecycle: features plug into it, it does not know them. */
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -19,22 +19,21 @@ class PlayerDataBoundaryRulesTest {
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String PLAYER_DATA = BASE + ".playerdata";
 
-    /** Internals of every feature except playerdata itself and the shared kernel. */
-    private static final DescribedPredicate<JavaClass> OTHER_FEATURE_INTERNALS =
-            DescribedPredicate.describe(
-                    "another feature's services, outbound ports, infrastructure or platform code",
-                    type -> {
-                        String packageName = type.getPackageName();
-                        if (!packageName.startsWith(BASE + ".")
-                                || packageName.startsWith(PLAYER_DATA)
-                                || packageName.startsWith(BASE + ".shared")) {
-                            return false;
-                        }
-                        return packageName.endsWith(".application.port.outbound")
-                                || packageName.contains(".application.service")
-                                || packageName.contains(".infrastructure")
-                                || packageName.contains(".bukkit");
-                    });
+    /**
+     * Everything that belongs to a feature other than playerdata. The shared kernel and the
+     * scheduler types in the root package are not features.
+     */
+    private static final DescribedPredicate<JavaClass> OTHER_FEATURES =
+            DescribedPredicate.describe("another feature", type -> {
+                String packageName = type.getPackageName();
+                if (packageName.equals(BASE)) {
+                    String name = type.getSimpleName();
+                    return !name.equals("PlatformTaskScheduler") && !name.equals("TaskHandle");
+                }
+                return packageName.startsWith(BASE + ".")
+                        && !packageName.startsWith(PLAYER_DATA)
+                        && !packageName.startsWith(BASE + ".shared");
+            });
 
     /** Lifecycle orchestration and implementations that only the composition root may wire. */
     private static final DescribedPredicate<JavaClass> PLAYER_DATA_INTERNALS =
@@ -49,11 +48,11 @@ class PlayerDataBoundaryRulesTest {
             });
 
     @ArchTest
-    static final ArchRule playerDataShouldDriveOtherFeaturesOnlyThroughPublicContracts = noClasses()
+    static final ArchRule playerDataShouldNotDependOnOtherFeatures = noClasses()
             .that().resideInAPackage(PLAYER_DATA + "..")
-            .should().dependOnClassesThat(OTHER_FEATURE_INTERNALS)
-            .because("features take part in loading and saving by implementing PlayerDataPart; "
-                    + "post-load work uses their inbound ports");
+            .should().dependOnClassesThat(OTHER_FEATURES)
+            .because("features take part by implementing PlayerDataPart, PlayerLoadParticipant "
+                    + "or PlayerSessionEndParticipant");
 
     @ArchTest
     static final ArchRule otherFeaturesShouldNotDriveThePlayerDataLifecycle = noClasses()

@@ -36,11 +36,6 @@ class CampaignBoundaryRulesTest {
      */
     private static final String CAMPAIGN_LOG = CAMPAIGN + ".domain.log.CampaignLog";
 
-    /** Player load, save and shutdown still coordinate the campaign cache persistence. */
-    private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
-            DescribedPredicate.describe("legacy campaign cache persistence service", type ->
-                    type.getPackageName().startsWith(CAMPAIGN + ".infrastructure.log.persistence"));
-
     private static final DescribedPredicate<JavaClass> CAMPAIGN_INTERNALS =
             DescribedPredicate.describe("campaign application services, outbound ports or infrastructure",
                     type -> {
@@ -95,16 +90,15 @@ class CampaignBoundaryRulesTest {
     @ArchTest
     static final ArchRule otherFeaturesShouldUseCampaignThroughItsPublicSurface = noClasses()
             .that().resideOutsideOfPackages(CAMPAIGN + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..", BASE + ".playerdata..")
+                    BASE + ".shared.infrastructure.event..")
             .and().resideOutsideOfPackage(BASE)
             .should().dependOnClassesThat(CAMPAIGN_INTERNALS)
             .because("other features use campaign inbound ports, application models, events and "
                     + "domain values, never the campaign cache or concrete services");
 
     @ArchTest
-    static final ArchRule playerDataAndShutdownShouldOnlyUseLegacyCampaignPersistence = noClasses()
-            .that().resideInAPackage(BASE + ".playerdata..")
-            .or().resideInAPackage(BASE)
-            .should().dependOnClassesThat(CAMPAIGN_INTERNALS.and(LEGACY_PLAYER_DATA_PERSISTENCE.negate()))
-            .because("player load/save/unload and shutdown are the documented persistence exception");
+    static final ArchRule rootClassesShouldNotUseCampaignInternals = noClasses()
+            .that().resideInAPackage(BASE)
+            .should().dependOnClassesThat(CAMPAIGN_INTERNALS)
+            .because("the plugin entry point and shutdown reach features through contracts");
 }

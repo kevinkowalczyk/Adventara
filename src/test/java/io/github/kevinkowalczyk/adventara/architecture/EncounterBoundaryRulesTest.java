@@ -19,11 +19,6 @@ class EncounterBoundaryRulesTest {
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String ENCOUNTERS = BASE + ".encounters";
 
-    /** Player load, save and shutdown still coordinate the encounter cache persistence. */
-    private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
-            DescribedPredicate.describe("legacy encounter cache persistence service", type ->
-                    type.getPackageName().startsWith(ENCOUNTERS + ".infrastructure.cache.persistence"));
-
     /** The plugin entry point registers definitions after migration and before listeners start. */
     private static final DescribedPredicate<JavaClass> DEFINITION_REGISTRAR =
             DescribedPredicate.describe("encounter definition registrar", type ->
@@ -62,20 +57,17 @@ class EncounterBoundaryRulesTest {
     @ArchTest
     static final ArchRule otherFeaturesShouldUseEncountersThroughItsPublicSurface = noClasses()
             .that().resideOutsideOfPackages(ENCOUNTERS + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..", BASE + ".playerdata..")
+                    BASE + ".shared.infrastructure.event..")
             .and().resideOutsideOfPackage(BASE)
             .should().dependOnClassesThat(ENCOUNTER_INTERNALS)
             .because("other features use encounter inbound ports, application models, events and "
                     + "domain values, never services, caches or adapters");
 
     @ArchTest
-    static final ArchRule playerDataAndShutdownShouldOnlyUseLegacyEncounterPersistence = noClasses()
-            .that().resideInAPackage(BASE + ".playerdata..")
-            .or().resideInAPackage(BASE)
-            .should().dependOnClassesThat(ENCOUNTER_INTERNALS
-                    .and(LEGACY_PLAYER_DATA_PERSISTENCE.negate())
-                    .and(DEFINITION_REGISTRAR.negate()))
-            .because("player load/save/unload and shutdown are the documented persistence exception");
+    static final ArchRule rootClassesShouldNotUseEncounterInternals = noClasses()
+            .that().resideInAPackage(BASE)
+            .should().dependOnClassesThat(ENCOUNTER_INTERNALS.and(DEFINITION_REGISTRAR.negate()))
+            .because("the plugin entry point and shutdown reach features through contracts");
 
     @ArchTest
     static final ArchRule encountersShouldNotDependOnNotifications = noClasses()

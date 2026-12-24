@@ -1,5 +1,9 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.QuestPlayerLoadParticipantAdapter;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.CampaignPlayerLoadParticipantAdapter;
+import io.github.kevinkowalczyk.adventara.achievement.infrastructure.adapter.AchievementPlayerLoadParticipantAdapter;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.adapter.EncounterPlayerSessionEndParticipantAdapter;
 import static org.mockito.Mockito.mock;
 
 import io.github.kevinkowalczyk.adventara.achievement.application.port.inbound.AchievementLoadCompletion;
@@ -8,10 +12,8 @@ import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.Camp
 import io.github.kevinkowalczyk.adventara.playerdata.application.model.LoginResult;
 import io.github.kevinkowalczyk.adventara.playerdata.application.service.PlayerLoginService;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataLoader;
-import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusInitializer;
@@ -52,18 +54,13 @@ public final class PlayerDataLifecycleFixture {
         persistence = new PlayerDataPersistenceService(
                 coordinator,
                 List.of(quests, skills),
-                EncounterTestSupport.noActiveEncounters(),
+                List.of(new EncounterPlayerSessionEndParticipantAdapter(EncounterTestSupport.noActiveEncounters())),
                 dirtyFlags,
                 worker);
-        loader = new PlayerDataLoader(
-                events,
-                questStatuses,
-                scheduler,
-                questUnlocks,
-                campaignStatuses,
-                campaignUnlocks,
-                coordinator,
-                achievements);
+        loader = new PlayerDataLoader(events, scheduler, coordinator, List.of(
+                new CampaignPlayerLoadParticipantAdapter(campaignStatuses, campaignUnlocks),
+                new QuestPlayerLoadParticipantAdapter(questStatuses, questUnlocks),
+                new AchievementPlayerLoadParticipantAdapter(achievements)));
         logins = new PlayerLoginService(coordinator, persistence, loader);
     }
 

@@ -178,7 +178,7 @@ session's cache.
 
 ## 7. Plugin Shutdown
 
-`PluginShutdown` calls `PlayerDiscoveryPersistenceService.saveAll()`.
+`PluginShutdown` calls `saveAll()` on every `PlayerDataPart`, including `PlayerDiscoveryPersistenceService`.
 
 `saveAll()`:
 
