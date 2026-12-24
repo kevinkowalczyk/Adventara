@@ -24,7 +24,7 @@ Status access is split by caller role. All ports live in `quest.application.port
 | Port | Direction | Callers |
 | --- | --- | --- |
 | `QuestStatusQuery` | inbound, read-only | achievements, campaign, dialogue, delivery, notifications, quest and NPC menus |
-| `QuestStatusInitializer` | inbound | `PlayerDataLoader` |
+| `QuestStatusInitializer` | inbound | `QuestPlayerLoadParticipantAdapter` |
 | `QuestStatusAdministration` | inbound | `QuestStatusCommand` |
 | `QuestLogRepository` | outbound | implemented by `QuestLogCache` |
 | `QuestStatusRepository` | outbound | implemented by `QuestStatusDao` |
@@ -71,7 +71,7 @@ events in the order they were recorded.
 `QuestStatusInitializer.initializeMissing` compares the cached keys with the
 playable catalogue, inserts `LOCKED` rows through `QuestStatusRepository.insertInitial`
 and then calls `QuestLog.addMissing` on the live log. It blocks on database I/O and is
-called by `PlayerDataLoader` on the shared database worker after the cached statuses were
+called during the `PlayerDataLoader` reconcile phase (through `QuestPlayerLoadParticipantAdapter`) on the shared database worker after the cached statuses were
 applied. `addMissing` records no events; unlocking follows through the unlock use case.
 
 ### Administrative overrides

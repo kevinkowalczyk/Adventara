@@ -11,7 +11,7 @@ The feature follows the ports-and-adapters layout of quests and campaigns.
 | Layer | Contents |
 | --- | --- |
 | `domain` | Definitions, requirements, player state, progress keys, events and the pure `AchievementEvaluator`, which reads the catalogue through `AchievementDefinitionLookup`. |
-| `application.port.inbound` | `AchievementOverviewQuery` (menu), `AchievementProgressRecorder` (listener: `recordAction`, `recordBlockAction`, `observeSource`), `AchievementLoadCompletion` (`PlayerDataLoader`) and `AchievementDefinitionQuery` (notifications). |
+| `application.port.inbound` | `AchievementOverviewQuery` (menu), `AchievementProgressRecorder` (listener: `recordAction`, `recordBlockAction`, `observeSource`), `AchievementLoadCompletion` (`AchievementPlayerLoadParticipantAdapter`) and `AchievementDefinitionQuery` (notifications). |
 | `application.port.outbound` | Outgoing `AchievementDefinitionSource`, `AchievementStateStore` and `AchievementRequirementProvider`. |
 | `application.service` | `AchievementProgressService`, `AchievementOverviewService`, `AchievementDefinitionQueryService` and the package-private `AchievementSourceProgress`. |
 | `application.model` | `AchievementOverview`, `AchievementEntry`, `AchievementDisplayStatus`. |

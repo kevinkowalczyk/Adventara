@@ -164,7 +164,7 @@ including the inactive session token needed for later autosave cleanup. Save fai
 also retain dirty data for retry. A rejoin queues its load after the preceding save
 and prevents the old logout from removing the new session's caches.
 
-`PluginShutdown` invokes encounter `saveAll` through the established shutdown path.
+`PluginShutdown` invokes encounter `saveAll` as one of the `PlayerDataPart`s.
 It dispatches database work to the shared `DatabaseWorker` (`call`) and waits for completion only
 during shutdown. All cached players are attempted; failures are aggregated and
 logged. Pending player leave saves remain tracked by the existing

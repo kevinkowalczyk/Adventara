@@ -9,7 +9,9 @@ asynchronous work of one login never touches the data of another.
 
 | Class | Responsibility |
 |-------|----------------|
-| `PlayerDataPart` | Contract a feature implements to take part: `prepareLoad`, `savePlayer`, `unloadPlayer`, optional `beginLoad`/`loadFailed` hooks. Implemented by each feature's `…PersistenceService`. |
+| `PlayerDataPart` | Contract a feature implements to take part: `prepareLoad`, `savePlayer`, `saveAll`, `unloadPlayer`, optional `beginLoad`/`loadFailed` hooks. Implemented by each feature's `…PersistenceService`. |
+| `PlayerLoadParticipant` | Contract for login work: `reconcile`, `completeLoad` and `unlock`, all optional. |
+| `PlayerSessionEndParticipant` | Contract for work that changes data and must finish before the final save: `beforeLogoutSave`, `beforeShutdownSave`. |
 | `PlayerLoadCoordinator` | Login generations, cache ownership, readiness and guarded cache access. Owns the per-player operation queue. |
 | `PlayerOperationQueue` | Runs asynchronous operations of the same player strictly one after another. |
 | `PlayerDataPersistenceService` | Load, save, logout and abandoned-login unload of all parts, each as one queued operation. |
@@ -20,7 +22,7 @@ asynchronous work of one login never touches the data of another.
 | `PlayerDataAutosaveTask` | Saves all dirty players every five minutes. |
 | `PlayerDataCache` | Versioned dirty marks; a save only clears the version it captured. |
 
-`playerdata` depends on other features only through `PlayerDataPart` and their inbound ports;
+`playerdata` depends on no feature. Features implement the three contracts above;
 `PlayerDataBoundaryRulesTest` enforces this.
 
 ## Core idea: login generations
@@ -43,8 +45,10 @@ login or leave cannot slip in between.
 All player-data database work runs on the one shared `DatabaseWorker` (`shared.infrastructure.persistence`),
 in submission order across all features. Callers may rely only on the order of one player's operations,
 which the per-player queue provides. Shutdown saves (`saveAll`, which use `SaveAll.onWorker`) go through `DatabaseWorker.call`, so they
-never run in parallel with queued work. `PluginShutdown` first applies encounter outcomes, then calls `saveAll` on the quest log, skills,
-campaigns, discoveries, encounters and achievements, in that order. Achievements come last because their progress derives from those events.
+never run in parallel with queued work. `PluginShutdown` first awaits every
+`PlayerSessionEndParticipant.beforeShutdownSave` (encounters apply their outcomes there), then calls `saveAll` on every
+`PlayerDataPart`. A failure of one is logged, with the part's name for `saveAll`, and saving goes on. The order of the
+parts does not matter because all outcomes are applied before the first save.
 The achievement save skips players whose data is neither loaded nor changed; see [achievements](../achievements.md). Code running on the worker must not wait for other worker work.
 
 ### Transactions
@@ -108,7 +112,8 @@ AsyncPlayerPreLoginEvent (HIGHEST)
   │     cache owner := n
   │
   ├─ 2. Reconcile   (queue, database worker)
-  │     create missing quest/campaign statuses for new definitions, finish achievement load
+  │     reconcile on every participant (missing quest/campaign statuses), then completeLoad on
+  │     every participant under the login guard (achievements)
   │
   │  loadBeforeJoin waits at most 10 s;  failure, timeout, interrupt or newer connection
   │                                       → abandon n, deny the login
@@ -119,7 +124,7 @@ PlayerJoinEvent
   │  activate         PENDING → ONLINE      no pending login?  → kick "data not loaded"
   │
   └─ 3. Unlock      (player context, next tick)
-        unlock eligible campaigns and quests → READY → PlayerLoadedEvent
+        unlock on every participant (campaigns before quests) → READY → PlayerLoadedEvent
 ```
 
 **Abandoning** a pending login takes it offline and queues an unload behind its own load. If the
@@ -144,7 +149,7 @@ and the next attempt writes all parts again; the order of the parts is therefore
 ```text
 PlayerLeftEvent
   endSessionAndEnqueue      login goes offline and its save is queued in one step
-  stop running encounters   their results are applied to the still cached data first
+  beforeLogoutSave          every participant; encounters apply their results to the still cached data
   save, then unload         only if the data is clean and no new login started
 ```
 
@@ -166,3 +171,15 @@ has failed.
 - Loading existing data must not mark the player dirty.
 - A `savePlayer` that writes several statements which must commit together runs them in
   `DatabaseTransactions.inTransaction`, as the quest log, campaign, discovery and skill parts do.
+
+## How a new feature takes part
+
+Implement the contracts in the feature itself and register the implementation as a Spring bean;
+`playerdata` and `PluginShutdown` need no change.
+
+- Cached data that is loaded and saved: implement `PlayerDataPart` in the persistence service.
+- Work during login: implement `PlayerLoadParticipant` in `infrastructure.adapter` and delegate to inbound ports.
+  `reconcile` may use the database, `completeLoad` must not. If `unlock` depends on another feature's unlocks,
+  set `@Order` and say why; campaigns (100) run before quests (200), and `ApplicationWiringSmokeTest` pins this.
+- Work that must be finished before the final save: implement `PlayerSessionEndParticipant`. A failed
+  `beforeLogoutSave` fails the logout and keeps the data cached.
