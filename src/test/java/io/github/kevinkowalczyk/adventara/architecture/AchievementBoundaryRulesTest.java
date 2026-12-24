@@ -19,11 +19,6 @@ class AchievementBoundaryRulesTest {
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String ACHIEVEMENT = BASE + ".achievement";
 
-    /** Player load, save and shutdown still coordinate the achievement cache persistence. */
-    private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
-            DescribedPredicate.describe("legacy achievement cache persistence service", type ->
-                    type.getPackageName().startsWith(ACHIEVEMENT + ".infrastructure.cache.persistence"));
-
     private static final DescribedPredicate<JavaClass> ACHIEVEMENT_INTERNALS =
             DescribedPredicate.describe("achievement application services, outbound ports or infrastructure",
                     type -> {
@@ -50,19 +45,17 @@ class AchievementBoundaryRulesTest {
     @ArchTest
     static final ArchRule otherFeaturesShouldUseAchievementsThroughItsPublicSurface = noClasses()
             .that().resideOutsideOfPackages(ACHIEVEMENT + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..", BASE + ".playerdata..")
+                    BASE + ".shared.infrastructure.event..")
             .and().resideOutsideOfPackage(BASE)
             .should().dependOnClassesThat(ACHIEVEMENT_INTERNALS)
             .because("other features use achievement inbound ports, application models, events and "
                     + "domain values, never the achievement cache, registry or concrete services");
 
     @ArchTest
-    static final ArchRule playerDataAndShutdownShouldOnlyUseLegacyAchievementPersistence = noClasses()
-            .that().resideInAPackage(BASE + ".playerdata..")
-            .or().resideInAPackage(BASE)
-            .should().dependOnClassesThat(
-                    ACHIEVEMENT_INTERNALS.and(LEGACY_PLAYER_DATA_PERSISTENCE.negate()))
-            .because("player load/save/unload and shutdown are the documented persistence exception");
+    static final ArchRule rootClassesShouldNotUseAchievementInternals = noClasses()
+            .that().resideInAPackage(BASE)
+            .should().dependOnClassesThat(ACHIEVEMENT_INTERNALS)
+            .because("the plugin entry point and shutdown reach features through contracts");
 
     @ArchTest
     static final ArchRule achievementShouldNotReadForeignInfrastructure = noClasses()

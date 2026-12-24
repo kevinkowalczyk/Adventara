@@ -31,11 +31,6 @@ class QuestBoundaryRulesTest {
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String QUEST = BASE + ".quest";
 
-    /** Player load/save still coordinates the quest log persistence (playerdata migration pending). */
-    private static final DescribedPredicate<JavaClass> LEGACY_PLAYER_DATA_PERSISTENCE =
-            DescribedPredicate.describe("legacy quest log persistence service", type ->
-                    type.getPackageName().startsWith(QUEST + ".infrastructure.log.persistence"));
-
     private static final DescribedPredicate<JavaClass> QUEST_INTERNALS =
             DescribedPredicate.describe("quest application services, outbound ports or infrastructure", type -> {
                 String packageName = type.getPackageName();
@@ -100,15 +95,8 @@ class QuestBoundaryRulesTest {
             .that().resideOutsideOfPackages(QUEST + "..", BASE + ".bootstrap..",
                     BASE + ".shared.infrastructure.event..")
             .and().resideOutsideOfPackage(BASE)
-            .and().resideOutsideOfPackage(BASE + ".playerdata..")
             .should().dependOnClassesThat(QUEST_INTERNALS)
             .because("other features use quest inbound ports, application results and domain "
                     + "values; QuestSourceCatalog is shared for configuration validation, and the "
                     + "generated subscriber index and composition root may reference adapters");
-
-    @ArchTest
-    static final ArchRule playerDataShouldOnlyUseLegacyQuestPersistence = noClasses()
-            .that().resideInAPackage(BASE + ".playerdata..")
-            .should().dependOnClassesThat(QUEST_INTERNALS.and(LEGACY_PLAYER_DATA_PERSISTENCE.negate()))
-            .because("player load and save is the documented exception until playerdata is migrated");
 }
