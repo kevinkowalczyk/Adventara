@@ -115,7 +115,7 @@ class CampaignEndToEndTest {
 
             // Assert
             assertThat(fixture.questStatuses.statusOf(playerId, FOREST_QUEST))
-                    .as("ready quest should complete through the interaction event")
+                    .as("ready quest should complete through the interaction use case")
                     .contains(QuestStatus.COMPLETED);
             assertThat(fixture.campaignState.getCampaignStatus(playerId, FOREST_CAMPAIGN_ID))
                     .as("campaign should complete when its final quest completes")
@@ -198,7 +198,7 @@ class CampaignEndToEndTest {
         }
     }
 
-    /** Starts a campaign and activates its unlocked quest through the real interaction event. */
+    /** Starts a campaign and activates its unlocked quest through the interaction use case. */
     private void activateCampaignQuest(CampaignId campaignId, QuestId questId) {
         fixture.campaignLifecycle.interact(playerId, campaignId);
         fixture.questLifecycle.interact(playerId, questId);
