@@ -28,6 +28,7 @@ import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -76,7 +77,7 @@ class QuestLifecycleServiceTest {
             statuses,
             requirementContexts,
             player -> Set.copyOf(playableQuests),
-            events);
+            events, Clock.systemUTC());
 
     @Nested
     class Interact {
@@ -104,7 +105,7 @@ class QuestLifecycleServiceTest {
             DomainEventPublisher tracing = event -> trace.add(
                     event.getClass().getSimpleName() + " tracked=" + tracked(player, QUEST));
             QuestLifecycleService tracedLifecycle = new QuestLifecycleService(catalog, statuses,
-                    requirementContexts, player -> Set.copyOf(playableQuests), tracing);
+                    requirementContexts, player -> Set.copyOf(playableQuests), tracing, Clock.systemUTC());
 
             // Act
             tracedLifecycle.interact(player, QUEST);
@@ -197,7 +198,7 @@ class QuestLifecycleServiceTest {
                     new TalkToNpcRequirement(NPC_ID), new CompletedQuestRequirement(QUEST)));
             QuestCatalogService guardedCatalog = InMemoryQuestDefinitions.catalogOf(List.of(guarded));
             QuestLifecycleService guardedLifecycle = new QuestLifecycleService(guardedCatalog, statuses,
-                    requirementContexts, player -> Set.of(QuestId.of("guarded")), events);
+                    requirementContexts, player -> Set.of(QuestId.of("guarded")), events, Clock.systemUTC());
             given(QuestId.of("guarded"), QuestStatus.LOCKED);
 
             // Act

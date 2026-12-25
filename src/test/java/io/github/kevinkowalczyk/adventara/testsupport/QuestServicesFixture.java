@@ -26,6 +26,7 @@ import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.Domai
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.skills.application.service.SkillQueryService;
+import java.time.Clock;
 import java.util.List;
 import org.greenrobot.eventbus.EventBus;
 
@@ -93,7 +94,7 @@ public final class QuestServicesFixture {
                 statusStore,
                 new SkillRequirementContextSource(skills),
                 new CampaignQuestPlayabilityAdapter(scope),
-                publisher);
+                publisher, Clock.systemUTC());
 
         new QuestProgressListener(subscriptions, progress).registerEventHandlers();
         new ExplorationQuestProgressListener(subscriptions, progress).registerEventHandlers();

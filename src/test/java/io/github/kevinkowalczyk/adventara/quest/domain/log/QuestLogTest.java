@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
@@ -15,8 +16,11 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyE
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestStatusUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlockedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.BuiltInReward;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.ItemReward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
@@ -29,6 +33,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +47,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 class QuestLogTest {
+
+    private static final Instant COMPLETED_AT = Instant.parse("2026-01-02T03:04:05Z");
 
     private static final QuestId QUEST = QuestId.of("gather_timber");
     private static final QuestId OTHER = QuestId.of("build_barricade");
@@ -495,7 +502,7 @@ class QuestLogTest {
             QuestLog log = logWith(QUEST, QuestStatus.READY);
 
             // Act
-            boolean changed = log.complete(QUEST);
+            boolean changed = log.complete(quest(QUEST), COMPLETED_AT);
 
             // Assert
             assertThat(changed).isTrue();
@@ -513,7 +520,7 @@ class QuestLogTest {
             QuestLog log = logWith(QUEST, status);
 
             // Act
-            boolean changed = log.complete(QUEST);
+            boolean changed = log.complete(quest(QUEST), COMPLETED_AT);
 
             // Assert
             assertThat(changed).isFalse();
@@ -610,10 +617,142 @@ class QuestLogTest {
             log.activate(quest(QUEST));
 
             // Act
-            log.complete(QUEST);
+            log.complete(quest(QUEST), COMPLETED_AT);
 
             // Assert
             assertThat(log.pullEvents()).isEmpty();
+        }
+    }
+
+    @Nested
+    class RewardClaims {
+
+        private static final Reward BREAD = new ItemReward("bread", 3);
+        private static final Reward MONEY = new BuiltInReward(RewardType.MONEY, 5);
+
+        private final Quest rewarded = Quest.builder().id(QUEST).rewards(List.of(BREAD, MONEY)).build();
+
+        @Test
+        void completionCreatesOneOpenClaimPerRewardInOrder() {
+            // Act
+            QuestLog log = completedLog();
+
+            // Assert
+            assertThat(log.rewardClaims()).extracting(RewardClaim::reward).containsExactly(BREAD, MONEY);
+            assertThat(log.rewardClaims()).allSatisfy(claim -> {
+                assertThat(claim.questId()).isEqualTo(QUEST);
+                assertThat(claim.state()).isEqualTo(RewardClaimState.OPEN);
+                assertThat(claim.createdAt()).isEqualTo(COMPLETED_AT);
+            });
+        }
+
+        @Test
+        void refusedCompletionCreatesNoClaims() {
+            // Arrange
+            QuestLog log = logWith(QUEST, QuestStatus.ACTIVE);
+
+            // Act
+            log.complete(rewarded, COMPLETED_AT);
+
+            // Assert
+            assertThat(log.rewardClaims()).isEmpty();
+        }
+
+        @Test
+        void deliveredClaimIsRemoved() {
+            // Arrange
+            QuestLog log = completedLog();
+            UUID bread = log.rewardClaims().getFirst().id();
+            log.beginDelivery(bread);
+
+            // Act
+            boolean changed = log.delivered(bread);
+
+            // Assert
+            assertThat(changed).isTrue();
+            assertThat(log.rewardClaims()).extracting(RewardClaim::reward).containsExactly(MONEY);
+        }
+
+        @Test
+        void reopenedClaimCanBeDeliveredAgain() {
+            // Arrange
+            QuestLog log = completedLog();
+            UUID bread = log.rewardClaims().getFirst().id();
+            log.beginDelivery(bread);
+
+            // Act
+            boolean reopened = log.reopen(bread);
+
+            // Assert
+            assertThat(reopened).isTrue();
+            assertThat(log.beginDelivery(bread)).isTrue();
+        }
+
+        @Test
+        void uncertainClaimIsNeverDeliveredAgain() {
+            // Arrange
+            QuestLog log = completedLog();
+            UUID bread = log.rewardClaims().getFirst().id();
+            log.beginDelivery(bread);
+
+            // Act
+            boolean marked = log.markUncertain(bread);
+
+            // Assert
+            assertThat(marked).isTrue();
+            assertThat(log.beginDelivery(bread)).isFalse();
+            assertThat(log.reopen(bread)).isFalse();
+            assertThat(log.delivered(bread)).isFalse();
+            assertThat(log.rewardClaims().getFirst().state()).isEqualTo(RewardClaimState.UNCERTAIN);
+        }
+
+        @Test
+        void outcomesNeedAStartedDelivery() {
+            // Arrange
+            QuestLog log = completedLog();
+            UUID bread = log.rewardClaims().getFirst().id();
+
+            // Act & Assert
+            assertThat(log.delivered(bread)).isFalse();
+            assertThat(log.reopen(bread)).isFalse();
+            assertThat(log.markUncertain(bread)).isFalse();
+            assertThat(log.beginDelivery(UUID.randomUUID())).isFalse();
+            assertThat(log.rewardClaims()).hasSize(2);
+        }
+
+        @Test
+        void restoreMakesInterruptedDeliveriesUncertainAndKeepsOpenClaims() {
+            // Arrange
+            QuestLog log = completedLog();
+            log.beginDelivery(log.rewardClaims().getFirst().id());
+            QuestLogSnapshot saved = log.persistenceSnapshot();
+
+            // Act
+            QuestLog restored = QuestLog.restore(saved.statuses(), saved.progress(), saved.rewardClaims());
+
+            // Assert
+            assertThat(restored.rewardClaims()).extracting(RewardClaim::state)
+                    .containsExactly(RewardClaimState.UNCERTAIN, RewardClaimState.OPEN);
+        }
+
+        @Test
+        void completingAgainAfterAnAdministratorResetAddsNewClaims() {
+            // Arrange
+            QuestLog log = completedLog();
+            log.overrideStatus(rewarded, QuestStatus.READY);
+
+            // Act
+            log.complete(rewarded, COMPLETED_AT);
+
+            // Assert
+            assertThat(log.rewardClaims()).extracting(RewardClaim::reward)
+                    .containsExactly(BREAD, MONEY, BREAD, MONEY);
+        }
+
+        private QuestLog completedLog() {
+            QuestLog log = logWith(QUEST, QuestStatus.READY);
+            log.complete(rewarded, COMPLETED_AT);
+            return log;
         }
     }
 
@@ -656,7 +795,7 @@ class QuestLogTest {
                     Map.of(QUEST, QuestStatus.READY, OTHER, QuestStatus.LOCKED));
 
             // Act
-            QuestLog restored = QuestLog.restore(saved, PlayerQuestProgress.empty(player));
+            QuestLog restored = QuestLog.restore(saved, PlayerQuestProgress.empty(player), List.of());
 
             // Assert
             assertThat(restored.player()).isEqualTo(player);
@@ -675,7 +814,7 @@ class QuestLogTest {
 
             // Act
             QuestLogSnapshot saved = log.persistenceSnapshot();
-            QuestLog restored = QuestLog.restore(saved.statuses(), saved.progress());
+            QuestLog restored = QuestLog.restore(saved.statuses(), saved.progress(), saved.rewardClaims());
 
             // Assert
             assertThat(restored.snapshot()).isEqualTo(log.snapshot());
@@ -692,7 +831,7 @@ class QuestLogTest {
                     OTHER, progressWith(OAK, 1)));
 
             // Act
-            QuestLog restored = QuestLog.restore(statuses, stored);
+            QuestLog restored = QuestLog.restore(statuses, stored, List.of());
 
             // Assert
             assertThat(restored.progressSnapshot().quests()).containsOnlyKeys(OTHER);
@@ -706,7 +845,7 @@ class QuestLogTest {
             PlayerQuestStatuses statuses = new PlayerQuestStatuses(player, Map.of(QUEST, QuestStatus.ACTIVE));
 
             // Act
-            QuestLog restored = QuestLog.restore(statuses, PlayerQuestProgress.empty(player));
+            QuestLog restored = QuestLog.restore(statuses, PlayerQuestProgress.empty(player), List.of());
 
             // Assert
             assertThat(restored.progressSnapshot().quests()).containsOnlyKeys(QUEST);
@@ -720,7 +859,7 @@ class QuestLogTest {
             QuestProgress stored = progressWith(OAK, 1);
             QuestLog restored = QuestLog.restore(
                     new PlayerQuestStatuses(player, Map.of(QUEST, QuestStatus.ACTIVE)),
-                    new PlayerQuestProgress(player, Map.of(QUEST, stored)));
+                    new PlayerQuestProgress(player, Map.of(QUEST, stored)), List.of());
 
             // Act
             stored.increaseProgress(quest.objectives().getFirst(), 1);
@@ -735,7 +874,7 @@ class QuestLogTest {
             PlayerQuestStatuses statuses = new PlayerQuestStatuses(player, Map.of());
 
             // Act & Assert
-            assertThatThrownBy(() -> QuestLog.restore(statuses, PlayerQuestProgress.empty(UUID.randomUUID())))
+            assertThatThrownBy(() -> QuestLog.restore(statuses, PlayerQuestProgress.empty(UUID.randomUUID()), List.of()))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }

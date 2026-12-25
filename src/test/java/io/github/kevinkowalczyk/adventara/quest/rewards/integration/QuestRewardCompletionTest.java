@@ -31,6 +31,7 @@ import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillE
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
 import java.util.ArrayList;
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -72,7 +73,7 @@ class QuestRewardCompletionTest {
                 return new RequirementContext(completed, List.of(), npcId);
             },
             playerId -> Set.of(questId),
-            publisher);
+            publisher, Clock.systemUTC());
 
     @BeforeEach
     void setUp() {

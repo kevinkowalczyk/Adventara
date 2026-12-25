@@ -23,9 +23,11 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgr
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -36,7 +38,7 @@ import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 
 /**
- * The quest statuses and objective progress of one player, with their lifecycle rules.
+ * The quest statuses, objective progress and reward claims of one player, with their lifecycle rules.
  *
  * <p>Lifecycle: {@code LOCKED -> UNLOCKED -> ACTIVE -> READY -> COMPLETED}, one step at a time, with
  * no backward moves. Each transition method returns {@code false} when the quest is unknown or not in
@@ -46,7 +48,8 @@ import java.util.stream.Collectors;
  *
  * <p>Progress exists for a quest exactly while it is {@code ACTIVE}. Activation creates zeroed progress
  * for every objective. When the last objective of an active quest is done, the quest moves to
- * {@code READY} in the same call and its progress is dropped. Recording methods take the quest
+ * {@code READY} in the same call and its progress is dropped. Completion creates one {@link RewardClaim}
+ * per reward, which stays in the log until the reward was delivered. Recording methods take the quest
  * definitions they need as parameters; the log itself knows no catalog, campaign scope or requirement.
  * Every method is synchronized, so the log can be shared by the cache and the services. Live
  * {@link QuestProgress} trackers never leave the log: queries return copies.</p>
@@ -56,27 +59,41 @@ public final class QuestLog {
     private final UUID player;
     private final Map<QuestId, QuestStatus> statuses;
     private final Map<QuestId, QuestProgress> progress;
+    private final Map<UUID, RewardClaim> rewardClaims = new LinkedHashMap<>();
     private final List<DomainEvent> pendingEvents = new ArrayList<>();
 
-    private QuestLog(UUID player, Map<QuestId, QuestStatus> statuses, Map<QuestId, QuestProgress> progress) {
+    private QuestLog(
+            UUID player,
+            Map<QuestId, QuestStatus> statuses,
+            Map<QuestId, QuestProgress> progress,
+            List<RewardClaim> rewardClaims
+    ) {
         this.player = Objects.requireNonNull(player, "player");
         this.statuses = new HashMap<>(statuses);
         this.progress = new HashMap<>(progress);
+        rewardClaims.forEach(claim -> this.rewardClaims.put(claim.id(), claim));
     }
 
-    /** @return a log without any quest status or progress */
+    /** @return a log without any quest status, progress or reward claim */
     public static QuestLog empty(UUID player) {
-        return new QuestLog(player, Map.of(), Map.of());
+        return new QuestLog(player, Map.of(), Map.of(), List.of());
     }
 
     /**
      * Rebuilds a log from persisted data, without pending events. Progress of quests that are not
-     * active is dropped. An active quest without stored progress starts with empty progress.
+     * active is dropped. An active quest without stored progress starts with empty progress. A claim
+     * stored as {@code DELIVERING} becomes {@code UNCERTAIN}: its delivery was interrupted, so the
+     * player may already have the reward.
      *
      * @param statuses persisted statuses of the player
      * @param progress persisted progress of the player; its trackers are copied
+     * @param rewardClaims persisted reward claims of the player
      */
-    public static QuestLog restore(PlayerQuestStatuses statuses, PlayerQuestProgress progress) {
+    public static QuestLog restore(
+            PlayerQuestStatuses statuses,
+            PlayerQuestProgress progress,
+            List<RewardClaim> rewardClaims
+    ) {
         Objects.requireNonNull(statuses, "statuses");
         Objects.requireNonNull(progress, "progress");
         if (!statuses.player().equals(progress.player())) {
@@ -91,7 +108,12 @@ public final class QuestLog {
                         .orElseGet(QuestLog::emptyProgress));
             }
         });
-        return new QuestLog(statuses.player(), statuses.statuses(), restored);
+        List<RewardClaim> claims = rewardClaims.stream()
+                .map(claim -> claim.state() == RewardClaimState.DELIVERING
+                        ? claim.withState(RewardClaimState.UNCERTAIN)
+                        : claim)
+                .toList();
+        return new QuestLog(statuses.player(), statuses.statuses(), restored, claims);
     }
 
     public UUID player() {
@@ -163,13 +185,51 @@ public final class QuestLog {
         return true;
     }
 
-    /** READY -> COMPLETED. */
-    public synchronized boolean complete(QuestId questId) {
-        if (!move(questId, QuestStatus.READY, QuestStatus.COMPLETED)) {
+    /**
+     * READY -> COMPLETED. Creates an open claim for every reward of the quest, in their order.
+     *
+     * @param completedAt the creation time of the claims
+     */
+    public synchronized boolean complete(Quest quest, Instant completedAt) {
+        Objects.requireNonNull(quest, "quest");
+        Objects.requireNonNull(completedAt, "completedAt");
+        if (!move(quest.id(), QuestStatus.READY, QuestStatus.COMPLETED)) {
             return false;
         }
-        pendingEvents.add(new QuestCompletedEvent(player, questId));
+        quest.rewards().stream()
+                .map(reward -> RewardClaim.open(quest, reward, completedAt))
+                .forEach(claim -> rewardClaims.put(claim.id(), claim));
+        pendingEvents.add(new QuestCompletedEvent(player, quest.id()));
         return true;
+    }
+
+    /** @return all undelivered reward claims, oldest first */
+    public synchronized List<RewardClaim> rewardClaims() {
+        return List.copyOf(rewardClaims.values());
+    }
+
+    /** OPEN -> DELIVERING. Must succeed before the reward is handed out, so no claim is delivered twice. */
+    public synchronized boolean beginDelivery(UUID claimId) {
+        return moveClaim(claimId, RewardClaimState.OPEN, RewardClaimState.DELIVERING);
+    }
+
+    /** Removes a claim in delivery, because the player received the reward. */
+    public synchronized boolean delivered(UUID claimId) {
+        if (!isDelivering(claimId)) {
+            return false;
+        }
+        rewardClaims.remove(claimId);
+        return true;
+    }
+
+    /** DELIVERING -> OPEN, for a delivery that certainly had no effect. */
+    public synchronized boolean reopen(UUID claimId) {
+        return moveClaim(claimId, RewardClaimState.DELIVERING, RewardClaimState.OPEN);
+    }
+
+    /** DELIVERING -> UNCERTAIN, for a delivery that may have had an effect. */
+    public synchronized boolean markUncertain(UUID claimId) {
+        return moveClaim(claimId, RewardClaimState.DELIVERING, RewardClaimState.UNCERTAIN);
     }
 
     /**
@@ -193,7 +253,8 @@ public final class QuestLog {
     /**
      * Sets any status, bypassing the lifecycle rules. Used by administrators. Progress follows the
      * status: an active quest gets fresh zeroed progress that replaces any existing progress, and any
-     * other status drops the progress. Records only {@link QuestStatusUpdatedEvent}, even when the
+     * other status drops the progress. Existing reward claims stay, and completing a quest this way creates
+     * none. Records only {@link QuestStatusUpdatedEvent}, even when the
      * status does not change.
      */
     public synchronized void overrideStatus(Quest quest, QuestStatus status) {
@@ -300,9 +361,9 @@ public final class QuestLog {
         return new PlayerQuestStatuses(player, statuses);
     }
 
-    /** @return statuses and progress of the player taken together, for persistence */
+    /** @return statuses, progress and reward claims of the player taken together, for persistence */
     public synchronized QuestLogSnapshot persistenceSnapshot() {
-        return new QuestLogSnapshot(snapshot(), progressSnapshot());
+        return new QuestLogSnapshot(snapshot(), progressSnapshot(), rewardClaims());
     }
 
     /** Moves one quest from {@code from} to {@code to} and records the status update. */
@@ -314,6 +375,20 @@ public final class QuestLog {
         statuses.put(questId, to);
         pendingEvents.add(new QuestStatusUpdatedEvent(player, questId, to));
         return true;
+    }
+
+    private boolean moveClaim(UUID claimId, RewardClaimState from, RewardClaimState to) {
+        RewardClaim claim = rewardClaims.get(Objects.requireNonNull(claimId, "claimId"));
+        if (claim == null || claim.state() != from) {
+            return false;
+        }
+        rewardClaims.put(claimId, claim.withState(to));
+        return true;
+    }
+
+    private boolean isDelivering(UUID claimId) {
+        RewardClaim claim = rewardClaims.get(Objects.requireNonNull(claimId, "claimId"));
+        return claim != null && claim.state() == RewardClaimState.DELIVERING;
     }
 
     /** Applies one update to every given quest that is active here; other quests are ignored. */

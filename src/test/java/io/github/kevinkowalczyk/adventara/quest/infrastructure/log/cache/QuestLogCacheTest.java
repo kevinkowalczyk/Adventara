@@ -75,7 +75,7 @@ class QuestLogCacheTest {
             Map<QuestId, QuestStatus> statusMap = Map.of(QuestId.of("Quest1"), QuestStatus.COMPLETED, QuestId.of("Quest2"), QuestStatus.LOCKED);
 
             // Act
-            cache.put(QuestLog.restore(new PlayerQuestStatuses(player, statusMap), PlayerQuestProgress.empty(player)));
+            cache.put(QuestLog.restore(new PlayerQuestStatuses(player, statusMap), PlayerQuestProgress.empty(player), List.of()));
             Map<QuestId, QuestStatus> result = cache.snapshotOf(player).orElseThrow().statuses().statuses();
 
             // Assert

@@ -4,10 +4,13 @@ import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerDataPart;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PreparedPlayerDataLoad;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLogSnapshot;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.RewardClaim;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.RewardClaimState;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.claim.database.RewardClaimDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
@@ -19,18 +22,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.jooq.exception.DataAccessException;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 /**
- * Loads, saves and unloads the quest log of each player: statuses and objective progress.
+ * Loads, saves and unloads the quest log of each player: statuses, objective progress and reward claims.
  *
  * <p>The log lives in the in-memory cache while the player is active. Loading restores statuses and
  * the progress of active quests together. Saving takes one snapshot of the log, writes the statuses,
- * deletes stored progress of quests that are no longer active and writes the progress of the active
- * quests.</p>
+ * deletes stored progress of quests that are no longer active, writes the progress of the active
+ * quests and replaces the stored reward claims. Claims share the transaction with the statuses, so a
+ * stored completed quest never lacks its undelivered rewards.</p>
  */
 @Slf4j
 @Service
@@ -40,6 +45,7 @@ public class QuestLogPersistenceService implements PlayerDataPart {
     private final QuestLogCache logCache;
     private final QuestStatusDao statusDao;
     private final QuestProgressDao progressDao;
+    private final RewardClaimDao claimDao;
     private final DatabaseTransactions transactions;
 
     private final DatabaseWorker worker;
@@ -50,7 +56,9 @@ public class QuestLogPersistenceService implements PlayerDataPart {
             try {
                 PlayerQuestStatuses statuses = statusDao.getPlayerStatuses(player);
                 PlayerQuestProgress progress = progressDao.getActiveQuestProgress(player);
-                QuestLog restored = QuestLog.restore(statuses, progress);
+                List<RewardClaim> claims = claimDao.getClaims(player);
+                logInterruptedDeliveries(player, claims);
+                QuestLog restored = QuestLog.restore(statuses, progress, claims);
                 return () -> logCache.put(restored);
             } catch (DataAccessException e) {
                 log.error("Failed to load quest log for player {}", player, e);
@@ -111,11 +119,21 @@ public class QuestLogPersistenceService implements PlayerDataPart {
                 snapshot.progress().quests().forEach((questId, progress) ->
                         progressDao.saveQuestProgress(player, questId, progress.snapshot())
                 );
+                claimDao.replaceClaims(player, snapshot.rewardClaims());
             });
         } catch (DataAccessException e) {
             log.error("Failed to save quest log for player {}", player, e);
             throw e;
         }
+    }
+
+    /** The restored log treats these claims as uncertain, so only an administrator can settle them. */
+    private static void logInterruptedDeliveries(UUID player, List<RewardClaim> claims) {
+        claims.stream()
+                .filter(claim -> claim.state() == RewardClaimState.DELIVERING)
+                .forEach(claim -> log.error("Reward delivery was interrupted for player {}, quest {}, claim {} "
+                                + "({} x{}); the player may already have it, so it is not repeated",
+                        player, claim.questId(), claim.id(), claim.reward().name(), claim.reward().amount()));
     }
 
     private static Set<QuestId> activeQuests(PlayerQuestStatuses statuses) {

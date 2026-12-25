@@ -65,6 +65,7 @@ public final class PlayerDataPersistenceFixture {
         skills = new SkillPersistenceService(skillCache, daos.skills,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
         questLogs = new QuestLogPersistenceService(questLogCache, daos.questStatuses, daos.questProgress,
+                daos.rewardClaims,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
         campaigns = new CampaignLogPersistenceService(campaignCache, daos.campaigns,
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
