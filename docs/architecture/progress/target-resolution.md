@@ -7,9 +7,9 @@ No domain object retains a Bukkit block, material, entity or registry object.
 
 ## Configuration contracts
 
-The quest application owns `QuestSourceCatalog`. It checks whether configured
+The gameplay domain owns `GameplaySourceCatalog`. It checks whether configured
 block keys, living enemy keys and block tags exist and lists them for discovery.
-`BukkitQuestSourceCatalog` consults the server's definitions. Item-only materials,
+`BukkitGameplaySourceCatalog` consults the server's definitions. Item-only materials,
 air, players and nonliving entities are not supported concrete quest sources.
 Tests provide a small immutable catalog instead of loading Minecraft.
 

@@ -6,7 +6,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import io.github.kevinkowalczyk.adventara.achievement.bukkit.AchievementCommand;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.navigation.MenuTarget;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.command.OpenCampaignMenuCommand;
-import io.github.kevinkowalczyk.adventara.quest.bukkit.commands.OpenQuestsMenuCommand;
+import io.github.kevinkowalczyk.adventara.questui.bukkit.commands.OpenQuestsMenuCommand;
 import io.github.kevinkowalczyk.adventara.skills.bukkit.commands.OpenSkillsMenuCommand;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MenuTestSupport;

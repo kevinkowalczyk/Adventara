@@ -9,10 +9,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.bukkit.commands.AdventaraPermissions;
 import io.github.kevinkowalczyk.adventara.debug.PlayerDebugLogger;
-import io.github.kevinkowalczyk.adventara.debug.bukkit.DebugAdminSubcommand;
+import io.github.kevinkowalczyk.adventara.bukkit.commands.DebugAdminSubcommand;
 import io.github.kevinkowalczyk.adventara.quest.bukkit.commands.TargetsAdminSubcommand;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -34,7 +34,7 @@ class AdventaraCommandTest extends MockBukkitTestBase {
             public void unregister(Object subscriber) {
             }
         };
-        dispatcher = adventara(new TargetsAdminSubcommand(TestQuestSourceCatalog.vanilla()),
+        dispatcher = adventara(new TargetsAdminSubcommand(TestGameplaySourceCatalog.vanilla()),
                 new DebugAdminSubcommand(new PlayerDebugLogger(subscriptions)));
     }
 

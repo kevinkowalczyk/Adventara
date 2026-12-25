@@ -30,7 +30,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
 import io.github.kevinkowalczyk.adventara.testsupport.TestEncounterEntitySpawner;
 import io.github.kevinkowalczyk.adventara.testsupport.TestEncounterStartFeedback;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import java.util.List;
@@ -111,7 +111,7 @@ public final class EncounterTestFixture {
     /** Builds the definition catalogue from the given loader, validated with the production rules. */
     public static EncounterRegistry registry(EncounterLoader loader, List<String> resourceNames) {
         var validator = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
-                new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
+                new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
         return new EncounterRegistry(loader, validator, new EncounterMapper(), resourceNames);
     }
 

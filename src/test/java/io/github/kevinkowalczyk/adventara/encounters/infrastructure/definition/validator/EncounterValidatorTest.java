@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EnemyConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class EncounterValidatorTest {
     private final EncounterValidatorImpl validator = new EncounterValidatorImpl(List.of(
-            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
+            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
 
     @Nested
     class Accepts {

@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.c
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.WaveConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidationResult;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class EncounterWavesRule implements EncounterValidationRule {
-    private final QuestSourceCatalog sourceCatalog;
+    private final GameplaySourceCatalog sourceCatalog;
 
     @Override
     public List<EncounterValidationResult> validate(EncounterValidationContext context) {

@@ -18,7 +18,8 @@ remain unrewarded. Quest recognition does not depend on a skill reward.
 
 ## Block ability registries
 
-`BlockBreakHandlerRegistry` runs every `BlockBreakHandler` supporting its `SkillExperienceReward`:
+`BlockBreakListener` in the shared `bukkit` package calls its `BlockBreakHook` before a natural break is
+recorded. `BlockBreakHandlerRegistry` implements the hook and runs every `BlockBreakHandler` supporting its `SkillExperienceReward`:
 
 - `MiningBlockHandler` rolls `DOUBLE_DROP_CHANCE` for Mining;
 - `WoodcuttingBlockHandler` rolls the same ability for Woodcutting and invokes Tree Feller while its effect is active.

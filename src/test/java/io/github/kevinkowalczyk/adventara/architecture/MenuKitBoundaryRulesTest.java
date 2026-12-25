@@ -20,7 +20,8 @@ class MenuKitBoundaryRulesTest {
             BASE + ".achievement..", BASE + ".blocktracker..", BASE + ".campaign..",
             BASE + ".delivery..", BASE + ".dialogue..", BASE + ".encounters..",
             BASE + ".exploration..", BASE + ".gameplay..", BASE + ".notification..",
-            BASE + ".npc..", BASE + ".playerdata..", BASE + ".quest..", BASE + ".skills.."};
+            BASE + ".npc..", BASE + ".playerdata..", BASE + ".quest..", BASE + ".questui..",
+            BASE + ".skills.."};
 
     @ArchTest
     static final ArchRule menuKitShouldNotKnowAnyFeature = noClasses()
@@ -48,7 +49,7 @@ class MenuKitBoundaryRulesTest {
     @ArchTest
     static final ArchRule featureCardsShouldBePlatformFree = noClasses()
             .that().resideInAnyPackage(
-                    BASE + ".quest.bukkit.menu.card..", BASE + ".campaign.bukkit.menu.card..",
+                    BASE + ".questui.bukkit.menu.card..", BASE + ".campaign.bukkit.menu.card..",
                     BASE + ".skills.bukkit.menu.card..",
                     BASE + ".achievement.bukkit.menu.card..")
             .should().dependOnClassesThat().resideInAnyPackage(

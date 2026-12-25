@@ -33,9 +33,8 @@ dialogue/
 │   └── definition/       config, parser, loader, validator, mapper, registry
 │                         (+ InMemoryDialogueDefinitionSource)
 └── bukkit/
-    ├── adapter/          ChatDialoguePresenter, BukkitDialogueMovementLock,
-    │                     NpcQuestMenuAdapter
-    └── listener/         Input, protection, and exit events
+    ├── adapter/          ChatDialoguePresenter, BukkitDialogueMovementLock
+    └── listener/         NPC clicks, input, protection, and exit events
 ```
 
 ## Main flow
