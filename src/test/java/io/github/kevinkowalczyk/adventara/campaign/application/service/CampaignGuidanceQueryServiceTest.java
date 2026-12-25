@@ -30,9 +30,9 @@ import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalo
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.PlayerDataReadinessQuery;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
-import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOffer;
-import io.github.kevinkowalczyk.adventara.quest.application.model.NpcQuestOfferAction;
-import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.NpcQuestOfferQuery;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOffer;
+import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOfferAction;
+import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.NpcQuestOfferQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;

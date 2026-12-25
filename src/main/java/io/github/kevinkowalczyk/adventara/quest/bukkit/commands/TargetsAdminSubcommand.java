@@ -9,7 +9,7 @@ import io.github.kevinkowalczyk.adventara.bukkit.commands.AdventaraPermissions;
 import io.github.kevinkowalczyk.adventara.bukkit.commands.AdventaraSubcommand;
 import io.github.kevinkowalczyk.adventara.bukkit.commands.CommandReplies;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.util.Arrays;
@@ -34,7 +34,7 @@ public class TargetsAdminSubcommand implements AdventaraSubcommand {
     /** Stands for "no filter", so later pages of the full list are reachable. */
     static final String NO_FILTER = "-";
 
-    private final QuestSourceCatalog sources;
+    private final GameplaySourceCatalog sources;
 
     /** The objective types whose targets can be listed. */
     enum Kind {

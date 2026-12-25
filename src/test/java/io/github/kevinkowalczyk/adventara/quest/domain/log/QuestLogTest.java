@@ -17,7 +17,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlock
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;

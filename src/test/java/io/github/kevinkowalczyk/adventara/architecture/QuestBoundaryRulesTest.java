@@ -2,8 +2,6 @@ package io.github.kevinkowalczyk.adventara.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-import com.tngtech.archunit.base.DescribedPredicate;
-import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -21,7 +19,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestP
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.UUID;
 
-/** Guards the public surface of the quest feature after its ports-and-adapters migration. */
+/** Guards the layers inside the quest feature; {@link FeatureBoundaryRulesTest} guards its public surface. */
 @AnalyzeClasses(
         packages = LayerDependencyRulesTest.BASE_PACKAGE,
         importOptions = ImportOption.DoNotIncludeTests.class
@@ -30,16 +28,6 @@ class QuestBoundaryRulesTest {
 
     private static final String BASE = LayerDependencyRulesTest.BASE_PACKAGE;
     private static final String QUEST = BASE + ".quest";
-
-    private static final DescribedPredicate<JavaClass> QUEST_INTERNALS =
-            DescribedPredicate.describe("quest application services, outbound ports or infrastructure", type -> {
-                String packageName = type.getPackageName();
-                boolean outboundPort = packageName.equals(QUEST + ".application.port.outbound")
-                        && !type.getSimpleName().equals("QuestSourceCatalog");
-                return outboundPort
-                        || packageName.startsWith(QUEST + ".application.service")
-                        || packageName.startsWith(QUEST + ".infrastructure");
-            });
 
     /**
      * Only {@code QuestLog} creates the status, readiness and progress events, so every change goes
@@ -89,14 +77,4 @@ class QuestBoundaryRulesTest {
             .should().dependOnClassesThat().resideInAnyPackage(
                     QUEST + ".infrastructure..", QUEST + ".application.service..")
             .because("quest menus, tracker and commands read and act through inbound ports");
-
-    @ArchTest
-    static final ArchRule otherFeaturesShouldUseQuestThroughItsPublicSurface = noClasses()
-            .that().resideOutsideOfPackages(QUEST + "..", BASE + ".bootstrap..",
-                    BASE + ".shared.infrastructure.event..")
-            .and().resideOutsideOfPackage(BASE)
-            .should().dependOnClassesThat(QUEST_INTERNALS)
-            .because("other features use quest inbound ports, application results and domain "
-                    + "values; QuestSourceCatalog is shared for configuration validation, and the "
-                    + "generated subscriber index and composition root may reference adapters");
 }

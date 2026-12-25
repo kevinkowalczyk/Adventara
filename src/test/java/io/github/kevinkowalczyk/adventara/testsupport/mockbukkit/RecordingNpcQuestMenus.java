@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.testsupport.mockbukkit;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.npc.NpcQuestMenus;
+import io.github.kevinkowalczyk.adventara.questui.bukkit.menu.npc.NpcQuestMenus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

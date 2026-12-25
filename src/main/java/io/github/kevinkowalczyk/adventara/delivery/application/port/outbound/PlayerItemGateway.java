@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.delivery.application.port.outbound;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import java.util.UUID;
 

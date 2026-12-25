@@ -33,7 +33,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestStatusQueryService;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.CampaignQuestPlayabilityAdapter;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;

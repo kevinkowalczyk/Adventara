@@ -36,7 +36,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valida
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.rewards.RewardsRule;
 import io.github.kevinkowalczyk.adventara.testsupport.FakeAchievementSources;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -58,18 +58,18 @@ class DefaultQuestContentTest {
             // Arrange
             var quests = new QuestValidatorImpl(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
                     new ObjectivesRule(), new ObjectiveAreaRule(),
-                    new ObjectiveSourceRule(TestQuestSourceCatalog.vanilla()),
+                    new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
                     new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(),
                     new RequirementTypeRule(), new RequirementValidationRule(),
                     new UniqueNpcRequirementRule(), new RewardsRule()));
             var encounters = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
-                    new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
+                    new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
             var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                     new DialogueConditionsRule(), new DialogueEncountersRule()));
             var catalogue = InMemoryQuestDefinitions.catalogOf(content.quests.values());
             var campaigns = new YamlCampaignRepositoryImpl(files -> content.campaigns, catalogue, List.of());
             var achievements = new AchievementConfigValidator(catalogue, campaigns, new FakeAchievementSources().providers(),
-                    TestQuestSourceCatalog.vanilla());
+                    TestGameplaySourceCatalog.vanilla());
 
             // Act
             var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds);

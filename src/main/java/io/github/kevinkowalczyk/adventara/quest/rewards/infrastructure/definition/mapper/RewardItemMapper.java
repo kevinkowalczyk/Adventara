@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.mapper;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItemEnchantment;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.config.RewardItemConfig;

@@ -4,7 +4,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestCatalogService;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;

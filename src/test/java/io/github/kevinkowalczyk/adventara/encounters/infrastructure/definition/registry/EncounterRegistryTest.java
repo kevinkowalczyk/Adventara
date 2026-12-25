@@ -6,7 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.encounters.domain.exception.EncounterException;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.loader.EncounterLoader;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
@@ -25,7 +25,7 @@ class EncounterRegistryTest {
     private final EncounterLoader loader = mock(EncounterLoader.class);
     private final EncounterMapper mapper = new EncounterMapper();
     private final EncounterValidatorImpl validator = new EncounterValidatorImpl(List.of(
-            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestQuestSourceCatalog.vanilla())));
+            new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
 
     @Nested
     class Load {

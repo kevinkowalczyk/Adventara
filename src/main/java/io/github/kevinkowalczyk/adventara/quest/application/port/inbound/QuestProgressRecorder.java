@@ -5,7 +5,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.UUID;
 
 /**

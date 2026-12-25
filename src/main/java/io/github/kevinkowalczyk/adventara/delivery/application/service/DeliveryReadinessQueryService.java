@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.delivery.application.service;
 
 import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.inbound.DeliveryReadinessQuery;
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

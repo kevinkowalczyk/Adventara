@@ -21,7 +21,7 @@ The feature follows the ports-and-adapters layout of quests and campaigns.
 The providers read other features only through their public ports: `QuestStatusQuery`,
 `QuestCatalogQuery`, `PlayerCampaignStateReader`, `SkillLevelQuery` and `DiscoveredStructureQuery`.
 `QuestAchievementTraits` holds the fighting and wood quest classification shared by the
-providers and the progress listener. `AchievementBoundaryRulesTest` guards these boundaries.
+providers and the progress listener. `AchievementBoundaryRulesTest` and `FeatureBoundaryRulesTest` guard these boundaries.
 
 ## Definition loading
 

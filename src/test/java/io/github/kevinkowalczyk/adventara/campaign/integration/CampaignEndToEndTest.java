@@ -13,7 +13,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.Completion;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestCompletedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;

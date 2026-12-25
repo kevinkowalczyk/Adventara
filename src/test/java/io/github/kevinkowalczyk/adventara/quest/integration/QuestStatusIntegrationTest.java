@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;

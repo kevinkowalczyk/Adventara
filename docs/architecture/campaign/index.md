@@ -65,6 +65,7 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 | `CampaignStatusInitializer` | `LOCKED` rows for newly configured campaigns | `CampaignPlayerLoadParticipantAdapter` |
 | `CampaignPathQuery` | ordered quest path and statuses | story details |
 | `CampaignOverviewQuery` | card data and named requirements | campaign overview |
+| `NpcQuestOfferQuery` | actionable default-quest offers of an NPC in the player's scope | guidance |
 | `CampaignGuidanceQuery` | next steps of the tracked campaign | campaign and quest menus, notifications |
 
 | Outbound port | Adapter |
@@ -75,7 +76,8 @@ The campaign feature follows the [ports and adapters conventions](../ports-and-a
 `CampaignRepository` remains the domain contract for definitions, implemented by
 the YAML repository. Player load, save, unload and shutdown still use
 `CampaignLogPersistenceService`; this is the documented infrastructure boundary until
-`playerdata` is migrated. `CampaignBoundaryRulesTest` enforces these boundaries.
+`playerdata` is migrated. `CampaignBoundaryRulesTest` and
+`FeatureBoundaryRulesTest` enforce these boundaries.
 
 ## State model
 

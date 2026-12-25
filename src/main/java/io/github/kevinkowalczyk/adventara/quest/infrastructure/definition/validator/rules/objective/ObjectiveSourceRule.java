@@ -2,7 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valid
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ObjectiveSourceRule implements QuestValidationRule {
 
-    private final QuestSourceCatalog sourceCatalog;
+    private final GameplaySourceCatalog sourceCatalog;
 
     @Override
     public List<ValidationResult> validate(QuestValidationContext context) {

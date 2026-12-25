@@ -86,7 +86,7 @@ current raw definition and the complete catalogue.
 | `EncounterWavesRule` | Nonempty waves and enemy lists, nonnull entries, nonnegative delays, supported entity targets and positive counts |
 
 Targets are canonical namespaced enemy keys. The application-owned
-`QuestSourceCatalog` checks that the configured key identifies a supported living
+`GameplaySourceCatalog` checks that the configured key identifies a supported living
 enemy on the active platform. Invalid syntax, unknown keys, players and nonliving
 entities produce field-specific validation errors without domain platform types.
 

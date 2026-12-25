@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.rewards.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import org.junit.jupiter.api.Test;
 
 class RewardItemTest {

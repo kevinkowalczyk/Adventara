@@ -130,3 +130,39 @@ and navigation/arrival ignores height. Absent locations produce no waypoint acti
 order with player status, campaign name and chapter label. It reads campaign definitions and
 quest inbound ports only. The presentation hides locked names rather than changing these data.
 The GUI maps structured guidance actions to cards; banner, sidebar and overview-preview text use the presenter.
+
+## Read-only NPC quest offers
+
+`campaign.application.port.inbound.NpcQuestOfferQuery.findOffers` discovers ordinary
+`DEFAULT` quest offers for one player and NPC. The application query uses the
+existing NPC offer index, the current visible campaign/standalone scope and one
+immutable dialogue-condition snapshot. It does not treat index membership as
+proof that a requirement is met, and it omits quests with no loaded status.
+
+The result separates actions:
+
+- `UNLOCK_AT_NPC`: a locked quest's requirements pass with this NPC context and
+  the NPC quest menu is reachable. An explicit click there unlocks and accepts
+  the quest; querying an offer does not change its status.
+- `ACCEPT_FROM_JOURNAL`: an indexed, visible `DEFAULT` quest is already unlocked;
+  the existing journal action can accept it even if this NPC selects a dialogue.
+- `ACCEPT_AT_NPC`: the same unlocked quest can additionally be accepted through
+  the reachable NPC quest menu.
+
+Active, ready and completed quests are not new acceptance offers. Dialogue-only
+acceptance is supplied by the separate dialogue offer query. The NPC menu is
+reachable when no dialogue is selected, or when `DialogueQuestMenuQuery` finds a
+visible `OPEN_QUESTS` route in the selected conversation. The route query uses
+the same condition snapshot and follows only action-free navigation. Selecting
+a dialogue without such a route still suppresses NPC-menu recommendations.
+
+`QuestRequirementEvaluator` applies the existing `Requirement.isMet` rules to an
+immutable `RequirementContext`. The NPC lifecycle and offer query share this
+all-requirements decision; skill values are `SkillSnapshot` records. The lifecycle
+builds its context through `RequirementContextFactory`; the offer query deliberately
+reuses the dialogue `ConditionContext` snapshot so dialogue selection and requirement
+evaluation see the same state. This prevents
+preview and actual NPC unlocking from developing different requirement rules.
+The lifecycle retains its existing status transitions and event ordering. Queries
+are synchronous, cache-only and perform no mutations or platform scheduling;
+callers must check player-data readiness before presenting campaign guidance.

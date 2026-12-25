@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.validator;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;

@@ -19,7 +19,7 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.listener.Ac
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import java.time.Clock;

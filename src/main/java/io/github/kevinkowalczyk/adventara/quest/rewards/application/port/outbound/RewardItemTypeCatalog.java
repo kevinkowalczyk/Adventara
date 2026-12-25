@@ -1,6 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound;
 
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 
 /** Checks reward item definitions against the running platform during configuration validation. */
 public interface RewardItemTypeCatalog {

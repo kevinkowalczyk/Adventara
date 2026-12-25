@@ -15,13 +15,13 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.BlockBrokenEvent;
-import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.EntityKillEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.EntityKillEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
@@ -34,6 +34,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.skills.infrastructure.adapter.SkillActionExperienceAdapter;
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import io.github.kevinkowalczyk.adventara.skills.domain.reward.VanillaBlockSkillRewards;
 import io.github.kevinkowalczyk.adventara.skills.domain.reward.VanillaEnemySkillRewards;
@@ -56,7 +57,8 @@ public class QuestSourceProgressIntegrationTest {
     private final SkillExperienceRecorder skills = mock(SkillExperienceRecorder.class);
     private final GameplayProgressService gameplay = new GameplayProgressService(
             eventBus::post,
-            new VanillaBlockSkillRewards()::resolve, new VanillaEnemySkillRewards()::resolve, skills);
+            new SkillActionExperienceAdapter(
+                    new VanillaBlockSkillRewards()::resolve, new VanillaEnemySkillRewards()::resolve, skills));
     private final PlayerDataCache playerDataCache = mock(PlayerDataCache.class);
     private final QuestCatalogQuery questService = mock(QuestCatalogQuery.class);
     private final QuestLogCache cache = new QuestLogCache(playerDataCache);

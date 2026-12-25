@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.bootstrap.config.AppConfig;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.ExecutorsConfig;
 import io.github.kevinkowalczyk.adventara.bootstrap.config.ScheduledExecutorConfig;
 import io.github.kevinkowalczyk.adventara.delivery.application.port.outbound.PlayerItemGateway;
-import io.github.kevinkowalczyk.adventara.delivery.domain.ItemKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.delivery.domain.RemovalResult;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
 import io.github.kevinkowalczyk.adventara.npc.application.port.outbound.NpcPresentationPort;
@@ -25,7 +25,7 @@ import io.github.kevinkowalczyk.adventara.notification.application.port.outbound
 import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.GuidanceNotificationOutput;
 import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.NotificationSender;
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.NotificationCoordinator;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.EconomyRewardPort;
@@ -43,7 +43,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.TestEncounterStartFeedback
 import io.github.kevinkowalczyk.adventara.testsupport.TestInventoryRewardPort;
 import io.github.kevinkowalczyk.adventara.testsupport.TestNpcPresentationPort;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
-import io.github.kevinkowalczyk.adventara.testsupport.TestQuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.testsupport.TestRewardItemTypeCatalog;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -134,8 +134,8 @@ public class TestConfig {
     }
 
     @Bean
-    public QuestSourceCatalog questSourceCatalog() {
-        return TestQuestSourceCatalog.vanilla();
+    public GameplaySourceCatalog questSourceCatalog() {
+        return TestGameplaySourceCatalog.vanilla();
     }
 
     @Bean

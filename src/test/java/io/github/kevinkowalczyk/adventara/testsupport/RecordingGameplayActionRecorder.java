@@ -3,7 +3,7 @@ package io.github.kevinkowalczyk.adventara.testsupport;
 import io.github.kevinkowalczyk.adventara.gameplay.application.port.inbound.GameplayActionRecorder;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;

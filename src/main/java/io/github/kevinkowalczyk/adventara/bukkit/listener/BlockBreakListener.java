@@ -7,8 +7,6 @@ import io.github.kevinkowalczyk.adventara.blocktracker.domain.BlockPosition;
 import io.github.kevinkowalczyk.adventara.debug.CorrelationContext;
 import io.github.kevinkowalczyk.adventara.debug.CorrelationScope;
 import io.github.kevinkowalczyk.adventara.gameplay.bukkit.adapter.BukkitBlockSourceFactory;
-import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.BlockSkillRewardQuery;
-import io.github.kevinkowalczyk.adventara.skills.bukkit.registries.block.BlockBreakHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Ageable;
@@ -25,9 +23,8 @@ public class BlockBreakListener implements Listener {
 
     private final BlockBreakEventPublisher blockBreakEventPublisher;
     private final PlacedBlockRecorder placedBlocks;
-    private final BlockBreakHandlerRegistry handlerRegistry;
+    private final BlockBreakHook hook;
     private final BukkitBlockSourceFactory sourceFactory;
-    private final BlockSkillRewardQuery skillRewards;
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
@@ -47,13 +44,12 @@ public class BlockBreakListener implements Listener {
             Player player = event.getPlayer();
 
             var source = sourceFactory.capture(block.getType());
-            skillRewards.resolve(source).ifPresent(reward ->
-                    handlerRegistry.handle(player, block, reward));
+            hook.beforeRecording(player, block, source);
             blockBreakEventPublisher.publish(player, source);
         }
     }
 
-    /** Reads crop maturity before any block-changing skill handler is invoked. */
+    /** Reads crop maturity before a hook can change the block. */
     private boolean isFullyGrown(Block block) {
         if (!(block.getBlockData() instanceof Ageable ageable)) {
             return false;

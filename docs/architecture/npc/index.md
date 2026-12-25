@@ -16,15 +16,14 @@ visibility and client-side NPCs remain separate features.
 | `npc.application.model.NpcPresentation` | Immutable identity, display name and position snapshot |
 | `npc.application.port.outbound.NpcPresentationPort` | Ensure/remove contract with actual asynchronous outcomes, plus `stopAccepting` for shutdown |
 | `npc.application.service.NpcPresentationService` | Chunk-level definition selection, per-ID request ordering and the shutdown order (`NpcPresentationUseCase`) |
-| `npc.application.port.outbound.NpcQuestMenuPort` | Outgoing capability to open the NPC quest menu (`"<Name> · Quests"`); implemented by `QuestNpcMenuAdapter` |
 | `npc.infrastructure.definition` | `npcs.yml` loading: raw `NpcEntryConfig`/`NpcFileConfig`, parser, `NpcDefinitionMapper` validation, loader |
 | `npc.bukkit.adapter.BukkitNpcPresentationAdapter` | Live entity association and owner-context operations |
 | `npc.bukkit.listener.NpcSpawner` | Startup and incoming chunk lifecycle binding |
-| `npc.bukkit.listener.NpcListener` | Recognize interaction markers; routes to a dialogue first and otherwise to the quest menu port |
 
 The NPC quest menu itself (`NpcQuestMenus`, `NpcQuestMenu`, `NpcQuestMenuService`) is quest presentation
-on the shared menu kit and lives in `quest.bukkit.menu.npc`. A locked quest whose remaining requirement is
-talking to this NPC is unlocked and accepted with one click. `NpcBoundaryRulesTest` guards these boundaries.
+on the shared menu kit and lives in `questui.bukkit.menu.npc`. Clicks on an NPC are handled by
+`dialogue.bukkit.listener.NpcListener`, which starts a dialogue or opens this menu. A locked quest whose remaining requirement is
+talking to this NPC is unlocked and accepted with one click. `NpcBoundaryRulesTest` and `FeatureBoundaryRulesTest` guard these boundaries.
 
 ### Loading and validation
 

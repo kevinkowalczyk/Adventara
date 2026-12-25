@@ -20,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.notification.application.service.Notif
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.ReadyQuestWelcome;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import io.github.kevinkowalczyk.adventara.notification.bukkit.adapter.NotificationManager;
-import io.github.kevinkowalczyk.adventara.quest.bukkit.menu.QuestDisplayNameResolver;
+import io.github.kevinkowalczyk.adventara.questui.bukkit.menu.QuestDisplayNameResolver;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
 import java.time.Instant;

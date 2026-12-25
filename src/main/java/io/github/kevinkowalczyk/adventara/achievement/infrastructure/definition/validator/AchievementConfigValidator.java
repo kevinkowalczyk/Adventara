@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
-import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestSourceCatalog;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
@@ -29,13 +29,13 @@ import org.springframework.stereotype.Component;
 /** Validates raw definitions and their catalogue references before any domain mapping. */
 @Component
 public class AchievementConfigValidator {
-    private final QuestSourceCatalog sourceCatalog;
+    private final GameplaySourceCatalog sourceCatalog;
     private final QuestCatalogQuery quests;
     private final CampaignRepository campaigns;
     private final Set<AchievementRequirementType> supportedTypes;
 
     public AchievementConfigValidator(QuestCatalogQuery quests, CampaignRepository campaigns,
-            List<AchievementRequirementProvider> providers, QuestSourceCatalog sourceCatalog) {
+            List<AchievementRequirementProvider> providers, GameplaySourceCatalog sourceCatalog) {
         this.sourceCatalog = sourceCatalog;
         this.quests = quests;
         this.campaigns = campaigns;

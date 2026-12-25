@@ -111,7 +111,7 @@ public final class QuestDefinitionFixtures {
                         new UniqueNameRule(),
                         new ObjectivesRule(),
                         new ObjectiveAreaRule(),
-                        new ObjectiveSourceRule(TestQuestSourceCatalog.vanilla()),
+                        new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
                         new ObjectivesUniqueTargetRule(),
                         new ObjectivesUniqueKeyRule(),
                         new RequirementTypeRule(),
