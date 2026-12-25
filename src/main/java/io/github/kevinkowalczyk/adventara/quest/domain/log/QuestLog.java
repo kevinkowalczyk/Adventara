@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,8 @@ public final class QuestLog {
     private final Map<QuestId, QuestStatus> statuses;
     private final Map<QuestId, QuestProgress> progress;
     private final Map<UUID, RewardClaim> rewardClaims = new LinkedHashMap<>();
+    /** Claims in delivery whose reward is being handed out right now; the others still wait for that. */
+    private final Set<UUID> handOuts = new HashSet<>();
     private final List<DomainEvent> pendingEvents = new ArrayList<>();
 
     private QuestLog(
@@ -208,9 +211,37 @@ public final class QuestLog {
         return List.copyOf(rewardClaims.values());
     }
 
-    /** OPEN -> DELIVERING. Must succeed before the reward is handed out, so no claim is delivered twice. */
+    /**
+     * OPEN -> DELIVERING. Must succeed and be stored before the reward is handed out, so no claim is
+     * delivered twice.
+     */
     public synchronized boolean beginDelivery(UUID claimId) {
         return moveClaim(claimId, RewardClaimState.OPEN, RewardClaimState.DELIVERING);
+    }
+
+    /**
+     * Starts handing out the reward of a claim in delivery. From now on {@link #reopenWaiting} leaves it alone.
+     *
+     * @return {@code false} when the claim is not in delivery (any more) or its hand-out already started;
+     *         then nothing may be handed out
+     */
+    public synchronized boolean beginHandOut(UUID claimId) {
+        return isDelivering(claimId) && handOuts.add(claimId);
+    }
+
+    /**
+     * Reopens every claim in delivery whose hand-out has not started, because the session ends first.
+     *
+     * @return whether any claim was reopened
+     */
+    public synchronized boolean reopenWaiting() {
+        boolean reopened = false;
+        for (RewardClaim claim : rewardClaims()) {
+            if (!handOuts.contains(claim.id())) {
+                reopened |= reopen(claim.id());
+            }
+        }
+        return reopened;
     }
 
     /** Removes a claim in delivery, because the player received the reward. */
@@ -219,6 +250,7 @@ public final class QuestLog {
             return false;
         }
         rewardClaims.remove(claimId);
+        handOuts.remove(claimId);
         return true;
     }
 
@@ -383,6 +415,7 @@ public final class QuestLog {
             return false;
         }
         rewardClaims.put(claimId, claim.withState(to));
+        handOuts.remove(claimId);
         return true;
     }
 
