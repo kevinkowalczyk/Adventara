@@ -44,8 +44,8 @@ snapshots because `quest.application` must not depend on the skills feature.
 The application services (`QuestCatalogService`, `QuestStatusQueryService`,
 `QuestStatusMaintenanceService`, `QuestProgressService`, `QuestLifecycleService`)
 implement the inbound ports. Pure rules stay in the domain: the `QuestLog` aggregate
-(`quest.domain.log`) holds one player's statuses and objective progress, and the lifecycle
-and readiness rules for both; `MilestonePolicy` holds the progress milestones and `Quest`
+(`quest.domain.log`) holds one player's statuses, objective progress and [reward claims](../rewards/index.md#reward-claims),
+and their lifecycle rules; `MilestonePolicy` holds the progress milestones and `Quest`
 is an immutable value built by `QuestMapper`. The
 progress listeners in `quest.infrastructure.listener` translate domain events into
 use-case calls. The admin commands in `quest.bukkit` and the player-facing screens in `questui`

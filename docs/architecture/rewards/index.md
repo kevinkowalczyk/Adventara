@@ -18,8 +18,8 @@ remaining rewards. Quest completion was not rolled back.
 
 The refactoring preserves the completion/event/unlock sequence, reward order,
 quantities, XP sources, item metadata and overflow behavior. It adds explicit
-outcomes and continues with later entries after a reported failure. It introduces
-neither automatic retries nor durable delivery orders.
+outcomes and continues with later entries after a reported failure. Durable
+[reward claims](#reward-claims) were added later.
 
 ## Reward model and item definitions
 
@@ -64,30 +64,63 @@ schedule deferred delivery, silently drop work on retirement, or change the
 completion order. New completion callers must dispatch the entire completion
 operation to the player's scheduler before invoking the lifecycle service.
 
-`QuestCompletedEvent` carries only the quest key. `RewardsListener` resolves the
-rewards through `QuestCatalogQuery`; if the definition is no longer loaded, it logs
-a warning and grants nothing.
+`QuestCompletedEvent` carries only the quest key. The rewards are already in the quest
+log as claims, so `RewardsListener` only asks `RewardClaimUseCase` to deliver them. A
+ready quest whose definition is not loaded cannot be completed and stays ready.
+
+## Reward claims
+
+`QuestLog.complete` creates one `RewardClaim` per configured reward in the same call that
+moves the quest to `COMPLETED`. A claim keeps the reward name and amount of that moment,
+so later changes to the quest file do not affect it.
+
+| State | Meaning | Next step |
+|---|---|---|
+| `OPEN` | nothing was delivered | delivered at completion or at the next login |
+| `DELIVERING` | an attempt started, its outcome is not recorded | settled by the same call; `UNCERTAIN` after a load |
+| `UNCERTAIN` | the attempt may have had an effect | never repeated; an administrator decides |
+
+A delivered claim is removed, so the table `reward_claims` only holds outstanding rewards
+and quests completed before the table existed need no migration.
+
+`RewardClaimService` marks a claim `DELIVERING`, grants it through `RewardGrantUseCase` and
+records the outcome:
+
+| Outcome | Claim |
+|---|---|
+| `SUCCESS`, also of the gold-nugget fallback | removed |
+| `REJECTED`, `PLAYER_UNAVAILABLE`, `ECONOMY_UNAVAILABLE` without a fallback attempt | `OPEN` again |
+| `UNCERTAIN`, an exception | `UNCERTAIN` |
+
+`RewardsListener` triggers delivery on `QuestCompletedEvent`, before dependent quests unlock,
+and on `PlayerLoadedEvent`. It does not use `PlayerLoadParticipant.unlock`, which runs under
+the login guard and must stay short.
+
+`QuestLogPersistenceService` stores claims in the same transaction as the statuses. They
+reference the quest by key without a foreign key, so deleting a quest definition keeps them.
+
+**Limit:** player data is saved by autosave and at logout, not before each delivery. If the
+server crashes between a delivery and the next save, the stored state is older than the
+delivery, and the reward can be handed out again.
 
 ## Result and failure semantics
 
 Each reward receives an ordered result retaining its original index, reward and
 quantity. Primary outcomes distinguish success, unavailable players, unavailable
-economy and failed operations. A MONEY request with missing economy additionally
+economy, rejected operations and uncertain ones. A MONEY request with missing economy additionally
 records its inventory fallback outcome. Gold nuggets remain the historical
 fallback, while the report explicitly states that no currency booking occurred.
 
 A report is COMPLETED only when every primary grant succeeds (including the
 empty list). It is PARTIALLY_GRANTED when at least one primary or fallback grant
-succeeds but not all primary grants do. Otherwise it is FAILED. The listener logs
-non-successful entries with player, quest, entry, quantity, primary and fallback
-outcomes.
+succeeds but not all primary grants do. Otherwise it is FAILED. `RewardClaimService`
+logs every reward that was not delivered as configured, with player, quest, claim and reason.
 
-Inventory failures and Vault/XP exceptions may occur after a side effect. FAILED
-does not guarantee rollback or prove that nothing was delivered. Earlier grants
-are preserved and no entry or batch is automatically repeated. A failed Vault
+Inventory failures and Vault/XP exceptions may occur after a side effect, so they are
+`UNCERTAIN`. Earlier grants are preserved. `REJECTED` states that nothing was delivered; only such claims are
+[attempted again](#reward-claims). A failed Vault
 booking is never converted into an item fallback: fallback is only for a missing
 economy provider. Quest status remains COMPLETED regardless of reward outcomes.
-A persisted, idempotent offline delivery queue is a separate future feature.
 
 ## Verification
 
