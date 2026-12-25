@@ -7,8 +7,8 @@ import java.util.UUID;
 
 /**
  * Player-driven quest transitions. Calls must be made from the player's execution context:
- * completing a quest synchronously publishes the completion event that grants inventory and money
- * rewards. Unknown quests and statuses without a matching transition are ignored.
+ * they synchronously publish the resulting events. The rewards of a completed quest are handed out
+ * shortly afterwards, once the completion was saved. Unknown quests and statuses without a matching transition are ignored.
  */
 public interface QuestInteractionUseCase {
 

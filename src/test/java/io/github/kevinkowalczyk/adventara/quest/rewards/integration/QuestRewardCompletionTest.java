@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.rewards.integration;
 
 import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardClaimService;
+import io.github.kevinkowalczyk.adventara.testsupport.ManualRewardDeliveryDispatcher;
 import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -32,6 +33,7 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.Greenrob
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
+import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -64,7 +66,8 @@ class QuestRewardCompletionTest {
     private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(quest));
     private final RewardsListener listener =
             new RewardsListener(mock(DomainEventSubscriptions.class),
-                    new RewardClaimService(statuses, rewardService));
+                    new RewardClaimService(statuses, rewardService,
+                            ManualRewardDeliveryDispatcher.immediate(), new RecordingDomainEventPublisher()));
     private final GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
     private final QuestLifecycleService lifecycle = new QuestLifecycleService(
             catalog,
@@ -92,7 +95,7 @@ class QuestRewardCompletionTest {
     class CompleteQuest {
 
         @Test
-        void finishesRewardAttemptsBeforeUnlockingAndNeverRepeats() {
+        void deliversTheRewardsInOrderAndNeverRepeats() {
             // Act
             lifecycle.interact(player, questId);
             lifecycle.interact(player, questId);
