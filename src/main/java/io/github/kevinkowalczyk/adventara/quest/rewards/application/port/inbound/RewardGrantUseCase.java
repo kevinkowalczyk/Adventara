@@ -11,7 +11,8 @@ public interface RewardGrantUseCase {
     /**
      * Grants requests in their original order, retaining duplicates and each attempt's outcome.
      * The caller must execute in the recipient's owning context; this synchronous method does
-     * not schedule, retry, roll back earlier grants, or change quest completion state.
+     * not schedule, retry, roll back earlier grants, or change quest completion state. Repeating a
+     * grant that had no effect is up to {@link RewardClaimUseCase}.
      * Skill XP uses the existing progression service and QUEST_REWARD source. Missing economy
      * retains the gold-nugget fallback and explicitly reports both outcomes. Item rewards are built
      * from their {@code rewards.yml} definition; an id without definition fails that entry only.

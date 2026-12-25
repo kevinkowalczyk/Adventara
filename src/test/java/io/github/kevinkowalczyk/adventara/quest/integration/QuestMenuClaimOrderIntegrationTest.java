@@ -9,6 +9,10 @@ import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuFeedback;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantEntry;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardClaimService;
 import io.github.kevinkowalczyk.adventara.questui.bukkit.menu.QuestMenuActions;
 import io.github.kevinkowalczyk.adventara.questui.bukkit.tracker.QuestTrackerService;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
@@ -45,6 +49,7 @@ class QuestMenuClaimOrderIntegrationTest {
     private final UUID playerId = UUID.randomUUID();
     private final Player player = mock(Player.class);
     private final List<Optional<QuestStatus>> dependentStatusAtGrant = new ArrayList<>();
+    private RewardClaimService claims;
 
     @BeforeEach
     void setUp() {
@@ -53,9 +58,12 @@ class QuestMenuClaimOrderIntegrationTest {
         RewardGrantUseCase rewards = mock(RewardGrantUseCase.class);
         when(rewards.grantRewards(any(), any())).thenAnswer(invocation -> {
             dependentStatusAtGrant.add(quests.statusQuery.statusOf(playerId, SUPPLIES));
-            return new RewardGrantReport(List.of());
+            Reward reward = invocation.<List<Reward>>getArgument(1).getFirst();
+            return new RewardGrantReport(List.of(
+                    new RewardGrantEntry(0, reward, RewardDeliveryResult.success(), Optional.empty())));
         });
-        new RewardsListener(new GreenrobotDomainEventSubscriptions(quests.eventBus), rewards, quests.catalog)
+        claims = new RewardClaimService(quests.persistence.questLogCache, rewards);
+        new RewardsListener(new GreenrobotDomainEventSubscriptions(quests.eventBus), claims)
                 .registerEventHandlers();
     }
 
@@ -78,7 +86,7 @@ class QuestMenuClaimOrderIntegrationTest {
         actions.interact(player, TIMBER, () -> { });
 
         // Assert
-        assertThat(dependentStatusAtGrant).containsExactly(Optional.of(QuestStatus.LOCKED));
+        assertThat(dependentStatusAtGrant).isNotEmpty().containsOnly(Optional.of(QuestStatus.LOCKED));
         assertThat(quests.statusQuery.statusOf(playerId, SUPPLIES)).contains(QuestStatus.UNLOCKED);
     }
 }
