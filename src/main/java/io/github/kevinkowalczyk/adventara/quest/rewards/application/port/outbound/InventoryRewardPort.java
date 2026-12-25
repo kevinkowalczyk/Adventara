@@ -14,7 +14,7 @@ public interface InventoryRewardPort {
      *
      * @param playerId non-null UUID of the reward recipient
      * @return SUCCESS when delivery may proceed, PLAYER_UNAVAILABLE when disconnected,
-     *         or FAILED when the context is unsuitable
+     *         or REJECTED when the context is unsuitable
      */
     RewardDeliveryResult checkPlayer(UUID playerId);
 
@@ -27,7 +27,8 @@ public interface InventoryRewardPort {
      * @param item non-null item definition, including the gold-nugget money fallback
      * @param amount positive configured item quantity
      * @return SUCCESS after insertion and all overflow drops, PLAYER_UNAVAILABLE if absent,
-     *         or FAILED for unsupported items, incorrect context or delivery errors
+     *         REJECTED for unsupported items or incorrect context,
+     *         or UNCERTAIN for errors that may follow a partial delivery
      */
     RewardDeliveryResult grantItems(UUID playerId, RewardItem item, int amount);
 }

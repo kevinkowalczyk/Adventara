@@ -29,7 +29,11 @@ public record RewardDeliveryResult(RewardDeliveryStatus status, String detail) {
                 "No economy provider is available");
     }
 
-    public static RewardDeliveryResult failed(String detail) {
-        return new RewardDeliveryResult(RewardDeliveryStatus.FAILED, detail);
+    public static RewardDeliveryResult rejected(String detail) {
+        return new RewardDeliveryResult(RewardDeliveryStatus.REJECTED, detail);
+    }
+
+    public static RewardDeliveryResult uncertain(String detail) {
+        return new RewardDeliveryResult(RewardDeliveryStatus.UNCERTAIN, detail);
     }
 }

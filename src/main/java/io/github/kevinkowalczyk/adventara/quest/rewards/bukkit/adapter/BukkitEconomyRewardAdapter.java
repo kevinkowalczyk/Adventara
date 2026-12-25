@@ -26,7 +26,7 @@ public class BukkitEconomyRewardAdapter implements EconomyRewardPort {
     public RewardDeliveryResult deposit(UUID playerId, int amount) {
         Objects.requireNonNull(playerId, "playerId");
         if (amount < 1) {
-            return RewardDeliveryResult.failed("Currency reward amount must be positive");
+            return RewardDeliveryResult.rejected("Currency reward amount must be positive");
         }
 
         Player player = Bukkit.getPlayer(playerId);
@@ -43,20 +43,20 @@ public class BukkitEconomyRewardAdapter implements EconomyRewardPort {
         try {
             EconomyResponse response = economy.depositPlayer(player, amount);
             if (response == null) {
-                return RewardDeliveryResult.failed("Vault returned no response for the deposit");
+                return RewardDeliveryResult.uncertain("Vault returned no response for the deposit");
             }
             if (!response.transactionSuccess()) {
                 String detail = response.errorMessage == null || response.errorMessage.isBlank()
                         ? "Vault refused the deposit"
                         : "Vault refused the deposit: " + response.errorMessage;
-                return RewardDeliveryResult.failed(detail);
+                return RewardDeliveryResult.rejected(detail);
             }
             return RewardDeliveryResult.success();
         } catch (RuntimeException failure) {
             String detail = "Currency reward may be partially applied: "
                     + failureMessage(failure);
             Bukkit.getLogger().log(Level.SEVERE, detail, failure);
-            return RewardDeliveryResult.failed(detail);
+            return RewardDeliveryResult.uncertain(detail);
         }
     }
 
@@ -66,7 +66,7 @@ public class BukkitEconomyRewardAdapter implements EconomyRewardPort {
             return RewardDeliveryResult.playerUnavailable();
         }
         if (!Bukkit.isOwnedByCurrentRegion(player)) {
-            return RewardDeliveryResult.failed("Current execution does not own player region");
+            return RewardDeliveryResult.rejected("Current execution does not own player region");
         }
         return RewardDeliveryResult.success();
     }

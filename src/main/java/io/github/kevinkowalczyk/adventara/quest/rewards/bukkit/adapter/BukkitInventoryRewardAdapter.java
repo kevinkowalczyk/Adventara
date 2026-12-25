@@ -34,7 +34,7 @@ public class BukkitInventoryRewardAdapter implements InventoryRewardPort {
         Objects.requireNonNull(playerId, "playerId");
         Objects.requireNonNull(item, "item");
         if (amount < 1) {
-            return RewardDeliveryResult.failed("Item reward amount must be positive");
+            return RewardDeliveryResult.rejected("Item reward amount must be positive");
         }
 
         Player player = Bukkit.getPlayer(playerId);
@@ -46,7 +46,7 @@ public class BukkitInventoryRewardAdapter implements InventoryRewardPort {
         try {
             Optional<List<ItemStack>> reward = itemFactory.create(item, amount);
             if (reward.isEmpty()) {
-                return RewardDeliveryResult.failed("Reward item " + item.id() + " is unknown on this server");
+                return RewardDeliveryResult.rejected("Reward item " + item.id() + " is unknown on this server");
             }
 
             player.getInventory().addItem(reward.get().toArray(ItemStack[]::new)).values().forEach(
@@ -55,7 +55,7 @@ public class BukkitInventoryRewardAdapter implements InventoryRewardPort {
         } catch (RuntimeException failure) {
             String detail = "Item reward may be partially applied: " + failureMessage(failure);
             Bukkit.getLogger().log(Level.SEVERE, detail, failure);
-            return RewardDeliveryResult.failed(detail);
+            return RewardDeliveryResult.uncertain(detail);
         }
     }
 
@@ -65,7 +65,7 @@ public class BukkitInventoryRewardAdapter implements InventoryRewardPort {
             return RewardDeliveryResult.playerUnavailable();
         }
         if (!Bukkit.isOwnedByCurrentRegion(player)) {
-            return RewardDeliveryResult.failed("Current execution does not own player region");
+            return RewardDeliveryResult.rejected("Current execution does not own player region");
         }
         return RewardDeliveryResult.success();
     }

@@ -176,7 +176,7 @@ class QuestRewardCompletionTest {
         @Override
         public RewardDeliveryResult grantItems(UUID playerId, RewardItem item, int amount) {
             effects.add("item:" + item.id() + ":" + amount);
-            return failItems ? RewardDeliveryResult.failed("Inventory unavailable")
+            return failItems ? RewardDeliveryResult.rejected("Inventory unavailable")
                     : RewardDeliveryResult.success();
         }
     }

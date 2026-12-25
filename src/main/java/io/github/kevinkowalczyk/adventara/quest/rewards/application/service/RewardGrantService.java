@@ -54,12 +54,12 @@ public class RewardGrantService implements RewardGrantUseCase {
 
     /** Checks availability for each entry, including XP, before attempting its side effects. */
     private RewardGrantEntry grantEntry(UUID playerId, int index, Reward reward) {
+        RewardDeliveryResult availability = checkPlayer(playerId, index, reward);
+        if (availability.status() != RewardDeliveryStatus.SUCCESS) {
+            return new RewardGrantEntry(index, reward, availability, Optional.empty());
+        }
         RewardDeliveryResult result;
         try {
-            result = Objects.requireNonNull(inventory.checkPlayer(playerId), "player check result");
-            if (result.status() != RewardDeliveryStatus.SUCCESS) {
-                return new RewardGrantEntry(index, reward, result, Optional.empty());
-            }
             result = grantPrimary(playerId, reward);
         } catch (RuntimeException exception) {
             result = failedAttempt(playerId, index, reward, exception);
@@ -70,6 +70,17 @@ public class RewardGrantService implements RewardGrantUseCase {
             fallback = Optional.of(grantFallback(playerId, index, reward));
         }
         return new RewardGrantEntry(index, reward, result, fallback);
+    }
+
+    /** The check has no side effects, so an exception here means that nothing was delivered. */
+    private RewardDeliveryResult checkPlayer(UUID playerId, int index, Reward reward) {
+        try {
+            return Objects.requireNonNull(inventory.checkPlayer(playerId), "player check result");
+        } catch (RuntimeException exception) {
+            log.error("Player check failed for player {}, entry {} ({} x{})",
+                    playerId, index, reward.name(), reward.amount(), exception);
+            return RewardDeliveryResult.rejected("Player check threw " + exception.getClass().getSimpleName());
+        }
     }
 
     /** Routes each reward to exactly one primary collaborator while preserving configured amounts. */
@@ -94,7 +105,7 @@ public class RewardGrantService implements RewardGrantUseCase {
     private RewardDeliveryResult grantItem(UUID playerId, ItemReward reward) {
         RewardItem item = items.getAll().get(reward.itemId());
         if (item == null) {
-            return RewardDeliveryResult.failed("No reward item is defined for " + reward.itemId());
+            return RewardDeliveryResult.rejected("No reward item is defined for " + reward.itemId());
         }
         return inventory.grantItems(playerId, item, reward.amount());
     }
@@ -130,7 +141,7 @@ public class RewardGrantService implements RewardGrantUseCase {
                 reward.amount(),
                 exception
         );
-        return RewardDeliveryResult.failed("Reward operation threw "
+        return RewardDeliveryResult.uncertain("Reward operation threw "
                 + exception.getClass().getSimpleName() + "; side effects may already have occurred");
     }
 }
