@@ -186,6 +186,11 @@ class QuestRewardCompletionTest {
         }
 
         @Override
+        public List<QuestLog> loaded() {
+            return delegate.loaded();
+        }
+
+        @Override
         public void changed(QuestLog log) {
             delegate.changed(log);
             for (QuestId completed : log.questsWithStatus(QuestStatus.COMPLETED)) {

@@ -33,6 +33,11 @@ public final class QuestLogCache implements QuestLogRepository {
     }
 
     @Override
+    public List<QuestLog> loaded() {
+        return List.copyOf(logs.values());
+    }
+
+    @Override
     public void changed(QuestLog log) {
         playerDataCache.markDirty(log.player());
     }
