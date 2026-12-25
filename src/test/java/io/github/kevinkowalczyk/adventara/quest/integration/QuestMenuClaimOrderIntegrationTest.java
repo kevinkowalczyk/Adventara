@@ -80,6 +80,7 @@ class QuestMenuClaimOrderIntegrationTest {
                 mock(QuestTrackerService.class),
                 quests.statusQuery,
                 quests.catalog,
+                claims,
                 mock(MenuFeedback.class));
 
         // Act

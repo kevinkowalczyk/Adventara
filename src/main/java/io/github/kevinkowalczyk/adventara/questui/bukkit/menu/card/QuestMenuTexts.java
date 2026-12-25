@@ -35,6 +35,7 @@ public final class QuestMenuTexts {
     public static final String CARRY = "You carry %d / %d %s";
     public static final String ACCEPTED = "%s accepted.";
     public static final String CLAIMED = "Rewards of %s claimed.";
+    public static final String CLAIMED_PARTLY = "%s completed, but not every reward could be delivered.";
     public static final String NOT_ACCEPTED = "%s cannot be accepted right now.";
     public static final String NOT_CLAIMED = "%s cannot be completed right now.";
     public static final String LOCKED_REASON = "Complete the requirements first.";
