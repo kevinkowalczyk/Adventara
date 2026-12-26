@@ -15,6 +15,7 @@ asynchronous work of one login never touches the data of another.
 | `PlayerLoadCoordinator` | Login generations, cache ownership, readiness and guarded cache access. Owns the per-player operation queue. |
 | `PlayerOperationQueue` | Runs asynchronous operations of the same player strictly one after another. |
 | `PlayerDataPersistenceService` | Load, save, logout and abandoned-login unload of all parts, each as one queued operation. |
+| `PlayerDataSaveService` | `PlayerDataSaveUseCase`: lets a feature save a player at once, for work that may only start when the current state is stored (quest rewards). |
 | `PlayerLoginService` | `PlayerLoginUseCase`: `loadBeforeJoin` loads and reconciles during pre-login and waits up to 10 s, gives up logins that fail, time out or never join; `join` continues them. |
 | `PlayerDataLoader` | The three load phases: load → reconcile (pre-login) → unlock (after the join). |
 | `PlayerPreLoginListener`, `PlayerJoinListener` | Bukkit adapters in `bukkit.listener`; they only call `PlayerLoginUseCase`. |
@@ -46,7 +47,7 @@ All player-data database work runs on the one shared `DatabaseWorker` (`shared.i
 in submission order across all features. Callers may rely only on the order of one player's operations,
 which the per-player queue provides. Shutdown saves (`saveAll`, which use `SaveAll.onWorker`) go through `DatabaseWorker.call`, so they
 never run in parallel with queued work. `PluginShutdown` first awaits every
-`PlayerSessionEndParticipant.beforeShutdownSave` (encounters apply their outcomes there), then calls `saveAll` on every
+`PlayerSessionEndParticipant.beforeShutdownSave` (encounters apply their outcomes there, rewards reopen waiting claims), then calls `saveAll` on every
 `PlayerDataPart`. A failure of one is logged, with the part's name for `saveAll`, and saving goes on. The order of the
 parts does not matter because all outcomes are applied before the first save.
 The achievement save skips players whose data is neither loaded nor changed; see [achievements](../achievements.md). Code running on the worker must not wait for other worker work.
@@ -153,7 +154,8 @@ and the next attempt writes all parts again; the order of the parts is therefore
 ```text
 PlayerLeftEvent
   endSessionAndEnqueue      login goes offline and its save is queued in one step
-  beforeLogoutSave          every participant; encounters apply their results to the still cached data
+  beforeLogoutSave          every participant; encounters apply their results to the still cached data,
+                            rewards reopen claims that were not handed out
   save, then unload         only if the data is clean and no new login started
 ```
 

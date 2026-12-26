@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,11 @@ public final class InMemoryQuestLogRepository implements QuestLogRepository {
     @Override
     public Optional<QuestLog> find(UUID player) {
         return Optional.ofNullable(logs.get(player));
+    }
+
+    @Override
+    public List<QuestLog> loaded() {
+        return List.copyOf(logs.values());
     }
 
     @Override

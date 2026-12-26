@@ -56,13 +56,11 @@ XP dependency. This is a quest-owned reward subfeature with a separate applicati
 recognition must continue to be independent of skill rewards.
 
 The application does not create items or schedule work. The caller must invoke
-it in the receiving player's owning execution context. The synchronous completion
-listener invokes it inline; GUI/NPC interaction entry points already execute in
-that player's context. Adapters check player availability and region ownership
-before mutations. Incorrect context produces an explicit failure; it does not
-schedule deferred delivery, silently drop work on retirement, or change the
-completion order. New completion callers must dispatch the entire completion
-operation to the player's scheduler before invoking the lifecycle service.
+it in the receiving player's owning execution context. `SavingRewardDeliveryDispatcher`
+does so through `PlatformTaskScheduler.executeForPlayer`. Adapters check player availability and region ownership
+before mutations. Incorrect context produces an explicit failure. New completion callers
+must dispatch the entire completion operation to the player's scheduler before invoking
+the lifecycle service.
 
 `QuestCompletedEvent` carries only the quest key. The rewards are already in the quest
 log as claims, so `RewardsListener` only asks `RewardClaimUseCase` to deliver them. A
@@ -77,14 +75,26 @@ so later changes to the quest file do not affect it.
 | State | Meaning | Next step |
 |---|---|---|
 | `OPEN` | nothing was delivered | delivered at completion or at the next login |
-| `DELIVERING` | an attempt started, its outcome is not recorded | settled by the same call; `UNCERTAIN` after a load |
+| `DELIVERING` | waits for the save or is being handed out | settled by the delivery; `OPEN` when the session ends before the hand-out; `UNCERTAIN` after a load |
 | `UNCERTAIN` | the attempt may have had an effect | never repeated; an administrator decides |
 
 A delivered claim is removed, so the table `reward_claims` only holds outstanding rewards
 and quests completed before the table existed need no migration.
 
-`RewardClaimService` marks a claim `DELIVERING`, grants it through `RewardGrantUseCase` and
-records the outcome:
+### Delivery
+
+```text
+QuestCompletedEvent or PlayerLoadedEvent
+  RewardClaimService           open claims → DELIVERING
+  RewardDeliveryDispatcher     save the player (database worker)
+     save failed or player gone → claims → OPEN
+     saved                      → player context: hand out one claim after the other, record each outcome
+  RewardDeliveryFinishedEvent  once per quest; RewardFeedbackListener tells the player
+```
+
+The save comes first, so the database knows about a delivery before it can have an effect. If the
+server crashes afterwards, the claim is loaded as `UNCERTAIN` and not repeated. `RewardGrantUseCase`
+hands out each reward:
 
 | Outcome | Claim |
 |---|---|
@@ -92,16 +102,22 @@ records the outcome:
 | `REJECTED`, `PLAYER_UNAVAILABLE`, `ECONOMY_UNAVAILABLE` without a fallback attempt | `OPEN` again |
 | `UNCERTAIN`, an exception | `UNCERTAIN` |
 
-`RewardsListener` triggers delivery on `QuestCompletedEvent`, before dependent quests unlock,
-and on `PlayerLoadedEvent`. It does not use `PlayerLoadParticipant.unlock`, which runs under
-the login guard and must stay short.
+Delivery does not hold up the completion, so dependent quests may unlock before the rewards arrive.
+`RewardsListener` does not use `PlayerLoadParticipant.unlock`, which runs under the login guard and
+must stay short.
+
+When a session ends, `RewardClaimSessionEndParticipantAdapter` reopens the claims that still wait for
+their hand-out before the final save. Otherwise a quick logout would turn them into uncertain ones.
+`RewardClaimReleaseService` is separate from `RewardClaimService`, because the player-data lifecycle
+calls the first and the second calls the lifecycle.
 
 `QuestLogPersistenceService` stores claims in the same transaction as the statuses. They
 reference the quest by key without a foreign key, so deleting a quest definition keeps them.
 
-**Limit:** player data is saved by autosave and at logout, not before each delivery. If the
-server crashes between a delivery and the next save, the stored state is older than the
-delivery, and the reward can be handed out again.
+**Limits:** the outcome of a delivery is stored with the next regular save, so a crash before that leaves
+the claim `UNCERTAIN` even if the reward arrived. Inventory (`player.dat`) and Vault are saved by the
+server and the economy plugin on their own, so an exactly-once guarantee is not possible: after a crash an
+item can be missing although its claim was already removed.
 
 ## Result and failure semantics
 

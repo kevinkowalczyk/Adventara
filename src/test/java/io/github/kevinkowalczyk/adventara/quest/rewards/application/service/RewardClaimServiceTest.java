@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.quest.rewards.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.reward.RewardDeliveryFinishedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.RewardClaim;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.RewardClaimState;
@@ -16,6 +17,8 @@ import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.Reward
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantEntry;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantReport;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
+import io.github.kevinkowalczyk.adventara.testsupport.ManualRewardDeliveryDispatcher;
+import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,7 +45,9 @@ class RewardClaimServiceTest {
     private final Map<Reward, RewardDeliveryResult> fallbacks = new HashMap<>();
     private final List<Reward> attempts = new ArrayList<>();
     private final List<RewardClaimState> statesDuringAttempt = new ArrayList<>();
-    private final RewardClaimService service = new RewardClaimService(questLogs, this::grant);
+    private final RecordingDomainEventPublisher events = new RecordingDomainEventPublisher();
+    private final RewardClaimService service = new RewardClaimService(
+            questLogs, this::grant, ManualRewardDeliveryDispatcher.immediate(), events);
 
     @BeforeEach
     void completeQuest() {
@@ -152,10 +157,95 @@ class RewardClaimServiceTest {
     }
 
     @Nested
-    class HasUndeliveredRewards {
+    class WaitForTheSave {
+
+        private final ManualRewardDeliveryDispatcher dispatcher = new ManualRewardDeliveryDispatcher();
+        private final RewardClaimService waitingService = new RewardClaimService(
+                questLogs, RewardClaimServiceTest.this::grant, dispatcher, events);
+        private final RewardClaimReleaseService release = new RewardClaimReleaseService(questLogs);
 
         @Test
-        void isTrueOnlyForTheQuestWithAnOutstandingReward() {
+        void handsNothingOutBeforeTheClaimsWereSavedAsInDelivery() {
+            // Act
+            waitingService.deliverOpenClaims(player);
+
+            // Assert
+            assertThat(attempts).isEmpty();
+            assertThat(log().rewardClaims()).extracting(RewardClaim::state)
+                    .containsOnly(RewardClaimState.DELIVERING);
+        }
+
+        @Test
+        void reopensTheClaimsWhenTheSaveFails() {
+            // Arrange
+            waitingService.deliverOpenClaims(player);
+
+            // Act
+            dispatcher.saveFails();
+
+            // Assert
+            assertThat(attempts).isEmpty();
+            assertThat(log().rewardClaims()).hasSize(2).extracting(RewardClaim::state)
+                    .containsOnly(RewardClaimState.OPEN);
+            assertThat(finishedEvents()).containsExactly(false);
+        }
+
+        @Test
+        void startsNoSecondDeliveryWhileTheFirstOneWaits() {
+            // Arrange
+            waitingService.deliverOpenClaims(player);
+
+            // Act
+            waitingService.deliverOpenClaims(player);
+
+            // Assert
+            assertThat(dispatcher.waitingDeliveries()).isEqualTo(1);
+        }
+
+        @Test
+        void handsNothingOutAfterTheSessionEnded() {
+            // Arrange
+            waitingService.deliverOpenClaims(player);
+
+            // Act
+            release.releaseWaitingClaims(player);
+            dispatcher.saveSucceeds();
+
+            // Assert
+            assertThat(attempts).isEmpty();
+            assertThat(log().rewardClaims()).hasSize(2).extracting(RewardClaim::state)
+                    .containsOnly(RewardClaimState.OPEN);
+            assertThat(finishedEvents()).isEmpty();
+        }
+
+        @Test
+        void shutdownReleasesTheClaimsOfEveryLoadedPlayer() {
+            // Arrange
+            waitingService.deliverOpenClaims(player);
+
+            // Act
+            release.releaseAllWaitingClaims();
+
+            // Assert
+            assertThat(log().rewardClaims()).hasSize(2).extracting(RewardClaim::state)
+                    .containsOnly(RewardClaimState.OPEN);
+        }
+    }
+
+    @Nested
+    class Announce {
+
+        @Test
+        void reportsACompleteDeliveryOncePerQuest() {
+            // Act
+            service.deliverOpenClaims(player);
+
+            // Assert
+            assertThat(finishedEvents()).containsExactly(true);
+        }
+
+        @Test
+        void reportsAnIncompleteDeliveryWhenARewardIsStillOutstanding() {
             // Arrange
             results.put(MONEY, RewardDeliveryResult.rejected("refused"));
 
@@ -163,18 +253,27 @@ class RewardClaimServiceTest {
             service.deliverOpenClaims(player);
 
             // Assert
-            assertThat(service.hasUndeliveredRewards(player, QUEST)).isTrue();
-            assertThat(service.hasUndeliveredRewards(player, QuestId.of("other"))).isFalse();
+            assertThat(finishedEvents()).containsExactly(false);
         }
 
         @Test
-        void isFalseWhenEverythingWasDelivered() {
+        void staysSilentWithoutOpenClaims() {
+            // Arrange
+            service.deliverOpenClaims(player);
+            events.clear();
+
             // Act
             service.deliverOpenClaims(player);
 
             // Assert
-            assertThat(service.hasUndeliveredRewards(player, QUEST)).isFalse();
+            assertThat(finishedEvents()).isEmpty();
         }
+    }
+
+    private List<Boolean> finishedEvents() {
+        return events.eventsOf(RewardDeliveryFinishedEvent.class).stream()
+                .map(RewardDeliveryFinishedEvent::isComplete)
+                .toList();
     }
 
     /** Answers with the prepared result, success by default; a {@code null} result throws. */

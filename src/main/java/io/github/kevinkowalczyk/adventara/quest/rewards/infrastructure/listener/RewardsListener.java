@@ -13,9 +13,9 @@ import org.greenrobot.eventbus.Subscribe;
 import org.springframework.stereotype.Component;
 
 /**
- * Delivers open reward claims. Quest completion delivers inline, so dependent quests unlock after the
- * attempt finishes; a login delivers what an earlier attempt could not. Both events are published in
- * the player's context.
+ * Starts the delivery of open reward claims when a quest was completed and after a login, which delivers
+ * what an earlier attempt could not. The rewards arrive after the player's data was saved, so dependent
+ * quests may unlock first.
  */
 @Component
 @RequiredArgsConstructor

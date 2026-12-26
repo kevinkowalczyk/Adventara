@@ -28,7 +28,8 @@ application layer; the menus only prepare views and call its inbound ports.
 | Shift-left | accept (available) / claim (ready) | accept (also locked quests this NPC unlocks) / claim / deliver |
 
 Accepting and claiming call `QuestInteractionUseCase`: `interact` (journal) or `interactAtNpc` (NPC
-menu). The outcome is read back from `QuestStatusQuery` to choose the feedback. If the use case throws,
+menu). The outcome is read back from `QuestStatusQuery` to choose the feedback. A completed quest
+is answered later by `RewardFeedbackListener`, once its rewards were handed out. If the use case throws,
 `QuestMenuActions` logs it, gives the feedback for the resulting status and redraws the menu. Tracking reports a
 `TrackingResult` through a callback in the player's context.
 

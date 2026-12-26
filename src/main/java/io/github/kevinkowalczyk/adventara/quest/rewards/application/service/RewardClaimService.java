@@ -1,52 +1,93 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.application.service;
 
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestLogRepository;
+import io.github.kevinkowalczyk.adventara.quest.domain.events.reward.RewardDeliveryFinishedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.RewardClaim;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardGrantEntry;
-import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardClaimQuery;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardClaimUseCase;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardGrantUseCase;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardDeliveryDispatcher;
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Hands out the reward claims of a player's {@link QuestLog} and records each outcome there. A claim is
- * marked as in delivery before anything is handed out, so a delivery that was cut off is not repeated.
+ * Hands out the reward claims of a player's {@link QuestLog} and records each outcome there. Claims are
+ * stored as being in delivery before anything is handed out, so a delivery cut off by a crash is found as
+ * uncertain when the log is loaded again, and is not repeated.
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class RewardClaimService implements RewardClaimUseCase, RewardClaimQuery {
+public class RewardClaimService implements RewardClaimUseCase {
 
     private final QuestLogRepository questLogs;
     private final RewardGrantUseCase rewards;
+    private final RewardDeliveryDispatcher dispatcher;
+    private final DomainEventPublisher eventPublisher;
 
     @Override
     public void deliverOpenClaims(UUID player) {
-        questLogs.find(player).ifPresent(questLog -> questLog.rewardClaims().forEach(claim -> {
-            // Refused for claims that are not open, including one delivered by a nested call.
-            if (questLog.beginDelivery(claim.id())) {
-                questLogs.changed(questLog);
-                deliver(questLog, claim);
-                questLogs.changed(questLog);
+        questLogs.find(player).ifPresent(questLog -> {
+            List<RewardClaim> claims = questLog.rewardClaims().stream()
+                    .filter(claim -> questLog.beginDelivery(claim.id()))
+                    .toList();
+            if (claims.isEmpty()) {
+                return;
             }
-        }));
+            questLogs.changed(questLog);
+            dispatcher.saveThenDeliver(player, () -> deliver(questLog, claims), () -> abort(questLog, claims));
+        });
     }
 
-    @Override
-    public boolean hasUndeliveredRewards(UUID player, QuestId questId) {
-        return questLogs.find(player).stream()
-                .flatMap(questLog -> questLog.rewardClaims().stream())
-                .anyMatch(claim -> claim.questId().equals(questId));
+    private void deliver(QuestLog questLog, List<RewardClaim> claims) {
+        List<RewardClaim> handedOut = new ArrayList<>();
+        for (RewardClaim claim : claims) {
+            // Refused for a claim that the end of the session reopened meanwhile.
+            if (questLog.beginHandOut(claim.id())) {
+                handOut(questLog, claim);
+                questLogs.changed(questLog);
+                handedOut.add(claim);
+            }
+        }
+        publishFinished(questLog, handedOut);
     }
 
-    private void deliver(QuestLog questLog, RewardClaim claim) {
+    /** Nothing was handed out, because the claims could not be stored or the player is gone. */
+    private void abort(QuestLog questLog, List<RewardClaim> claims) {
+        List<RewardClaim> reopened = claims.stream()
+                .filter(claim -> questLog.reopen(claim.id()))
+                .toList();
+        if (reopened.isEmpty()) {
+            return;
+        }
+        questLogs.changed(questLog);
+        log.warn("Rewards of player {} were not delivered, because the player could not be saved or has left; "
+                + "they are attempted again at the next login", questLog.player());
+        publishFinished(questLog, reopened);
+    }
+
+    private void publishFinished(QuestLog questLog, List<RewardClaim> claims) {
+        Set<QuestId> outstanding = questLog.rewardClaims().stream()
+                .map(RewardClaim::questId)
+                .collect(Collectors.toSet());
+        claims.stream()
+                .map(RewardClaim::questId)
+                .distinct()
+                .forEach(questId -> eventPublisher.publish(new RewardDeliveryFinishedEvent(
+                        questLog.player(), questId, !outstanding.contains(questId))));
+    }
+
+    private void handOut(QuestLog questLog, RewardClaim claim) {
         RewardGrantEntry entry;
         try {
             entry = rewards.grantRewards(questLog.player(), List.of(claim.reward())).entries().getFirst();
