@@ -7,8 +7,8 @@ import java.util.List;
 public interface EncounterLoader {
     /**
      * Loads raw definitions from the encounters subdirectory in the supplied order.
-     * Non-YAML names and malformed YAML files are skipped, matching quest and dialogue loaders.
-     * Validation and mapping remain separate steps; empty documents are retained as null configs.
+     * Non-YAML names, empty files and malformed YAML files are skipped, matching quest and dialogue loaders.
+     * Validation and mapping remain separate steps.
      *
      * @param resourceNames file names relative to the encounters directory
      * @return raw configurations for subsequent catalogue validation and domain mapping

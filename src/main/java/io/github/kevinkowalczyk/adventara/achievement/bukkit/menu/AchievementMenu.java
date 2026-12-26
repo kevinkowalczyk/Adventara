@@ -93,7 +93,8 @@ public final class AchievementMenu extends AdventaraMenu {
                     Component.text(card.title(), TextColor.color(card.titleColor())), card.lore(), card.glint()));
         }
         if (page.entries().isEmpty()) {
-            set(31, MenuItems.icon(Material.PAPER, AchievementMenuTexts.EMPTY, MenuColor.SECONDARY, Lore.empty()));
+            set(31, MenuItems.icon(Material.PAPER, overview.entries().isEmpty()
+                    ? AchievementMenuTexts.NO_ACHIEVEMENTS : AchievementMenuTexts.EMPTY, MenuColor.SECONDARY, Lore.empty()));
         }
         pager(page.pageIndex(), page.pageCount() - 1, requested -> {
             if (requested > navigation.pageIndex()) {

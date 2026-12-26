@@ -11,7 +11,8 @@ public interface CampaignParser {
     /**
      * Parses one campaign definition without interpreting its IDs and types.
      *
-     * @throws DefinitionParseException if the document is empty, malformed or has an unexpected shape
+     * @return the raw definition, or null for an empty document
+     * @throws DefinitionParseException if the document is malformed or has an unexpected shape
      */
     CampaignConfig parse(InputStream inputStream);
 

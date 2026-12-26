@@ -44,6 +44,8 @@ a quest ID; encounter start needs an encounter ID. Optional `condition` blocks c
 
 The config beans retain `action`, quest and encounter `status`, and skill `type` as strings. An unknown value can pass parsing and receive a precise validation error at its dialogue or choice location. Binding these fields directly to enums would fail earlier with a less contextual parse exception. The runtime model still uses enums after validation.
 
+A missing folder and empty files mean no dialogues; see [optional sources](../definition-loading.md#optional-sources).
+
 Syntax or binding failures become `DefinitionParseException`. The loader logs and skips such a file; file I/O errors propagate to the registry. A skipped dialogue referenced by an NPC will later fail repository construction as an unknown dialogue ID. An unreferenced malformed file can leave the server with an incomplete catalogue, so parse logs matter.
 
 ## Validation before mapping

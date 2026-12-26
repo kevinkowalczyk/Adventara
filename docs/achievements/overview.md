@@ -17,6 +17,9 @@ aus den jeweiligen Spielerdaten gelesen. Zulässige Blockabbauaktionen und
 zugeordnete Kills erhalten eigene dauerhafte Zähler. Mehrere Achievements können
 dieselbe Quelle mit unterschiedlichen Schwellen verwenden.
 
+Ohne `achievements.yml` oder mit leerer Datei zeigt das Menü einen Hinweis und
+Adventara führt diese Zähler nicht.
+
 Ein freigeschaltetes Achievement bleibt freigeschaltet, wenn später sein
 Schwellenwert steigt oder ein Quellwert sinkt. Entfernte Definitionen löschen
 keine historischen Freischaltungen. Eine Änderung von Titel, Beschreibung oder

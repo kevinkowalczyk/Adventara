@@ -86,6 +86,10 @@ public class AchievementProgressService
     }
 
     private void acceptChange(UUID playerId, AchievementChange change) {
+        if (definitions.getIds().isEmpty()) {
+            // Without achievements nothing reads the progress, so it is not counted or stored either.
+            return;
+        }
         store.withPlayer(playerId, state -> {
             if (!state.ready()) {
                 state.pending().add(change);

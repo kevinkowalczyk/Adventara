@@ -30,7 +30,7 @@ public class DialogueValidatorImpl implements DialogueValidator {
             DialogueValidationContext context = new DialogueValidationContext(
                     dialogue, dialogues, Set.copyOf(quests), Set.copyOf(encounters));
             for (DialogueValidationRule rule : rules) {
-                errors.addAll(rule.validate(context));
+                rule.validate(context).forEach(error -> errors.add(error.inFile(dialogue.sourceFile())));
             }
         }
 

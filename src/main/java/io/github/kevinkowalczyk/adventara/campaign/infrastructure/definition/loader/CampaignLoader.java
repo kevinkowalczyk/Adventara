@@ -9,8 +9,8 @@ import java.util.List;
 public interface CampaignLoader {
 
     /**
-     * Loads the supplied campaign resources without validating them. Files that cannot be parsed are
-     * skipped; I/O failures are reported to the caller.
+     * Loads the supplied campaign resources without validating them. Empty files and files
+     * that cannot be parsed are skipped; I/O failures are reported to the caller.
      */
     List<CampaignConfig> loadAll(List<String> resourceNames) throws IOException;
 

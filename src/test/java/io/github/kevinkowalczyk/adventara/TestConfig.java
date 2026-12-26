@@ -62,6 +62,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.jooq.DSLContext;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 import org.springframework.scheduling.TaskScheduler;
@@ -292,8 +293,8 @@ public class TestConfig {
     }
 
     @Bean
-    public Path dataFolderPath() {
-        return Path.of("src/test/resources");
+    public Path dataFolderPath(@Value("${adventara.test.data-folder:src/test/resources}") String dataFolder) {
+        return Path.of(dataFolder);
     }
 
     @Bean

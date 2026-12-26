@@ -2,9 +2,8 @@ package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definiti
 
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.config.RewardFileConfig;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.parser.RewardsParser;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.YamlDefinitionFile;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,8 +16,8 @@ public class RewardsLoaderYamlImpl implements RewardsLoader {
 
     @Override
     public RewardFileConfig load() throws IOException {
-        try (InputStream inputStream = Files.newInputStream(rewardsFile.path())) {
-            return parser.parse(inputStream);
-        }
+        return new YamlDefinitionFile(rewardsFile.path(), "reward")
+                .load(parser::parse, config -> config.getRewards() == null || config.getRewards().isEmpty())
+                .orElseGet(RewardFileConfig::new);
     }
 }

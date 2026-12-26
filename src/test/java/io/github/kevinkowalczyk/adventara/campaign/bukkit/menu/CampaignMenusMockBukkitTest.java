@@ -5,13 +5,16 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kevinkowalczyk.adventara.bukkit.gui.MenuLayout;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.GuidanceSidebarControl;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.navigation.MenuNavigator;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGuidanceAction;
 import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLocation;
+import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignStateQueryService;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignCardModel;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignGuidanceStepCard;
+import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignMenuTexts;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignPathNodeCard;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.detail.CampaignDetailMenu;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.overview.CampaignOverviewMenu;
@@ -19,6 +22,8 @@ import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.view.CampaignDeta
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.view.CampaignOverviewView;
 import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.view.CampaignPathView;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MenuTestSupport;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitMenuTestBase;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.RecordingCampaignMenuController;
@@ -90,6 +95,47 @@ class CampaignMenusMockBukkitTest extends MockBukkitMenuTestBase {
             assertThat(controller.actions()).containsExactly(
                     "startOrTrack:tracked", "openStory:complete_story", "openStory:locked_story",
                     "openStory:new_story", "startOrTrack:new_story");
+        }
+    }
+
+    @Nested
+    class WithoutCampaigns {
+
+        private final CampaignMenuController controller = new CampaignMenuController(
+                MenuTestSupport.navigator(), player -> List.of(), null, null, new CampaignStateQueryService(new InMemoryCampaignLogRepository()),
+                null, null, null, null, null, MenuTestSupport.feedback(), new RecordingSidebar());
+
+        @Test
+        void overviewAndTrackedStoryShowThatThereAreNone() {
+            // Arrange
+            var player = server.addPlayer("StoryReader");
+
+            // Act
+            controller.openOverview(player, null);
+            String overview = plainName(openTop(player).getItem(MenuLayout.slot(2, 4)));
+            controller.openTracked(player, null);
+            String tracked = plainName(openTop(player).getItem(MenuLayout.slot(2, 4)));
+
+            // Assert
+            assertThat(overview).contains(CampaignMenuTexts.NO_CAMPAIGNS);
+            assertThat(tracked).contains(CampaignMenuTexts.NO_CAMPAIGNS);
+        }
+
+        @Test
+        void hubShowsThatThereAreNone() {
+            // Arrange
+            var player = java.util.UUID.randomUUID();
+            var hubBanner = new CampaignHubBanner(new CampaignStateQueryService(new InMemoryCampaignLogRepository()),
+                    new InMemoryCampaignRepository(List.of(), java.util.Set.of()), null, null, null, null);
+
+            // Act
+            var summary = controller.summary(player);
+            var banner = hubBanner.banner(player);
+
+            // Assert
+            assertThat(String.join(" ", summary.plainLines())).contains(CampaignMenuTexts.NO_CAMPAIGNS);
+            assertThat(String.join(" ", banner.lore().plainLines())).contains(CampaignMenuTexts.NO_CAMPAIGNS);
+            assertThat(banner.focus()).isFalse();
         }
     }
 

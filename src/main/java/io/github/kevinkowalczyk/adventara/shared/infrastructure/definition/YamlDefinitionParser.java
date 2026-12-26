@@ -61,16 +61,6 @@ public final class YamlDefinitionParser<T> {
         }
     }
 
-    /**
-     * Like {@link #parse(InputStream)}, but an empty document is an error as well.
-     *
-     * @throws DefinitionParseException if the document is empty, malformed or breaks one of the rules above
-     */
-    public T parseRequired(InputStream inputStream) {
-        return parse(inputStream).orElseThrow(() ->
-                new DefinitionParseException("Could not parse " + description + ": the file must not be empty"));
-    }
-
     private Yaml createYaml() {
         LoaderOptions options = new LoaderOptions();
         options.setAllowDuplicateKeys(false);

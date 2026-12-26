@@ -16,6 +16,8 @@ public class TestSuiteRulesTest {
 
     private static final String BOOTSTRAP_SMOKE_TEST =
             "io.github.kevinkowalczyk.adventara.bootstrap.ApplicationWiringSmokeTest";
+    private static final String QUESTS_ONLY_SMOKE_TEST =
+            "io.github.kevinkowalczyk.adventara.bootstrap.QuestsOnlyWiringSmokeTest";
     private static final String BUKKIT_SMOKE_TEST =
             "io.github.kevinkowalczyk.adventara.bukkit.BukkitAdapterContextTest";
 
@@ -32,6 +34,7 @@ public class TestSuiteRulesTest {
     static final ArchRule springTestSupportShouldOnlyBeUsedBySmokeTests =
             noClasses()
                     .that().doNotHaveFullyQualifiedName(BOOTSTRAP_SMOKE_TEST)
+                    .and().doNotHaveFullyQualifiedName(QUESTS_ONLY_SMOKE_TEST)
                     .and().doNotHaveFullyQualifiedName(BUKKIT_SMOKE_TEST)
                     .should().dependOnClassesThat().resideInAPackage("org.springframework.test..")
                     .orShould().dependOnClassesThat().haveFullyQualifiedName(

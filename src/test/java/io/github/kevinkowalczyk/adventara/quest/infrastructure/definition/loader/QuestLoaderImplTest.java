@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -27,5 +28,22 @@ class QuestLoaderImplTest {
         assertThat(quests)
                 .extracting(QuestConfig::getId)
                 .containsExactly("a_lumberjacks_day", "creatures_at_the_treeline");
+    }
+
+    @Test
+    void loadsNoQuestsWhenResourceNamesAreEmpty() throws IOException {
+        // Arrange
+        QuestLoader loader = new YamlQuestLoaderImpl(
+                new YamlQuestParserImpl(), Path.of("src/main/resources/"));
+
+        List<QuestConfig> quests = new ArrayList<>();
+
+        // Act
+        quests.addAll(loader.loadAll(List.of()));
+        quests.addAll(loader.loadAll(null));
+
+        // Assert
+        assertThat(quests)
+                .isEmpty();
     }
 }

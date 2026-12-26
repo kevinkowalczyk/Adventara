@@ -28,7 +28,8 @@ talking to this NPC is unlocked and accepted with one click. `NpcBoundaryRulesTe
 ### Loading and validation
 
 `NpcDefinitionMapper` turns the raw file into definitions and fails startup with a file-named
-`NpcException` for a missing `npcs` list, an entry without id or world, or a duplicate id. These
+`NpcException` for an entry without id or world, or a duplicate id. A missing or empty file means
+[no NPCs](../definition-loading.md#optional-sources). These
 checks run on the raw `NpcEntryConfig` strings; only valid ids are converted with `NpcId.of`, so a
 blank id is reported as a configuration error instead of an `IllegalArgumentException`. The loader
 keeps the cause of read failures.
@@ -36,6 +37,7 @@ keeps the cause of read failures.
 ## Startup and chunk lifecycle
 
 `Adventara.onEnable` registers listeners before calling `NpcSpawner.initialize`.
+Without configured NPCs the spawner ignores all chunks.
 Initialization observes currently loaded chunks; subsequent chunk-load events use the
 same service entry point. No NPC request forces an unloaded chunk to load.
 

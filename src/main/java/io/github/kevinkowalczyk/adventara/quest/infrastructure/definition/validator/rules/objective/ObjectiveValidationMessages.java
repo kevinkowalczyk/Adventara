@@ -28,6 +28,10 @@ public final class ObjectiveValidationMessages {
         return "Delivery objective \"" + key + "\" has no NPC";
     }
 
+    public static String deliveryNpcDoesNotExist(final String key, final String npcId) {
+        return "Delivery objective \"" + key + "\" references an NPC that does not exist: " + npcId;
+    }
+
     public static String deliveryHasNoItem(final String key) {
         return "Delivery objective \"" + key + "\" has no item";
     }

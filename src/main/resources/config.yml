@@ -1,6 +1,7 @@
 default-content:
-  # Set to false to ignore the quests and campaigns bundled with Adventara.
-  # Custom YAML definitions in the quests/ and campaigns/ folders are still loaded.
+  # Set to false to ignore the quests, campaigns, dialogues and encounters bundled with Adventara
+  # and to stop installing bundled files, including npcs.yml, rewards.yml and achievements.yml.
+  # Your own definitions are still loaded; files for content you do not use may be missing.
   enabled: true
 
 orphaned-quest-data:

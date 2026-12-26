@@ -18,7 +18,7 @@ public class EncounterLoaderYamlImpl implements EncounterLoader {
 
     public EncounterLoaderYamlImpl(EncounterParser parser, Path dataFolderPath) {
         this.parser = parser;
-        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("encounters"));
+        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("encounters"), "encounter");
     }
 
     @Override

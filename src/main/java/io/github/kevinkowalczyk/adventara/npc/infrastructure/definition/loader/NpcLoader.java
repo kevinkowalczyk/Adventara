@@ -6,7 +6,7 @@ import java.util.List;
 /** Loads and validates the NPC definitions from the plugin data directory. */
 public interface NpcLoader {
     /**
-     * @return all validated NPC definitions of {@code npcs.yml}
+     * @return all validated NPC definitions of {@code npcs.yml}; empty if the file is missing or empty
      * @throws io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.exception.NpcException if the
      *         file cannot be read or contains invalid entries
      */

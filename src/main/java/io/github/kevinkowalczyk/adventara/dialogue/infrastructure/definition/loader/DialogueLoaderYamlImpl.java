@@ -18,7 +18,7 @@ public class DialogueLoaderYamlImpl implements DialogueLoader {
 
     public DialogueLoaderYamlImpl(DialogueParser parser, Path dataFolderPath) {
         this.parser = parser;
-        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("dialogues"));
+        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("dialogues"), "dialogue");
     }
 
     @Override

@@ -25,8 +25,8 @@ class YamlDefinitionParserTest {
         @Test
         void acceptsKebabCaseAndCamelCaseNames() {
             // Act
-            Sample kebab = parser.parseRequired(yaml("max-amount: 3"));
-            Sample camel = parser.parseRequired(yaml("maxAmount: 3"));
+            Sample kebab = parser.parse(yaml("max-amount: 3")).orElseThrow();
+            Sample camel = parser.parse(yaml("maxAmount: 3")).orElseThrow();
 
             // Assert
             assertThat(kebab.getMaxAmount()).isEqualTo(3);
@@ -36,13 +36,13 @@ class YamlDefinitionParserTest {
         @Test
         void bindsNestedObjectsInListsAndMaps() {
             // Act
-            Sample sample = parser.parseRequired(yaml("""
+            Sample sample = parser.parse(yaml("""
                     children:
                       - child-name: first
                     by-key:
                       some-key:
                         child-name: second
-                    """));
+                    """)).orElseThrow();
 
             // Assert
             assertThat(sample.getChildren()).singleElement()
@@ -56,14 +56,12 @@ class YamlDefinitionParserTest {
     class EmptyDocument {
 
         @Test
-        void isEmptyOrAnErrorDependingOnTheCaller() {
+        void isNoError() {
             // Act
-            Throwable thrown = catchThrowable(() -> parser.parseRequired(yaml("# only a comment")));
+            var sample = parser.parse(yaml("# only a comment"));
 
             // Assert
-            assertThat(parser.parse(yaml("# only a comment"))).isEmpty();
-            assertThat(thrown).isInstanceOf(DefinitionParseException.class)
-                    .hasMessageContaining("sample.yml").hasMessageContaining("must not be empty");
+            assertThat(sample).isEmpty();
         }
     }
 

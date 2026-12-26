@@ -70,7 +70,7 @@ Only tests in `..bukkit..` packages may use MockBukkit; `TestSuiteRulesTest` enf
 
 Core logic never needs a Spring context. If a test only autowires beans to call them, construct
 them instead. Spring stays in the wiring smoke tests
-(`ApplicationWiringSmokeTest`, `BukkitAdapterContextTest`); `TestSuiteRulesTest` enforces this.
+(`ApplicationWiringSmokeTest`, `QuestsOnlyWiringSmokeTest`, `BukkitAdapterContextTest`); `TestSuiteRulesTest` enforces this.
 
 [unit]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/application/service/SkillQueryServiceTest.java
 [dao]: https://github.com/kevinkowalczyk/Adventara/blob/main/src/test/java/io/github/kevinkowalczyk/adventara/skills/infrastructure/database/SkillDaoTest.java

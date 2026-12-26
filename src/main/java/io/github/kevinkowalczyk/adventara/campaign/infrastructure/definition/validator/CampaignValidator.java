@@ -161,7 +161,7 @@ public class CampaignValidator {
     }
 
     private static CampaignValidationResult error(CampaignConfig campaign, String field, String message) {
-        return new CampaignValidationResult(campaign.getId(), field, message);
+        return new CampaignValidationResult(campaign.getId(), field, message, campaign.sourceFile());
     }
 
     private static boolean hasText(String value) {

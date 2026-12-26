@@ -26,6 +26,9 @@ npcs:
 | `yaw`         | horizontale Blickrichtung                           |
 | `dialogues`   | optionale Liste von Dialog-IDs aus `dialogues/`     |
 
+Ohne NPCs brauchst du die Datei nicht; siehe
+[Optionale Dateien und Ordner](../configuration/general.md#optionale-dateien-und-ordner).
+
 Eine Quest bindet einen NPC so ein:
 
 ```yaml

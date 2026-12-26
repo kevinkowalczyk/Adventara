@@ -73,7 +73,14 @@ public class CampaignMenuController {
         Optional<CampaignId> trackedCampaignId = campaignState.getTrackedCampaignId(player.getUniqueId());
         trackedCampaignId.ifPresentOrElse(
                 campaignId -> openStory(player, campaignId, parent),
-                () -> openDetail(player, Optional.empty(), parent));
+                () -> {
+                    if (overviewQuery.overviewFor(player.getUniqueId()).isEmpty()) {
+                        // Without campaigns there is no story to choose; the overview says so.
+                        openOverview(player, parent);
+                    } else {
+                        openDetail(player, Optional.empty(), parent);
+                    }
+                });
     }
 
     public void openStory(Player player, CampaignId campaignId, AdventaraMenu parent) {
@@ -195,6 +202,9 @@ public class CampaignMenuController {
 
     public Lore summary(UUID playerId) {
         List<CampaignOverviewEntry> entries = overviewQuery.overviewFor(playerId);
+        if (entries.isEmpty()) {
+            return new LoreBuilder().text(CampaignMenuTexts.NO_CAMPAIGNS).build();
+        }
         long inProgress = entries.stream()
                 .filter(entry -> entry.status() == CampaignStatus.IN_PROGRESS)
                 .count();

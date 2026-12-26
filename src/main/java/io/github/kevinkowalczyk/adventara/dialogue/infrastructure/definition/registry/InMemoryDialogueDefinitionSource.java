@@ -42,13 +42,13 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
             // NpcDefinition keeps raw strings (npc.domain cannot depend on dialogue.domain); convert here.
             for (String rawDialogueId : dialogueIds) {
                 if (rawDialogueId == null || rawDialogueId.isBlank()) {
-                    throw new DialogueException("NPC " + npc.id() + " references a blank dialogue id");
+                    throw new DialogueException("npcs.yml: NPC " + npc.id() + " references a blank dialogue id");
                 }
 
                 Dialogue dialogue = dialoguesById.get(DialogueId.of(rawDialogueId));
 
                 if (dialogue == null) {
-                    throw new DialogueException("NPC " + npc.id()
+                    throw new DialogueException("npcs.yml: NPC " + npc.id()
                             + " references unknown dialogue " + rawDialogueId);
                 }
 

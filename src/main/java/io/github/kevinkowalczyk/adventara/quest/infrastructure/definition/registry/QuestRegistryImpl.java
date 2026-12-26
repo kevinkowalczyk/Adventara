@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -43,16 +44,8 @@ public class QuestRegistryImpl implements QuestRegistry {
             List<ValidationResult> errors = validator.validateAll(configs, npcs, rewardItems.ids());
 
             if (!errors.isEmpty()) {
-                log.error(
-                        "Quest validation errors: {}",
-                        errors.size()
-                );
-
-                errors.forEach(e -> log.error(e.toString()));
-
-                throw new QuestValidateException(
-                        "Validation failed! See error messages for more details."
-                );
+                throw new QuestValidateException("Quest validation failed:" + System.lineSeparator()
+                        + errors.stream().map(Object::toString).collect(Collectors.joining(System.lineSeparator())));
             }
 
             boolean cycleFree = cyclicDependencyValidator.validateNoCyclicDependencies(configs);

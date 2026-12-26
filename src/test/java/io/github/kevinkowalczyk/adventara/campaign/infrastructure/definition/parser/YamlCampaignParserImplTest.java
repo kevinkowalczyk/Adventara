@@ -104,20 +104,18 @@ class YamlCampaignParserImplTest {
                     .as("malformed YAML should not produce a partial campaign")
                     .isInstanceOf(DefinitionParseException.class);
         }
+    }
+
+    @Nested
+    class EmptyDocument {
 
         @Test
-        void throwsCampaignParseExceptionForAnEmptyDefinition() {
-            // Arrange
-            InputStream emptyYaml = yaml("");
-
+        void definesNoCampaign() {
             // Act
-            Throwable thrown = catchThrowable(() -> parser.parse(emptyYaml));
+            CampaignConfig campaign = parser.parse(yaml("# nothing here yet"));
 
             // Assert
-            assertThat(thrown)
-                    .as("an empty document should not be accepted as a campaign")
-                    .isInstanceOf(DefinitionParseException.class)
-                    .hasMessageContaining("must not be empty");
+            assertThat(campaign).isNull();
         }
     }
 

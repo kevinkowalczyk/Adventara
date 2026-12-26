@@ -14,6 +14,6 @@ public class YamlQuestParserImpl implements QuestParser {
 
     @Override
     public QuestConfig parse(InputStream inputStream) {
-        return yaml.parseRequired(inputStream);
+        return yaml.parse(inputStream).orElse(null);
     }
 }

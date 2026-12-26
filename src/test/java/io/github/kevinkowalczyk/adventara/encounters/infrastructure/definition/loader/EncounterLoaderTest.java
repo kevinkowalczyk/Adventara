@@ -62,7 +62,7 @@ class EncounterLoaderTest {
         }
 
         @Test
-        void returnsNoConfigsForNoFileNames() throws IOException {
+        void returnsNoConfigsForAMissingFolder() throws IOException {
             // Arrange
             var loader = loader();
 
@@ -74,16 +74,17 @@ class EncounterLoaderTest {
         }
 
         @Test
-        void retainsEmptyDocumentsForSubsequentValidation() throws IOException {
+        void leavesOutEmptyFiles() throws IOException {
             // Arrange
             write("empty.yml", "");
+            write("valid.yml", "id: valid");
             var loader = loader();
 
             // Act
-            var configs = loader.loadAll(List.of("empty.yml"));
+            var configs = loader.loadAll(List.of("empty.yml", "valid.yml"));
 
             // Assert
-            assertThat(configs).containsExactly((EncounterConfig) null);
+            assertThat(configs).extracting(EncounterConfig::getId).containsExactly("valid");
         }
     }
 

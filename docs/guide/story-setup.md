@@ -45,8 +45,10 @@ Testspieler zeigt den vorgesehenen gesamten Ablauf; alte Profile brauchen ggf.
 eigenständiges Training für neue Skill-Voraussetzungen.
 
 `default-content.enabled: false` schaltet gebündelte Quests, Kampagnen, Dialoge
-und Encounter aus. Die NPC-Datei wird wie bisher unabhängig geladen. Passe deren
-Figuren und Dialogverweise passend zu deinen eigenen Inhalten an.
+und Encounter aus. Fehlende Dateien werden nicht mehr angelegt, eine unveränderte
+`npcs.yml` oder `achievements.yml` wird ignoriert. Hast du sie geändert, wird sie
+weiterhin geladen: Passe dann ihre Verweise an deine eigenen Inhalte an; siehe
+[Mitgelieferte Inhalte](../configuration/general.md#mitgelieferte-inhalte).
 
 ## Dorfplatz und NPCs
 
