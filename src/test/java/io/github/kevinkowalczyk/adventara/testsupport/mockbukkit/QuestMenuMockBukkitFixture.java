@@ -122,8 +122,7 @@ public final class QuestMenuMockBukkitFixture {
                 new PlayerTaskCoalescer(plugin),
                 new QuestPinStorage(),
                 plugin);
-        actions = new QuestMenuActions(interactions, tracker, statuses, questCatalog,
-                (player, questId) -> false, feedback);
+        actions = new QuestMenuActions(interactions, tracker, statuses, questCatalog, feedback);
         wayfinder = new WayfinderService(plugin, actionbar, events);
         wayfinding = new QuestWayfindingActions(questCatalog, statuses, progress, npcs, wayfinder);
 

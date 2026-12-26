@@ -91,6 +91,10 @@ execution cannot apply an old session's actions. A disconnected player's callbac
 may be dropped. `PlayerJoinListener` kicks a player without loaded data through
 `executeForPlayer` as well, because kicking inside the join event is unreliable.
 
+`SavingRewardDeliveryDispatcher` saves the player on the database worker and then
+hands out quest rewards with `executeForPlayer`. A delivery dropped by a logout is
+reopened before the final save; see [reward claims](./rewards/index.md#delivery).
+
 Admin commands under `/adventara admin` only read caches or call synchronous
 use cases, so they reply directly to the sender. `/adventara admin quest` changes
 the target player's quest state inside `executeForPlayer(target, ...)`, because

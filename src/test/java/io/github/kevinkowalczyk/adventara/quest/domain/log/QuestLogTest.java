@@ -721,6 +721,60 @@ class QuestLogTest {
         }
 
         @Test
+        void endingTheSessionReopensOnlyClaimsWhoseHandOutHasNotStarted() {
+            // Arrange
+            QuestLog log = completedLog();
+            UUID bread = log.rewardClaims().getFirst().id();
+            UUID money = log.rewardClaims().getLast().id();
+            log.beginDelivery(bread);
+            log.beginDelivery(money);
+            log.beginHandOut(bread);
+
+            // Act
+            boolean reopened = log.reopenWaiting();
+
+            // Assert
+            assertThat(reopened).isTrue();
+            assertThat(log.rewardClaims()).extracting(RewardClaim::state)
+                    .containsExactly(RewardClaimState.DELIVERING, RewardClaimState.OPEN);
+            assertThat(log.reopenWaiting()).isFalse();
+        }
+
+        @Test
+        void handOutStartsOnceAndOnlyForAClaimInDelivery() {
+            // Arrange
+            QuestLog log = completedLog();
+            UUID bread = log.rewardClaims().getFirst().id();
+
+            // Act
+            boolean whileOpen = log.beginHandOut(bread);
+            log.beginDelivery(bread);
+            boolean first = log.beginHandOut(bread);
+            boolean second = log.beginHandOut(bread);
+
+            // Assert
+            assertThat(whileOpen).isFalse();
+            assertThat(first).isTrue();
+            assertThat(second).isFalse();
+        }
+
+        @Test
+        void reopenedClaimCanBeHandedOutInALaterDelivery() {
+            // Arrange
+            QuestLog log = completedLog();
+            UUID bread = log.rewardClaims().getFirst().id();
+            log.beginDelivery(bread);
+            log.beginHandOut(bread);
+            log.reopen(bread);
+
+            // Act
+            log.beginDelivery(bread);
+
+            // Assert
+            assertThat(log.beginHandOut(bread)).isTrue();
+        }
+
+        @Test
         void restoreMakesInterruptedDeliveriesUncertainAndKeepsOpenClaims() {
             // Arrange
             QuestLog log = completedLog();

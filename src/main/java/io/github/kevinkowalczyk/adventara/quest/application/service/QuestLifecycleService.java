@@ -133,8 +133,8 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
 
     /**
      * READY -> COMPLETED for quests in the playable campaign scope. The log creates the reward claims
-     * with the transition; the completion event delivers them synchronously before dependent quests
-     * are unlocked. A quest without a loaded definition stays ready, because its rewards are unknown.
+     * with the transition; the completion event starts their delivery, which waits for a save and does
+     * not hold up the unlock of dependent quests. A quest without a loaded definition stays ready, because its rewards are unknown.
      */
     private void complete(UUID player, QuestId questId) {
         if (!campaignPlayability.playableQuestIds(player).contains(questId)) {

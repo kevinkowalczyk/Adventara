@@ -15,8 +15,9 @@ Selecting a quest is not an event. Quest menus call `QuestInteractionUseCase` di
 - `interactAtNpc` (NPC menu) also uses the NPC in `RequirementContext`, so a locked NPC quest is unlocked only through
   the correct character.
 
-Because the call does not go through the bus, the events of a completion are delivered at once: rewards and the
-campaign final-quest check run before dependent quests are unlocked. Interactions are not events, so the player
+Because the call does not go through the bus, the events of a completion are delivered at once: the
+campaign final-quest check runs before dependent quests are unlocked. Rewards are only started there; they are handed
+out after the completion was [saved](../rewards/index.md#delivery). Interactions are not events, so the player
 debug log does not show them; it still shows the resulting lifecycle events.
 
 ## Lifecycle events
@@ -46,7 +47,7 @@ later player interaction
         ▼
     READY -> COMPLETED
         │
-        ├─ QuestCompletedEvent -> rewards
+        ├─ QuestCompletedEvent -> rewards (handed out after a save)
         ├─ QuestCompletedEvent -> campaign final-quest check
         └─ evaluate newly unlockable quests
 ```

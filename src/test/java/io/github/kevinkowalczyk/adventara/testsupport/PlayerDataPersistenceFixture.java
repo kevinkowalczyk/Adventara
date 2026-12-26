@@ -10,6 +10,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.Encoun
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.cache.persistence.EncounterPersistenceService;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.PlayerDiscoveryCache;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.cache.persistence.PlayerDiscoveryPersistenceService;
+import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerSessionEndParticipant;
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerDataPersistenceService;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
@@ -20,6 +21,7 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.Data
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.DatabaseWorker;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.SkillCache;
 import io.github.kevinkowalczyk.adventara.skills.infrastructure.cache.persistence.SkillPersistenceService;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,6 +59,9 @@ public final class PlayerDataPersistenceFixture {
     public final AchievementPersistenceService achievements;
     public final EncounterPersistenceService encounters;
 
+    /** Tests may add participants before a session ends. */
+    public final List<PlayerSessionEndParticipant> sessionEndParticipants = new ArrayList<>();
+
     public final PlayerDataPersistenceService persistence;
 
     private PlayerDataPersistenceFixture(Builder builder) {
@@ -73,10 +78,10 @@ public final class PlayerDataPersistenceFixture {
                 new DatabaseTransactions(builder.database.dsl(), worker), worker);
         achievements = new AchievementPersistenceService(achievementCache, daos.achievements, worker);
         encounters = new EncounterPersistenceService(encounterCache, daos.encounters, worker);
+        sessionEndParticipants.add(new EncounterPlayerSessionEndParticipantAdapter(builder.encounterSessions));
         persistence = new PlayerDataPersistenceService(
                 coordinator, parts(),
-                List.of(new EncounterPlayerSessionEndParticipantAdapter(builder.encounterSessions)),
-                playerData, worker);
+                sessionEndParticipants, playerData, worker);
     }
 
     /** The whole stack with inline database work and no active encounters. */

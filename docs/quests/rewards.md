@@ -108,9 +108,13 @@ Ausstehende Belohnungen werden gespeichert:
 
 - **Sicher nichts vergeben**, z. B. weil die Economy die Buchung ablehnt:
   Das Plugin versucht es beim nächsten Login erneut.
-- **Unklar**, z. B. nach einem Fehler mitten in der Vergabe: Das Plugin wiederholt sie
+- **Unklar**, z. B. nach einem Fehler mitten in der Vergabe oder einem Serverabsturz kurz
+  danach: Das Plugin wiederholt sie
   nicht, damit nichts doppelt ankommt. Die Konsole nennt Spieler, Quest und Belohnung,
   damit du sie prüfen und selbst nachreichen kannst.
+
+Das Plugin speichert den Abschluss, bevor es Belohnungen vergibt. Deshalb kommen sie einen
+kurzen Moment später an, und nach einem Absturz wird keine doppelt vergeben.
 
 Maßgeblich sind Name und Menge zum Zeitpunkt des Abschlusses; spätere Änderungen an der
 Quest-Datei wirken sich nicht aus.
