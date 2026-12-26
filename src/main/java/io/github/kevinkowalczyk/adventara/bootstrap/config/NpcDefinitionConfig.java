@@ -16,6 +16,9 @@ public class NpcDefinitionConfig {
     public List<NpcDefinition> getNpcs(
             Path dataFolderPath, DefaultDefinitionConfig defaultDefinitionConfig, NpcLoader loader) throws IOException {
         defaultDefinitionConfig.saveDefaultNpcs(dataFolderPath);
+        if (defaultDefinitionConfig.ignoresBundledFile(dataFolderPath, DefaultDefinitionConfig.NPC_FILE)) {
+            return List.of();
+        }
         return loader.loadAllNpcs();
     }
 }

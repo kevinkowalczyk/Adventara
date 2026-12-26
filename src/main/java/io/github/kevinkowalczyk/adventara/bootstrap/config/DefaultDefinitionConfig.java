@@ -1,11 +1,14 @@
 package io.github.kevinkowalczyk.adventara.bootstrap.config;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -14,6 +17,7 @@ import java.util.List;
  * defaults without having their changes overwritten during an update. With the
  * default content disabled nothing is installed.
  */
+@Slf4j
 @RequiredArgsConstructor
 public class DefaultDefinitionConfig {
 
@@ -163,6 +167,26 @@ public class DefaultDefinitionConfig {
         if (isEnabled() && Files.notExists(dataFolderPath.resolve(ACHIEVEMENT_FILE))) {
             plugin.saveResource(ACHIEVEMENT_FILE, false);
         }
+    }
+
+    /**
+     * Returns whether a file was installed by this plugin version, never edited, and is unwanted now because
+     * the default content is disabled. Its references to other bundled definitions would stop the start.
+     * An edited file belongs to the server owner and is always used.
+     */
+    public boolean ignoresBundledFile(Path dataFolderPath, String fileName) throws IOException {
+        Path file = dataFolderPath.resolve(fileName);
+        if (isEnabled() || !Files.isRegularFile(file)) {
+            return false;
+        }
+        try (InputStream bundled = plugin.getResource(fileName)) {
+            if (bundled == null || !Arrays.equals(bundled.readAllBytes(), Files.readAllBytes(file))) {
+                return false;
+            }
+        }
+        log.info("Ignoring {}: it is the unchanged bundled file and {} is false",
+                fileName, DEFAULT_CONTENT_ENABLED_PATH);
+        return true;
     }
 
     /**

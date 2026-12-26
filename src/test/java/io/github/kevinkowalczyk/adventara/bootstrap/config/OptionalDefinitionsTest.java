@@ -9,6 +9,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -229,6 +230,58 @@ class OptionalDefinitionsTest {
             assertThat(dataFolder.resolve("npcs.yml")).hasContent("# my notes");
             assertThat(thrown).as("the bundled quests still need their NPCs")
                     .hasMessageContaining("quests/").hasMessageContaining("captain");
+        }
+    }
+
+    /** The first start creates config.yml with the default content enabled, so owners disable it afterwards. */
+    @Nested
+    class DefaultContentDisabledLater {
+
+        @Test
+        void startsAndIgnoresUnchangedBundledFiles() throws Throwable {
+            // Arrange
+            DefinitionStartup complete = DefinitionStartup.start(dataFolder, true);
+            List<String> installed = files();
+            write("quests/first_steps.yml", QUEST);
+
+            // Act
+            DefinitionStartup started = DefinitionStartup.start(dataFolder, false);
+
+            // Assert
+            assertThat(started.quests().getAll()).hasSize(1);
+            assertThat(started.npcs().all()).isEmpty();
+            assertThat(started.achievements()).isEmpty();
+            assertThat(started.rewards().ids()).as("rewards refer to nothing and stay usable")
+                    .isEqualTo(complete.rewards().ids());
+            assertThat(files()).as("nothing is deleted").containsAll(installed);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"npcs.yml, elin_welcome", "achievements.yml, prologue_arrival"})
+        void stillLoadsAndValidatesAnEditedFile(String file, String missingId) throws IOException {
+            // Arrange
+            DefinitionStartup.start(dataFolder, true);
+            Files.writeString(dataFolder.resolve(file), "\n# edited", StandardOpenOption.APPEND);
+
+            // Act
+            Throwable thrown = catchThrowable(() -> DefinitionStartup.start(dataFolder, false));
+
+            // Assert
+            assertThat(thrown).isNotNull().hasMessageContaining(file).hasMessageContaining(missingId);
+        }
+
+        @Test
+        void usesTheBundledFilesAgainWhenReenabled() throws IOException {
+            // Arrange
+            DefinitionStartup complete = DefinitionStartup.start(dataFolder, true);
+            DefinitionStartup.start(dataFolder, false);
+
+            // Act
+            DefinitionStartup started = DefinitionStartup.start(dataFolder, true);
+
+            // Assert
+            assertThat(started.npcs().all()).isEqualTo(complete.npcs().all());
+            assertThat(started.achievements()).isEqualTo(complete.achievements());
         }
     }
 

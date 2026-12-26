@@ -152,6 +152,8 @@ record DefinitionStartup(
         YamlConfiguration config = new YamlConfiguration();
         config.set("default-content.enabled", defaultContent);
         when(plugin.getConfig()).thenReturn(config);
+        when(plugin.getResource(anyString())).thenAnswer(call ->
+                Files.newInputStream(bundledResources().resolve(call.<String>getArgument(0))));
         doAnswer(call -> {
             Path target = dataFolder.resolve(call.<String>getArgument(0));
             Files.createDirectories(target.getParent());
