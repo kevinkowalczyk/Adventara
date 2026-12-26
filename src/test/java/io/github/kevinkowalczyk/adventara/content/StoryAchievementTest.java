@@ -33,10 +33,10 @@ class StoryAchievementTest {
         @Test
         void coversExactlyTheStoryCampaignsAndOptionalJobs() {
             // Arrange
-            Set<CampaignId> campaignIds = content.campaigns.stream().map(campaign -> campaign.getId())
+            Set<CampaignId> campaignIds = content.campaigns.stream().map(campaign -> campaign.id())
                     .collect(Collectors.toSet());
             Set<QuestId> sideIds = new HashSet<>(content.quests.keySet());
-            content.campaigns.forEach(campaign -> sideIds.removeAll(campaign.getQuests()));
+            content.campaigns.forEach(campaign -> sideIds.removeAll(campaign.quests()));
 
             // Assert
             assertThat(groups().values()).anySatisfy(group -> assertThat(targets(group))

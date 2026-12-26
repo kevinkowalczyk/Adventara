@@ -43,21 +43,28 @@ The currently supported requirement type is `CAMPAIGN_COMPLETED`.
 
 `next-campaigns` is currently metadata only. Runtime unlocking does not traverse this list; it evaluates the requirements of every locked campaign. Consequently, campaign prerequisites are the authoritative transition rule.
 
-## Parser and loader
+## Loading, validation and mapping
 
-`YamlCampaignParserImpl` uses SnakeYAML and maps kebab-case properties such as `final-quest` to Java bean properties such as `finalQuest`. It has no Bukkit dependency, so parser behavior can be tested without a Minecraft server.
+`YamlCampaignLoaderImpl` reads the files of the `campaigns` directory in file name order into raw
+`CampaignConfig` beans. Parsing rules and the handling of broken files are the same for all features; see
+[definition loading](../definition-loading.md).
 
-SnakeYAML builds the identifiers itself: `id`, every `next-campaigns` entry and `requirements[].campaign` become `CampaignId`, and `quests` entries and `final-quest` become `QuestId`, through their single-string constructors. A blank campaign id therefore fails while parsing (`CampaignParseException`), so the loader logs and skips that file like any other malformed definition.
+`CampaignValidator` then checks the complete raw catalogue:
 
-`YamlCampaignLoaderImpl`:
+| Field                    | Checks                                                                                      |
+|--------------------------|---------------------------------------------------------------------------------------------|
+| `id`                     | Not blank, unique                                                                           |
+| `quests`                 | Every quest exists, is listed once and belongs to one campaign only                         |
+| `completion.final-quest` | One of the campaign's own quests; the whole `completion` block may be omitted               |
+| `requirements`           | Known type, existing campaign, and no cycle, because its campaigns could never unlock        |
+| `next-campaigns`         | Every campaign exists; cycles are allowed because the list is metadata                      |
 
-- reads configured files from the plugin data folder's `campaigns` directory;
-- accepts `.yml` and `.yaml` files;
-- sorts resource names for deterministic loading;
-- logs and skips malformed campaign definitions;
-- propagates file I/O failures.
+All errors are collected. If there is one, `YamlCampaignRepositoryImpl` throws a `CampaignException` with the
+complete list and the plugin does not start. The checks use all loaded quests, including deprecated ones.
 
-Skipping one malformed definition allows unrelated campaigns to remain usable. The trade-off is that a server can start with an incomplete campaign catalogue, so parse errors must remain prominent in logs.
+`CampaignMapper` converts validated beans into the immutable records `Campaign`, `CampaignRequirement` and
+`Completion`. Lists in `Campaign` are never null, a missing description becomes empty text, and the id stands
+in for a missing name, so readers need no fallbacks.
 
 ## Repository indexes
 
@@ -65,16 +72,13 @@ Skipping one malformed definition allows unrelated campaigns to remain usable. T
 
 ```text
 CampaignId ──────────► Campaign
-CampaignId ──────────► ordered quest ids      (questIdsByCampaignId)
 QuestId ─────────────► owning CampaignId      (campaignIdByQuestId)
 playable quest ids ──► minus assigned ids ──► standalone quest ids
 ```
 
-The reverse quest index enforces that a quest belongs to at most one campaign. Duplicate campaign IDs, a missing campaign id and blank quest ids fail repository construction.
-
 Standalone quests are derived rather than explicitly configured: every playable quest not present in the quest-to-campaign index is standalone.
 
-**Why use indexes:** campaign and GUI queries become direct lookups, and the ownership invariant is checked once during startup.
+**Why use indexes:** campaign and GUI queries become direct lookups, and the validated ownership rule makes the reverse index unambiguous.
 
 **Trade-off:** the repository is an immutable startup snapshot. Changes to YAML files require rebuilding the application context or restarting the plugin.
 

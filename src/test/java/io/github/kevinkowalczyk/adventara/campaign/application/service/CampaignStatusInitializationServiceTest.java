@@ -17,7 +17,6 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignLogRepository;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,8 +83,8 @@ class CampaignStatusInitializationServiceTest {
     }
 
     private static Campaign campaign(CampaignId id) {
-        Campaign campaign = new Campaign();
-        campaign.setId(id);
-        return campaign;
+        return Campaign.builder()
+                .id(id)
+                .build();
     }
 }

@@ -51,8 +51,14 @@ warum eine Kampagne gesperrt ist.
 
 ## Wichtige Konsistenzregeln
 
-- Jede Quest-ID muss existieren.
+Adventara prüft beim Start alle Kampagnen gemeinsam. Bei einem Verstoß startet das
+Plugin nicht, und die Konsole nennt alle Fehler mit Kampagne und Feld:
+
+- Jede `id` ist vorhanden und kommt nur einmal vor.
+- Jede Quest-ID muss existieren und darf nur in einer Kampagne stehen.
 - `final-quest` muss eine Quest derselben Kampagne sein.
-- Jede ID unter `next-campaigns` muss eine bekannte Kampagne bezeichnen.
-- Kampagnen dürfen keine unbeabsichtigten Referenzzyklen bilden.
-- Technische IDs sollten nach Veröffentlichung stabil bleiben.
+- Jede ID unter `requirements` und `next-campaigns` muss eine bekannte Kampagne bezeichnen.
+- Kampagnen dürfen sich über `requirements` nicht gegenseitig voraussetzen, sonst
+  ließe sich keine davon freischalten.
+
+Technische IDs sollten nach Veröffentlichung stabil bleiben.

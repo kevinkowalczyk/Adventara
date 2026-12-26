@@ -157,7 +157,7 @@ public final class CampaignLog {
         Objects.requireNonNull(definitions, "definitions");
         List<CampaignId> eligible = new ArrayList<>();
         for (Campaign campaign : definitions) {
-            CampaignId campaignId = Objects.requireNonNull(campaign.getId(), "campaign id");
+            CampaignId campaignId = campaign.id();
             if (statuses.get(campaignId) == CampaignStatus.LOCKED
                     && CampaignRequirementEvaluator.areMet(campaign, statuses)) {
                 eligible.add(campaignId);

@@ -218,24 +218,21 @@ class CampaignEndToEndTest {
     }
 
     private static Campaign followUpCampaign() {
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign(FOREST_CAMPAIGN_ID);
+        CampaignRequirement requirement = new CampaignRequirement(CampaignType.CAMPAIGN_COMPLETED, FOREST_CAMPAIGN_ID);
         return campaign(FOLLOW_UP_CAMPAIGN_ID, FOLLOW_UP_QUEST, List.of(requirement));
     }
 
     private static Campaign campaign(CampaignId campaignId, QuestId finalQuest,
             List<CampaignRequirement> requirements) {
-        Completion completion = new Completion();
-        completion.setFinalQuest(finalQuest);
+        Completion completion = new Completion(finalQuest);
 
-        Campaign campaign = new Campaign();
-        campaign.setId(campaignId);
-        campaign.setName(campaignId.value());
-        campaign.setQuests(List.of(finalQuest));
-        campaign.setRequirements(requirements);
-        campaign.setCompletion(completion);
-        return campaign;
+        return Campaign.builder()
+                .id(campaignId)
+                .name(campaignId.value())
+                .quests(List.of(finalQuest))
+                .requirements(requirements)
+                .completion(completion)
+                .build();
     }
 
     private static Quest quest(QuestId questId, String objectiveTitle, BlockKey sourceKey) {

@@ -1,10 +1,9 @@
-package io.github.kevinkowalczyk.adventara.campaign.infrastructure.loader;
+package io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.loader;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.config.CampaignConfig;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.parser.YamlCampaignParserImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -77,21 +76,21 @@ class YamlCampaignLoaderImplTest {
             write(IGNORED_FILE, "id: ignored");
 
             // Act
-            List<Campaign> campaigns = loader.loadAll(
+            List<CampaignConfig> campaigns = loader.loadAll(
                     List.of(SECOND_CAMPAIGN_FILE, IGNORED_FILE, FIRST_CAMPAIGN_FILE)
             );
 
             // Assert
             assertThat(campaigns)
                     .as("YAML campaign files should be loaded by their file name")
-                    .extracting(Campaign::getId)
-                    .containsExactly(FIRST_CAMPAIGN_ID, SECOND_CAMPAIGN_ID);
+                    .extracting(CampaignConfig::getId)
+                    .containsExactly(FIRST_CAMPAIGN_ID.value(), SECOND_CAMPAIGN_ID.value());
             assertThat(campaigns.getFirst().getCompletion().getFinalQuest())
                     .as("the completion definition should be mapped from YAML")
-                    .isEqualTo(QuestId.of(FIRST_QUEST_NAME));
+                    .isEqualTo(FIRST_QUEST_NAME);
             assertThat(campaigns.getFirst().getNextCampaigns())
                     .as("the following campaign should be mapped from YAML")
-                    .containsExactly(SECOND_CAMPAIGN_ID);
+                    .containsExactly(SECOND_CAMPAIGN_ID.value());
         }
 
         @Test
@@ -104,21 +103,21 @@ class YamlCampaignLoaderImplTest {
             );
 
             // Act
-            List<Campaign> campaigns = loader.loadAll(
+            List<CampaignConfig> campaigns = loader.loadAll(
                     List.of(MALFORMED_CAMPAIGN_FILE, VALID_CAMPAIGN_FILE)
             );
 
             // Assert
             assertThat(campaigns)
                     .as("a malformed file should not prevent valid campaigns from loading")
-                    .extracting(Campaign::getId)
-                    .containsExactly(VALID_CAMPAIGN_ID);
+                    .extracting(CampaignConfig::getId)
+                    .containsExactly(VALID_CAMPAIGN_ID.value());
         }
 
         @Test
         void returnsAnEmptyListWhenNoResourcesAreConfigured() throws IOException {
             // Act
-            List<Campaign> campaigns = loader.loadAll(List.of());
+            List<CampaignConfig> campaigns = loader.loadAll(List.of());
 
             // Assert
             assertThat(campaigns).isEmpty();

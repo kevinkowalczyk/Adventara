@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser;
 
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.exception.AchievementParseException;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
 import java.io.InputStream;
 
 /** Deserializes raw configuration without interpreting requirement types or references. */
@@ -11,7 +11,7 @@ public interface AchievementParser {
      *
      * @param inputStream YAML source; must not be null
      * @return raw catalogue; an empty document produces an empty catalogue
-     * @throws AchievementParseException
+     * @throws DefinitionParseException
      *         if YAML syntax, duplicate keys, scalar types, or object shapes are invalid
      */
     AchievementFileConfig parse(InputStream inputStream);

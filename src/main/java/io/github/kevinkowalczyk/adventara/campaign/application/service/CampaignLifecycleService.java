@@ -65,9 +65,8 @@ public class CampaignLifecycleService implements CampaignInteractionUseCase, Cam
     public void completeCampaignForFinalQuest(UUID playerId, QuestId questId) {
         campaignRepository.findCampaignIdForQuest(questId)
                 .flatMap(campaignRepository::findById)
-                .filter(campaign -> campaign.getCompletion() != null)
-                .filter(campaign -> questId.equals(campaign.getCompletion().getFinalQuest()))
-                .ifPresent(campaign -> completeCampaign(playerId, campaign.getId()));
+                .filter(campaign -> campaign.finalQuest().filter(questId::equals).isPresent())
+                .ifPresent(campaign -> completeCampaign(playerId, campaign.id()));
     }
 
     /** IN_PROGRESS -> COMPLETED; the log clears the tracking, then the event is published, then dependents unlock. */

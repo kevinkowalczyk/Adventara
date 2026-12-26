@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.exception.AchievementParseException;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Nested;
@@ -67,7 +67,7 @@ class AchievementParserTest {
                     achievements:
                       repeated: {title: First}
                       repeated: {title: Second}
-                    """)).isInstanceOf(AchievementParseException.class)
+                    """)).isInstanceOf(DefinitionParseException.class)
                     .hasMessageContaining("repeated");
         }
     }
@@ -81,7 +81,7 @@ class AchievementParserTest {
             // Act & Assert
             assertThatThrownBy(() -> parse("achievements: {broken: {requirement: {amount: "
                     + amount + "}}}"))
-                    .isInstanceOf(AchievementParseException.class).hasMessageContaining("amount");
+                    .isInstanceOf(DefinitionParseException.class).hasMessageContaining("amount");
         }
 
         @ParameterizedTest
@@ -89,7 +89,7 @@ class AchievementParserTest {
         void rejectsFractionalOrOverflowingSortOrder(String order) {
             // Act & Assert
             assertThatThrownBy(() -> parse("achievements: {broken: {sort-order: " + order + "}}"))
-                    .isInstanceOf(AchievementParseException.class).hasMessageContaining("sort-order");
+                    .isInstanceOf(DefinitionParseException.class).hasMessageContaining("sort-order");
         }
     }
 
@@ -101,7 +101,7 @@ class AchievementParserTest {
                 "achievements: {broken: {requirement: []}}", "achievements: ["})
         void rejectsInvalidObjectShapesOrSyntax(String yaml) {
             // Act & Assert
-            assertThatThrownBy(() -> parse(yaml)).isInstanceOf(AchievementParseException.class);
+            assertThatThrownBy(() -> parse(yaml)).isInstanceOf(DefinitionParseException.class);
         }
     }
 

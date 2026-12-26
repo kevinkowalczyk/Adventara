@@ -205,8 +205,9 @@ class PlayerDataPersistenceServiceIntegrationTest {
         void storesTheLockedStatusWithoutMarkingThePlayerDirty() {
             // Arrange
             UUID player = UUID.randomUUID();
-            Campaign campaign = new Campaign();
-            campaign.setId(CAMPAIGN_ID);
+            Campaign campaign = Campaign.builder()
+                    .id(CAMPAIGN_ID)
+                    .build();
             CampaignRepository campaignRepository = mock(CampaignRepository.class);
             when(campaignRepository.findAll()).thenReturn(List.of(campaign));
             var initializer = new CampaignStatusInitializationService(campaignRepository, campaignCache, campaignDao);

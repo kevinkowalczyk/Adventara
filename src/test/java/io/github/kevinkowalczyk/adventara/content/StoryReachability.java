@@ -56,9 +56,9 @@ final class StoryReachability {
         do {
             changed = false;
             for (var campaign : content.campaigns) {
-                if (!campaigns.containsKey(campaign.getId())
+                if (!campaigns.containsKey(campaign.id())
                         && CampaignRequirementEvaluator.areMet(campaign, campaigns)) {
-                    campaigns.put(campaign.getId(), CampaignStatus.IN_PROGRESS);
+                    campaigns.put(campaign.id(), CampaignStatus.IN_PROGRESS);
                     changed = true;
                 }
             }
@@ -69,9 +69,9 @@ final class StoryReachability {
                 }
             }
             for (var campaign : content.campaigns) {
-                if (campaigns.get(campaign.getId()) == CampaignStatus.IN_PROGRESS
-                        && completed.contains(campaign.getCompletion().getFinalQuest())) {
-                    campaigns.put(campaign.getId(), CampaignStatus.COMPLETED);
+                if (campaigns.get(campaign.id()) == CampaignStatus.IN_PROGRESS
+                        && completed.contains(campaign.completion().finalQuest())) {
+                    campaigns.put(campaign.id(), CampaignStatus.COMPLETED);
                     changed = true;
                 }
             }
@@ -87,8 +87,8 @@ final class StoryReachability {
     }
 
     private boolean inScope(Quest quest) {
-        return content.campaigns.stream().filter(campaign -> campaign.getQuests().contains(quest.id()))
-                .allMatch(campaign -> campaigns.containsKey(campaign.getId()));
+        return content.campaigns.stream().filter(campaign -> campaign.quests().contains(quest.id()))
+                .allMatch(campaign -> campaigns.containsKey(campaign.id()));
     }
 
     private boolean reachable(Quest quest) {

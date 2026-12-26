@@ -22,15 +22,15 @@ public final class InMemoryCampaignRepository implements CampaignRepository {
         // Keeps the configured order like the YAML repository.
         this.campaigns = Collections.unmodifiableMap(campaigns.stream()
                 .collect(Collectors.toMap(
-                        Campaign::getId,
+                        Campaign::id,
                         Function.identity(),
                         (first, second) -> first,
                         LinkedHashMap::new
                 )));
 
         this.campaignByQuest = campaigns.stream()
-                .flatMap(campaign -> campaign.getQuests().stream()
-                        .map(quest -> Map.entry(quest, campaign.getId())))
+                .flatMap(campaign -> campaign.quests().stream()
+                        .map(quest -> Map.entry(quest, campaign.id())))
                 .collect(Collectors.toUnmodifiableMap(
                         Map.Entry::getKey,
                         Map.Entry::getValue
@@ -52,7 +52,7 @@ public final class InMemoryCampaignRepository implements CampaignRepository {
     @Override
     public List<QuestId> getQuestIds(CampaignId campaignId) {
         return findById(campaignId)
-                .map(Campaign::getQuests)
+                .map(Campaign::quests)
                 .orElseGet(List::of);
     }
 

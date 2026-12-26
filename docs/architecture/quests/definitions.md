@@ -28,7 +28,8 @@ Quest domain objects
 mutable beans because SnakeYAML populates their fields. They represent the
 external YAML shape, including optional and potentially invalid combinations.
 
-The parser is responsible for syntax and binding errors. It does not decide
+The parser applies the [shared parsing rules](../definition-loading.md) and is responsible for syntax
+and binding errors. It does not decide
 whether a referenced NPC or quest exists, nor does it instantiate runtime
 behavior types.
 

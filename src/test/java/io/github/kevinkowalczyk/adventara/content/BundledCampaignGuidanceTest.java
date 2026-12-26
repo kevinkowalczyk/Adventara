@@ -22,7 +22,8 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignStatus;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.log.cache.CampaignLogCache;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.listener.CampaignListener;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.parser.YamlCampaignParserImpl;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.mapper.CampaignMapper;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.parser.YamlCampaignParserImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestMenuQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueQuestOfferQueryService;
 import io.github.kevinkowalczyk.adventara.dialogue.application.service.DialogueSelectionQueryService;
@@ -204,15 +205,15 @@ class BundledCampaignGuidanceTest {
                 reset(campaign);
 
                 // Act
-                campaignLifecycle.interact(PLAYER, campaign.getId());
+                campaignLifecycle.interact(PLAYER, campaign.id());
                 var guidance = guidanceQuery.getGuidance(PLAYER);
                 var card = overviewQuery.overviewFor(PLAYER).stream()
-                        .filter(entry -> entry.campaignId().equals(campaign.getId())).findFirst().orElseThrow();
+                        .filter(entry -> entry.campaignId().equals(campaign.id())).findFirst().orElseThrow();
 
                 // Assert
-                assertThat(guidance.steps()).as("next steps in %s", campaign.getId()).isNotEmpty();
+                assertThat(guidance.steps()).as("next steps in %s", campaign.id()).isNotEmpty();
                 assertThat(guidance.steps()).allSatisfy(step -> {
-                    assertThat(campaign.getQuests()).contains(step.questId());
+                    assertThat(campaign.quests()).contains(step.questId());
                     step.contact().ifPresent(contact -> {
                         var npc = npcDefinitions.stream().filter(value -> value.id().equals(contact.npcId())).findFirst().orElseThrow();
                         assertThat(contact.displayName()).isEqualTo(npc.displayName());
@@ -231,8 +232,8 @@ class BundledCampaignGuidanceTest {
                 reset(campaign);
 
                 // Act
-                campaignLifecycle.interact(PLAYER, campaign.getId());
-                for (QuestId id : campaign.getQuests()) {
+                campaignLifecycle.interact(PLAYER, campaign.id());
+                for (QuestId id : campaign.quests()) {
                     // Apply production lifecycle rules after prior rewards have been claimed.
                     questLifecycle.unlockEligible(PLAYER);
 
@@ -288,7 +289,7 @@ class BundledCampaignGuidanceTest {
         void neverBorrowAnotherStoryStepForUntrackedCampaigns() {
             // Arrange
             for (Campaign campaign : campaignDefinitions) {
-                CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
+                CampaignLogs.seed(campaignCache, PLAYER, campaign.id(), CampaignStatus.IN_PROGRESS);
             }
 
             // Act
@@ -324,8 +325,8 @@ class BundledCampaignGuidanceTest {
                                     DialogueAction.OPEN_QUESTS, List.of())))), List.of(), 0));
             quest.requirements().stream().filter(req -> req instanceof CompletedQuestRequirement)
                     .forEach(req -> QuestStatusSetup.put(questStatuses, PLAYER, ((CompletedQuestRequirement) req).quest(), QuestStatus.COMPLETED));
-            CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
-            CampaignLogs.seedTracked(campaignCache, PLAYER, campaign.getId());
+            CampaignLogs.seed(campaignCache, PLAYER, campaign.id(), CampaignStatus.IN_PROGRESS);
+            CampaignLogs.seedTracked(campaignCache, PLAYER, campaign.id());
 
             // Act
             var steps = guidanceQuery.getGuidance(PLAYER).steps();
@@ -350,12 +351,12 @@ class BundledCampaignGuidanceTest {
         void mergeCampaignFeedbackRegardlessOfSubscriberOrder(boolean notificationsFirst) {
             // Arrange
             registerTransitionListeners(notificationsFirst);
-            Campaign campaign = campaignDefinitions.stream().filter(value -> !value.getNextCampaigns().isEmpty()).findFirst().orElseThrow();
+            Campaign campaign = campaignDefinitions.stream().filter(value -> !value.nextCampaigns().isEmpty()).findFirst().orElseThrow();
             reset(campaign);
-            CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.IN_PROGRESS);
-            CampaignLogs.seedTracked(campaignCache, PLAYER, campaign.getId());
-            campaign.getQuests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
-            QuestId finalQuest = campaign.getCompletion().getFinalQuest();
+            CampaignLogs.seed(campaignCache, PLAYER, campaign.id(), CampaignStatus.IN_PROGRESS);
+            CampaignLogs.seedTracked(campaignCache, PLAYER, campaign.id());
+            campaign.quests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
+            QuestId finalQuest = campaign.completion().finalQuest();
             QuestStatusSetup.put(questStatuses, PLAYER, QuestId.of(finalQuest.value()), QuestStatus.READY);
 
             // Act
@@ -368,9 +369,9 @@ class BundledCampaignGuidanceTest {
             scheduler.advanceTimeBy(Duration.ofMillis(50));
 
             // Assert
-            assertThat(campaignState.getCampaignStatus(PLAYER, campaign.getId())).contains(CampaignStatus.COMPLETED);
-            campaign.getNextCampaigns().forEach(id -> assertThat(campaignState.getCampaignStatus(PLAYER, id)).contains(CampaignStatus.AVAILABLE));
-            assertThat(notifications).hasSize(1 + campaign.getNextCampaigns().size());
+            assertThat(campaignState.getCampaignStatus(PLAYER, campaign.id())).contains(CampaignStatus.COMPLETED);
+            campaign.nextCampaigns().forEach(id -> assertThat(campaignState.getCampaignStatus(PLAYER, id)).contains(CampaignStatus.AVAILABLE));
+            assertThat(notifications).hasSize(1 + campaign.nextCampaigns().size());
             assertThat(notifications.getFirst()).isInstanceOfSatisfying(Notification.GuidedTitle.class, notice -> {
                 assertThat(notice.key()).isEqualTo("campaign-completed");
                 assertThat(notice.guidance()).contains(quests.get(finalQuest).name());
@@ -382,11 +383,11 @@ class BundledCampaignGuidanceTest {
         void guideAfterRealActivationAndUnlocks(boolean notificationsFirst) {
             // Arrange
             registerTransitionListeners(notificationsFirst);
-            Campaign campaign = campaignDefinitions.stream().filter(value -> value.getRequirements().isEmpty()).findFirst().orElseThrow();
+            Campaign campaign = campaignDefinitions.stream().filter(value -> value.requirements().isEmpty()).findFirst().orElseThrow();
             reset(campaign);
 
             // Act
-            campaignLifecycle.interact(PLAYER, campaign.getId());
+            campaignLifecycle.interact(PLAYER, campaign.id());
 
             // Assert
             assertThat(notifications).isEmpty();
@@ -403,18 +404,18 @@ class BundledCampaignGuidanceTest {
 
     private void reset(Campaign campaign) {
         quests.keySet().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.LOCKED));
-        campaignDefinitions.forEach(value -> CampaignLogs.seed(campaignCache, PLAYER, value.getId(),
-                value.getRequirements().isEmpty() ? CampaignStatus.AVAILABLE : CampaignStatus.LOCKED));
+        campaignDefinitions.forEach(value -> CampaignLogs.seed(campaignCache, PLAYER, value.id(),
+                value.requirements().isEmpty() ? CampaignStatus.AVAILABLE : CampaignStatus.LOCKED));
         completeParents(campaign);
-        CampaignLogs.seed(campaignCache, PLAYER, campaign.getId(), CampaignStatus.AVAILABLE);
+        CampaignLogs.seed(campaignCache, PLAYER, campaign.id(), CampaignStatus.AVAILABLE);
     }
 
     private void completeParents(Campaign campaign) {
-        campaign.getRequirements().forEach(requirement -> {
-            Campaign parent = campaigns.findById(requirement.getCampaign()).orElseThrow();
+        campaign.requirements().forEach(requirement -> {
+            Campaign parent = campaigns.findById(requirement.campaign()).orElseThrow();
             completeParents(parent);
-            parent.getQuests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
-            CampaignLogs.seed(campaignCache, PLAYER, parent.getId(), CampaignStatus.COMPLETED);
+            parent.quests().forEach(id -> QuestStatusSetup.put(questStatuses, PLAYER, id, QuestStatus.COMPLETED));
+            CampaignLogs.seed(campaignCache, PLAYER, parent.id(), CampaignStatus.COMPLETED);
         });
     }
 
@@ -433,7 +434,7 @@ class BundledCampaignGuidanceTest {
         var result = new ArrayList<Campaign>();
         for (String file : DefaultDefinitionConfig.CAMPAIGN_FILES) {
             try (InputStream input = resource("campaigns/" + file)) {
-                result.add(campaignParser.parse(input));
+                result.add(new CampaignMapper().map(campaignParser.parse(input)));
             }
         }
         return result;
