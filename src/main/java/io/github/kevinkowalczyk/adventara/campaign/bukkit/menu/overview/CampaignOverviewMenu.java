@@ -74,7 +74,8 @@ public final class CampaignOverviewMenu extends AdventaraMenu {
         page = Math.clamp(page, 0, maxPage);
         if (cards.isEmpty()) {
             set(MenuLayout.slot(2, 4), MenuItems.icon(Material.FILLED_MAP,
-                    CampaignMenuTexts.NO_STORIES, MenuColor.SECONDARY, new LoreBuilder().build()));
+                    view.cards().isEmpty() ? CampaignMenuTexts.NO_CAMPAIGNS : CampaignMenuTexts.NO_STORIES,
+                    MenuColor.SECONDARY, new LoreBuilder().build()));
         } else {
             int start = page * MenuLayout.CONTENT.size();
             int end = Math.min(start + MenuLayout.CONTENT.size(), cards.size());

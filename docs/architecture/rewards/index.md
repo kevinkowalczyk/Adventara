@@ -39,8 +39,9 @@ Ids are case-insensitive (`RewardItem.normalizeId`), so older quest files with
 
 The definitions load before quests: `QuestRegistryImpl` validates every quest
 reward against `RewardItemCatalogQuery.ids()`. Names of built-in rewards are
-reserved in `rewards.yml`. `AppConfig` installs the bundled file when missing; it
-is not tied to `default-content.enabled`, like `npcs.yml`.
+reserved in `rewards.yml`. The file is
+[optional](../definition-loading.md#optional-sources); `AppConfig` installs the bundled one
+only while `default-content.enabled` is true.
 
 ## Boundaries
 

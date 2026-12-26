@@ -10,7 +10,7 @@ public interface DialogueParser {
     /**
      * Reads one raw dialogue definition without semantic validation or domain mapping.
      *
-     * @return parsed config, or null for an empty document to be reported by validation
+     * @return parsed config, or null for an empty document
      * @throws DefinitionParseException if the document is malformed or has an unexpected shape
      */
     DialogueConfig parse(InputStream inputStream);

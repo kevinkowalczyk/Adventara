@@ -49,7 +49,7 @@ public class QuestValidatorImpl implements QuestValidator {
             );
 
             for (QuestValidationRule rule : rules) {
-                errors.addAll(rule.validate(context));
+                rule.validate(context).forEach(error -> errors.add(error.inFile(quest.sourceFile())));
             }
         }
 

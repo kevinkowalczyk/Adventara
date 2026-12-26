@@ -115,7 +115,23 @@ class YamlCampaignLoaderImplTest {
         }
 
         @Test
-        void returnsAnEmptyListWhenNoResourcesAreConfigured() throws IOException {
+        void leavesOutEmptyFiles() throws IOException {
+            // Arrange
+            write(FIRST_CAMPAIGN_FILE, "");
+            write(VALID_CAMPAIGN_FILE, "id: %s\nname: Valid campaign\nquests: []\n".formatted(VALID_CAMPAIGN_ID));
+
+            // Act
+            List<CampaignConfig> campaigns = loader.loadAll(List.of(FIRST_CAMPAIGN_FILE, VALID_CAMPAIGN_FILE));
+
+            // Assert
+            assertThat(campaigns).extracting(CampaignConfig::getId).containsExactly(VALID_CAMPAIGN_ID.value());
+        }
+
+        @Test
+        void returnsAnEmptyListForAMissingFolder() throws IOException {
+            // Arrange
+            Files.delete(campaignsDirectory);
+
             // Act
             List<CampaignConfig> campaigns = loader.loadAll(List.of());
 

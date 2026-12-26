@@ -17,6 +17,7 @@ public final class AchievementMenuTexts {
     public static final String FAILED = "Achievements could not be loaded";
     public static final String UNAVAILABLE = "Achievements are unavailable";
     public static final String EMPTY = "No matching achievements";
+    public static final String NO_ACHIEVEMENTS = "This server has no achievements yet";
     public static final String PREREQUISITES = "Prerequisites";
     public static final String NEXT_STATUS = "Next status";
     public static final String PREVIOUS_STATUS = "Previous status";

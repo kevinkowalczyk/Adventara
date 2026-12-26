@@ -27,15 +27,11 @@ public class AppConfig {
         return dataFolderPath;
     }
 
-    /** Installs the bundled {@code rewards.yml} when the operator has none yet. */
     @Bean
-    @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
-    public RewardsFile rewardsFile(Path dataFolderPath, JavaPlugin plugin) {
-        Path rewardsFile = dataFolderPath.resolve(DefaultDefinitionConfig.REWARD_FILE);
-        if (!Files.exists(rewardsFile)) {
-            plugin.saveResource(DefaultDefinitionConfig.REWARD_FILE, false);
-        }
-        return new RewardsFile(rewardsFile);
+    public RewardsFile rewardsFile(
+            Path dataFolderPath, DefaultDefinitionConfig defaultDefinitionConfig) throws IOException {
+        defaultDefinitionConfig.saveDefaultRewards(dataFolderPath);
+        return new RewardsFile(dataFolderPath.resolve(DefaultDefinitionConfig.REWARD_FILE));
     }
 
     @Bean

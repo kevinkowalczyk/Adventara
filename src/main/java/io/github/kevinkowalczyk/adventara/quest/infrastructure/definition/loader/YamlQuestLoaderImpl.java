@@ -18,7 +18,7 @@ public class YamlQuestLoaderImpl implements QuestLoader {
 
     public YamlQuestLoaderImpl(QuestParser parser, Path dataFolderPath) {
         this.parser = parser;
-        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("quests"));
+        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("quests"), "quest");
     }
 
     @Override

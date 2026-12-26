@@ -90,7 +90,8 @@ aufgeteilt; ein `amount: 3` bei Schwertern ergibt also drei Schwerter.
 
 Eine Quest, deren Belohnung weder eingebaut noch in `rewards.yml` definiert ist,
 besteht die Quest-Validierung nicht. Mit fehlerhafter `rewards.yml` startet das
-Plugin nicht.
+Plugin nicht. Vergibst du nur eingebaute Belohnungen, brauchst du die Datei nicht.
+Bei `default-content.enabled: false` wird sie nicht angelegt.
 
 ## Volles Inventar und fehlgeschlagene Vergabe
 

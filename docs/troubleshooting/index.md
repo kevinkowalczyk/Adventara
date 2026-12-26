@@ -12,6 +12,13 @@
 
 Eine Datei mit solchen Fehlern wird übersprungen. Verweist eine Kampagne auf eine
 übersprungene Quest, startet das Plugin nicht; behebe zuerst den früheren Fehler im Log.
+In `npcs.yml`, `rewards.yml` und `achievements.yml` verhindert ein solcher Fehler den Start.
+
+## Das Log meldet „No … definitions found“
+
+Das ist kein Fehler: Die genannte Datei oder der Ordner fehlt oder ist leer, und du
+nutzt diese Inhalte nicht. Hast du dort Definitionen erwartet, prüfe Name und Ort der
+Datei. Bei `default-content.enabled: false` zählen mitgelieferte Dateien nicht mit.
 
 ## Eine Quest erscheint nicht
 

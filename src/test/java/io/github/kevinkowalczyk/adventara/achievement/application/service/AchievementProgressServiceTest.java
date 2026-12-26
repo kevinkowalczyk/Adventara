@@ -104,6 +104,34 @@ public class AchievementProgressServiceTest {
     }
 
     @Nested
+    class WithoutAchievements {
+
+        @Test
+        void neitherCountsNorStoresProgress() {
+            // Arrange
+            givenService(Map.of());
+            service.recordAction(player, blockStatistic());
+            service.completeLoad(player);
+
+            // Act
+            service.recordAction(player, blockStatistic());
+            observeQuest("quest");
+
+            // Assert
+            assertThat(cache.<Boolean>withPlayer(player, state -> state.statistics().isEmpty()
+                    && state.observations().isEmpty() && state.pending().isEmpty())).isTrue();
+            assertThat(progressEvents).isEmpty();
+            assertThat(overviewService.overview(player).ready()).isTrue();
+            assertThat(overviewService.overview(player).entries()).isEmpty();
+        }
+
+        private AchievementStatisticKey blockStatistic() {
+            return new AchievementStatisticKey(ActionStatisticType.BLOCK_BROKEN,
+                    new AchievementTarget.Block(new BlockKey("minecraft:stone")));
+        }
+    }
+
+    @Nested
     class CompleteLoad {
 
         @Test
