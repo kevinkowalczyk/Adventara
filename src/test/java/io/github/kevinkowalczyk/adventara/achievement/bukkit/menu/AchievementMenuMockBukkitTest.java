@@ -21,6 +21,21 @@ import org.junit.jupiter.api.Test;
 class AchievementMenuMockBukkitTest extends MockBukkitMenuTestBase {
 
     @Test
+    void showsAnEmptyStateOnAServerWithoutAchievements() {
+        // Arrange
+        var player = server.addPlayer("AchievementViewer");
+        AchievementMenu menu = new AchievementMenu(player, MenuTestSupport.navigator(),
+                new RecordingAchievementMenuController(), ZoneId.of("UTC"));
+        menu.open(player);
+
+        // Act
+        menu.update(new AchievementOverview(true, List.of()));
+
+        // Assert
+        assertThat(plainName(openTop(player).getItem(31))).contains(AchievementMenuTexts.NO_ACHIEVEMENTS);
+    }
+
+    @Test
     void overviewRendersCategoryStatusAndPagedCardsThroughInventoryClicks() {
         // Arrange
         var player = server.addPlayer("AchievementViewer");
