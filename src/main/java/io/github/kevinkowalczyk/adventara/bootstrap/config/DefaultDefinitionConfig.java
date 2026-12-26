@@ -3,14 +3,16 @@ package io.github.kevinkowalczyk.adventara.bootstrap.config;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Installs bundled quest, campaign, dialogue and encounter definitions into the
- * data folder. Existing files are preserved so server owners can customize the
- * defaults without having their changes overwritten during an update.
+ * Installs the bundled definitions into the data folder while the default content
+ * is enabled. Existing files are preserved so server owners can customize the
+ * defaults without having their changes overwritten during an update. With the
+ * default content disabled nothing is installed.
  */
 @RequiredArgsConstructor
 public class DefaultDefinitionConfig {
@@ -19,8 +21,10 @@ public class DefaultDefinitionConfig {
 
     public static final String NPC_FILE = "npcs.yml";
 
-    /** Item rewards referenced by quests; like the NPCs it is always installed when missing. */
+    /** Item rewards referenced by quests. */
     public static final String REWARD_FILE = "rewards.yml";
+
+    public static final String ACHIEVEMENT_FILE = "achievements.yml";
 
     public static final List<String> QUEST_FILES = List.of(
             "A_Lumberjacks_Day.yml",
@@ -142,6 +146,39 @@ public class DefaultDefinitionConfig {
             return;
         }
         saveMissingResources(dataFolderPath, "dialogues", DIALOGUE_FILES);
+    }
+
+    /** Installs the bundled NPCs, which the bundled quests refer to. */
+    public void saveDefaultNpcs(Path dataFolderPath) throws IOException {
+        saveMissingOrBlankFile(dataFolderPath, NPC_FILE);
+    }
+
+    /** Installs the bundled reward items, which the bundled quests refer to. */
+    public void saveDefaultRewards(Path dataFolderPath) throws IOException {
+        saveMissingOrBlankFile(dataFolderPath, REWARD_FILE);
+    }
+
+    /** Installs the bundled achievements; nothing refers to them, so an empty file stays as it is. */
+    public void saveDefaultAchievements(Path dataFolderPath) {
+        if (isEnabled() && Files.notExists(dataFolderPath.resolve(ACHIEVEMENT_FILE))) {
+            plugin.saveResource(ACHIEVEMENT_FILE, false);
+        }
+    }
+
+    /**
+     * The bundled quests cannot start without the file, so a blank one counts as missing. A file with any
+     * text, even if it is only a comment, belongs to the server owner and is never replaced.
+     */
+    private void saveMissingOrBlankFile(Path dataFolderPath, String fileName) throws IOException {
+        if (!isEnabled()) {
+            return;
+        }
+        Path file = dataFolderPath.resolve(fileName);
+        if (Files.notExists(file)) {
+            plugin.saveResource(fileName, false);
+        } else if (Files.readString(file).isBlank()) {
+            plugin.saveResource(fileName, true);
+        }
     }
 
     private void saveMissingResources(
