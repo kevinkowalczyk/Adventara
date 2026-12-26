@@ -26,6 +26,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valida
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
@@ -60,7 +61,7 @@ class DefaultQuestContentTest {
             var quests = new QuestValidatorImpl(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
                     new ObjectivesRule(), new ObjectiveAreaRule(),
                     new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
-                    new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(),
+                    new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(),
                     new RequirementTypeRule(), new RequirementValidationRule(),
                     new UniqueNpcRequirementRule(), new RewardsRule()));
             var encounters = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
