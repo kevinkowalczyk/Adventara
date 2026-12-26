@@ -1,3 +1,5 @@
 <configuration>
     <root level="WARN"/>
+    <!-- Tests check the INFO line about missing definitions; without an appender nothing is printed. -->
+    <logger name="io.github.kevinkowalczyk.adventara.shared.infrastructure.definition" level="INFO"/>
 </configuration>

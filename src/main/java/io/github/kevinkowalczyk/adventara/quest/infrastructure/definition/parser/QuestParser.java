@@ -10,8 +10,8 @@ public interface QuestParser {
     /** Parses a raw quest configuration from an InputStream.
      *
      * @param inputStream Stream to read data from.
-     * @return configuration read from YAML, not yet validated or mapped
-     * @throws DefinitionParseException if the document is empty, malformed or has an unexpected shape
+     * @return configuration read from YAML, not yet validated or mapped; null for an empty document
+     * @throws DefinitionParseException if the document is malformed or has an unexpected shape
      */
     QuestConfig parse(InputStream inputStream);
 

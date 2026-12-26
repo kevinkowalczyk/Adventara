@@ -14,6 +14,6 @@ public class YamlCampaignParserImpl implements CampaignParser {
 
     @Override
     public CampaignConfig parse(InputStream inputStream) {
-        return yaml.parseRequired(inputStream);
+        return yaml.parse(inputStream).orElse(null);
     }
 }

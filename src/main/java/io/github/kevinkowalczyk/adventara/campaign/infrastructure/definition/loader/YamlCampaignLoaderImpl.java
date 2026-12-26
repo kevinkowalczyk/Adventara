@@ -18,11 +18,12 @@ public class YamlCampaignLoaderImpl implements CampaignLoader {
 
     public YamlCampaignLoaderImpl(CampaignParser campaignParser, Path dataFolderPath) {
         this.campaignParser = campaignParser;
-        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("campaigns"));
+        this.directory = new YamlDefinitionDirectory(dataFolderPath.resolve("campaigns"), "campaign");
     }
 
     @Override
     public List<CampaignConfig> loadAll(List<String> resourceNames) throws IOException {
-        return directory.loadAll(resourceNames.stream().sorted().toList(), campaignParser::parse);
+        List<String> sortedNames = resourceNames == null ? List.of() : resourceNames.stream().sorted().toList();
+        return directory.loadAll(sortedNames, campaignParser::parse);
     }
 }

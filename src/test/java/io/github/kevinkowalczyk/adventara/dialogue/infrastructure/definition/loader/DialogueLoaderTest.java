@@ -87,7 +87,24 @@ class DialogueLoaderTest {
         }
 
         @Test
-        void returnsEmptyListForNoNames() throws IOException {
+        void leavesOutEmptyFiles() throws IOException {
+            // Arrange
+            writeFile("empty.yml", "# nothing here yet");
+            writeDialogue("miner.yml", "miner");
+            DialogueLoader loader = loader();
+
+            // Act
+            List<DialogueConfig> dialogues = loader.loadAll(List.of("empty.yml", "miner.yml"));
+
+            // Assert
+            assertThat(dialogues)
+                    .as("an empty file should define no dialogue")
+                    .extracting(DialogueConfig::getId)
+                    .containsExactly("miner");
+        }
+
+        @Test
+        void returnsEmptyListForAMissingFolder() throws IOException {
             // Arrange
             DialogueLoader loader = loader();
 
@@ -96,7 +113,7 @@ class DialogueLoaderTest {
 
             // Assert
             assertThat(dialogues)
-                    .as("an empty file list should load no dialogues")
+                    .as("a missing folder should load no dialogues")
                     .isEmpty();
         }
     }

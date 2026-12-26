@@ -91,6 +91,17 @@ class QuestParserTest {
                     .as("thrown exception should be a custom type")
                     .isInstanceOf(DefinitionParseException.class);
         }
+
+        @Test
+        void parse_ShouldReturnNull_WhenDocumentIsEmpty() {
+            // Act
+            QuestConfig config = questParser.parse(stringToStream("# nothing here yet"));
+
+            // Assert
+            assertThat(config)
+                    .as("an empty document defines no quest")
+                    .isNull();
+        }
     }
 
     private InputStream stringToStream(String s) {
