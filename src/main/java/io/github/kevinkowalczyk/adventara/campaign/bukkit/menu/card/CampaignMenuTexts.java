@@ -15,6 +15,7 @@ public final class CampaignMenuTexts {
     public static final String UNTRACKED_STORY = "Track this story to see its next steps.";
     public static final String CHOOSE_STORY = "Choose your story";
     public static final String NO_STORIES = "No stories here yet.";
+    public static final String NO_CAMPAIGNS = "This server has no campaigns yet.";
     public static final String START = "Start";
     public static final String TRACK = "Track";
     public static final String UNTRACK = "Untrack";

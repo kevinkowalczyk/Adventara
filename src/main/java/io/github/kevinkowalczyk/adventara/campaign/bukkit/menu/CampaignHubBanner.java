@@ -13,6 +13,7 @@ import io.github.kevinkowalczyk.adventara.campaign.application.model.CampaignGui
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.CampaignGuidanceQuery;
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.PlayerCampaignStateReader;
 import io.github.kevinkowalczyk.adventara.campaign.application.service.CampaignGuidancePresenter;
+import io.github.kevinkowalczyk.adventara.campaign.bukkit.menu.card.CampaignMenuTexts;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -49,6 +50,10 @@ public class CampaignHubBanner implements HubBannerProvider {
     @Override
     public HubBanner banner(UUID player) {
         Optional<Campaign> tracked = campaignState.getTrackedCampaignId(player).flatMap(campaigns::findById);
+        if (campaigns.findAll().isEmpty()) {
+            return new HubBanner(CampaignMenuTexts.OVERVIEW_TITLE,
+                    new LoreBuilder().text(CampaignMenuTexts.NO_CAMPAIGNS).build(), false);
+        }
         if (tracked.isEmpty()) {
             return new HubBanner(NO_STORY_TITLE, new LoreBuilder().text(NO_STORY_TEXT).build(), false);
         }
