@@ -77,6 +77,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryDialogueDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.TestPlatformTaskScheduler;
 import java.io.InputStream;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -170,7 +171,7 @@ class BundledCampaignGuidanceTest {
         questLifecycle = new QuestLifecycleService(
                 questCatalog, questStatuses,
                 new SkillRequirementContextSource(skills),
-                new CampaignQuestPlayabilityAdapter(scope), publisher);
+                new CampaignQuestPlayabilityAdapter(scope), publisher, Clock.systemUTC());
         campaignLifecycle = new CampaignLifecycleService(
                 campaignCache, campaigns, questLifecycle, publisher);
         var conditions = new PlayerProgressConditionSource(skills, statuses, encounterStatuses);

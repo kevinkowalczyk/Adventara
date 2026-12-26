@@ -96,7 +96,7 @@ class PlayerDataPersistenceServiceIntegrationTest {
             skillCache.saveSkill(dirtyPlayer, dirtySkill);
             QuestLog dirtyLog = QuestLog.restore(
                     new PlayerQuestStatuses(dirtyPlayer, Map.of(quest.id(), QuestStatus.ACTIVE)),
-                    new PlayerQuestProgress(dirtyPlayer, Map.of(quest.id(), dirtyProgress)));
+                    new PlayerQuestProgress(dirtyPlayer, Map.of(quest.id(), dirtyProgress)), List.of());
             logCache.put(dirtyLog);
             logCache.changed(dirtyLog);
             CampaignLogs.changeStatus(campaignCache, dirtyPlayer, CAMPAIGN_ID, CampaignStatus.IN_PROGRESS);

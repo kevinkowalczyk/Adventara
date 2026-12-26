@@ -15,7 +15,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
+import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
+import io.github.kevinkowalczyk.adventara.quest.domain.log.RewardClaimState;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.BuiltInReward;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.ItemReward;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -23,6 +28,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQues
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.QuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.claim.database.RewardClaimDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDao;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDao;
@@ -31,9 +37,12 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.persistence.Data
 import io.github.kevinkowalczyk.adventara.testsupport.DatabaseWorkers;
 import io.github.kevinkowalczyk.adventara.testsupport.QuestDefinitionFixtures;
 import io.github.kevinkowalczyk.adventara.testsupport.QuestServicesFixture;
+import io.github.kevinkowalczyk.adventara.testsupport.TestDaos;
 import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -57,6 +66,7 @@ class QuestLogPersistenceServiceTest {
     private QuestLogCache cache;
     private QuestStatusDao statusDao;
     private QuestProgressDao progressDao;
+    private RewardClaimDao claimDao;
     private QuestLogPersistenceService persistence;
 
     @BeforeEach
@@ -64,8 +74,9 @@ class QuestLogPersistenceServiceTest {
         cache = new QuestLogCache(new PlayerDataCache());
         statusDao = mock(QuestStatusDao.class);
         progressDao = mock(QuestProgressDao.class);
+        claimDao = mock(RewardClaimDao.class);
         persistence = new QuestLogPersistenceService(
-                cache, statusDao, progressDao, new DatabaseTransactions(database.dsl(), worker), worker);
+                cache, statusDao, progressDao, claimDao, new DatabaseTransactions(database.dsl(), worker), worker);
     }
 
     @Nested
@@ -150,7 +161,7 @@ class QuestLogPersistenceServiceTest {
             saveOnDatabaseThread(persistence);
 
             // Assert
-            verifyNoInteractions(statusDao, progressDao);
+            verifyNoInteractions(statusDao, progressDao, claimDao);
         }
 
         @Test
@@ -179,7 +190,7 @@ class QuestLogPersistenceServiceTest {
 
             storedStatuses.insertInitial(player, Set.of(gather, barricade));
             QuestLogPersistenceService stored = new QuestLogPersistenceService(
-                    cache, storedStatuses, storedProgress, new DatabaseTransactions(database.dsl(), worker), worker);
+                    cache, storedStatuses, storedProgress, claimDao, new DatabaseTransactions(database.dsl(), worker), worker);
             cacheLog(Map.of(gather, QuestStatus.ACTIVE, barricade, QuestStatus.ACTIVE),
                     Map.of(gather, progress(4), barricade, progress(7)));
             saveOnDatabaseThread(stored);
@@ -189,7 +200,7 @@ class QuestLogPersistenceServiceTest {
             QuestProgressDao failingProgress = spy(storedProgress);
             doThrow(failure).when(failingProgress).saveQuestProgress(any(), any(), any());
             QuestLogPersistenceService failing = new QuestLogPersistenceService(
-                    cache, storedStatuses, failingProgress, new DatabaseTransactions(database.dsl(), worker), worker);
+                    cache, storedStatuses, failingProgress, claimDao, new DatabaseTransactions(database.dsl(), worker), worker);
             cacheLog(Map.of(gather, QuestStatus.ACTIVE, barricade, QuestStatus.READY),
                     Map.of(gather, progress(9)));
 
@@ -209,6 +220,80 @@ class QuestLogPersistenceServiceTest {
             assertThat(storedProgress.getActiveQuestProgress(player).quests().get(gather).snapshot())
                     .as("the progress of the first quest keeps its stored amount")
                     .isEqualTo(progress(4).snapshot());
+        }
+    }
+
+    @Nested
+    class RewardClaims {
+
+        private final QuestServicesFixture quests = QuestServicesFixture.daoIntegrationQuests(database);
+        private final TestDaos daos = quests.persistence.daos;
+        private final Quest quest = Quest.builder()
+                .id(QuestDefinitionFixtures.GATHER_TIMBER_QUEST_ID)
+                .rewards(List.of(new ItemReward("bread", 3), new BuiltInReward(RewardType.MONEY, 5)))
+                .build();
+
+        @Test
+        void areStoredAndLoadedTogetherWithTheCompletedStatus() {
+            // Arrange
+            daos.questStatuses.insertInitial(player, Set.of(quest.id()));
+            QuestLogPersistenceService stored = storedWith(daos.rewardClaims);
+            QuestLog log = completedLog();
+
+            // Act
+            saveOnDatabaseThread(stored);
+            cache.remove(player);
+            stored.prepareLoad(player).join().apply();
+
+            // Assert
+            QuestLog loaded = cache.find(player).orElseThrow();
+            assertThat(loaded.statusOf(quest.id())).contains(QuestStatus.COMPLETED);
+            assertThat(loaded.rewardClaims()).containsExactlyInAnyOrderElementsOf(log.rewardClaims());
+        }
+
+        @Test
+        void rollBackTheCompletedStatusWhenTheyCannotBeStored() {
+            // Arrange
+            daos.questStatuses.insertInitial(player, Set.of(quest.id()));
+            DataAccessException failure = new DataAccessException("claim write failed");
+            doThrow(failure).when(claimDao).replaceClaims(any(), any());
+            completedLog();
+
+            // Act
+            Throwable thrown = catchThrowable(() -> saveOnDatabaseThread(storedWith(claimDao)));
+
+            // Assert
+            assertThat(thrown).isSameAs(failure);
+            assertThat(daos.questStatuses.getPlayerStatuses(player).statusOf(quest.id()))
+                    .contains(QuestStatus.LOCKED);
+        }
+
+        @Test
+        void loadAnInterruptedDeliveryAsUncertain() {
+            // Arrange
+            QuestLogPersistenceService stored = storedWith(daos.rewardClaims);
+            QuestLog log = completedLog();
+            log.rewardClaims().forEach(claim -> log.beginDelivery(claim.id()));
+            saveOnDatabaseThread(stored);
+
+            // Act
+            stored.prepareLoad(player).join().apply();
+
+            // Assert
+            assertThat(cache.find(player).orElseThrow().rewardClaims()).hasSize(2)
+                    .allSatisfy(claim -> assertThat(claim.state()).isEqualTo(RewardClaimState.UNCERTAIN));
+        }
+
+        private QuestLogPersistenceService storedWith(RewardClaimDao claims) {
+            return new QuestLogPersistenceService(cache, daos.questStatuses, daos.questProgress, claims,
+                    new DatabaseTransactions(database.dsl(), worker), worker);
+        }
+
+        private QuestLog completedLog() {
+            cacheLog(Map.of(quest.id(), QuestStatus.READY), Map.of());
+            QuestLog log = cache.find(player).orElseThrow();
+            log.complete(quest, Instant.parse("2026-01-02T03:04:05Z"));
+            return log;
         }
     }
 
@@ -246,7 +331,7 @@ class QuestLogPersistenceServiceTest {
             persistence.saveAll();
 
             // Assert
-            verifyNoInteractions(statusDao, progressDao);
+            verifyNoInteractions(statusDao, progressDao, claimDao);
         }
     }
 
@@ -263,7 +348,7 @@ class QuestLogPersistenceServiceTest {
 
             // Assert
             assertThat(cache.find(player)).isEmpty();
-            verifyNoInteractions(statusDao, progressDao);
+            verifyNoInteractions(statusDao, progressDao, claimDao);
         }
     }
 
@@ -282,7 +367,7 @@ class QuestLogPersistenceServiceTest {
     private void cacheLogFor(UUID owner, Map<QuestId, QuestStatus> statuses, Map<QuestId, QuestProgress> progress) {
         cache.put(QuestLog.restore(
                 new PlayerQuestStatuses(owner, statuses),
-                new PlayerQuestProgress(owner, progress)));
+                new PlayerQuestProgress(owner, progress), List.of()));
     }
 
     private static QuestProgress progress(int amount) {

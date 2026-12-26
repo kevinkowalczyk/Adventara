@@ -118,7 +118,7 @@ class BukkitInventoryRewardAdapterTest extends MockBukkitTestBase {
             var check = adapter.checkPlayer(player.getUniqueId());
 
             // Assert
-            assertThat(unknown.status()).isEqualTo(RewardDeliveryStatus.FAILED);
+            assertThat(unknown.status()).isEqualTo(RewardDeliveryStatus.REJECTED);
             assertThat(unknown.detail()).contains("rock");
             assertThat(offline.status()).isEqualTo(RewardDeliveryStatus.PLAYER_UNAVAILABLE);
             assertThat(check.status()).isEqualTo(RewardDeliveryStatus.SUCCESS);

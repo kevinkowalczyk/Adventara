@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.bukkit.gui.AdventaraMenu;
 import io.github.kevinkowalczyk.adventara.bukkit.gui.style.MenuFeedback;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardClaimQuery;
 import io.github.kevinkowalczyk.adventara.questui.bukkit.menu.card.QuestMenuTexts;
 import io.github.kevinkowalczyk.adventara.questui.bukkit.tracker.QuestTrackerService;
 import io.github.kevinkowalczyk.adventara.questui.bukkit.tracker.TrackedQuests;
@@ -35,6 +36,7 @@ public class QuestMenuActions {
     private final QuestTrackerService trackerService;
     private final QuestStatusQuery statusQuery;
     private final QuestCatalogQuery questCatalog;
+    private final RewardClaimQuery rewardClaims;
     private final MenuFeedback feedback;
 
     /**
@@ -66,7 +68,11 @@ public class QuestMenuActions {
             feedback.error(player, (before.filter(QuestStatus.READY::equals).isPresent()
                     ? QuestMenuTexts.NOT_CLAIMED : QuestMenuTexts.NOT_ACCEPTED).formatted(name));
         } else if (after.filter(QuestStatus.COMPLETED::equals).isPresent()) {
-            feedback.success(player, QuestMenuTexts.CLAIMED.formatted(name));
+            if (rewardClaims.hasUndeliveredRewards(playerId, questId)) {
+                feedback.error(player, QuestMenuTexts.CLAIMED_PARTLY.formatted(name));
+            } else {
+                feedback.success(player, QuestMenuTexts.CLAIMED.formatted(name));
+            }
         } else {
             feedback.success(player, QuestMenuTexts.ACCEPTED.formatted(name));
         }

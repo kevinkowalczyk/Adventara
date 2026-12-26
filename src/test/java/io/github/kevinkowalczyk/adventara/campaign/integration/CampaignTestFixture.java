@@ -34,6 +34,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerDataPersistenceFixture;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.testsupport.TestDatabase;
+import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -77,7 +78,7 @@ final class CampaignTestFixture {
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
                         questStatuses, campaignState, campaignRepository, questCatalog)),
-                publisher);
+                publisher, Clock.systemUTC());
         campaignLifecycle = new CampaignLifecycleService(
                 persistence.campaignCache, campaignRepository, questLifecycle, publisher);
         campaignStatusInitializer = new CampaignStatusInitializationService(

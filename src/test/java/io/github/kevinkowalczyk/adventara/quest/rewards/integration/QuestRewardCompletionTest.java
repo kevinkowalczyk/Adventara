@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.integration;
 
+import io.github.kevinkowalczyk.adventara.playerdata.domain.events.PlayerLoadedEvent;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardClaimService;
 import io.github.kevinkowalczyk.adventara.testsupport.QuestStatusSetup;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -30,6 +32,7 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.Greenrob
 import io.github.kevinkowalczyk.adventara.skills.application.port.inbound.SkillExperienceRecorder;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestLogRepository;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -42,8 +45,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 class QuestRewardCompletionTest {
 
@@ -62,7 +63,8 @@ class QuestRewardCompletionTest {
             }, skills, () -> Map.of("bread", RewardItem.plain("bread", new ItemKey("minecraft:bread"))));
     private final QuestCatalogService catalog = InMemoryQuestDefinitions.catalogOf(List.of(quest));
     private final RewardsListener listener =
-            new RewardsListener(mock(DomainEventSubscriptions.class), rewardService, catalog);
+            new RewardsListener(mock(DomainEventSubscriptions.class),
+                    new RewardClaimService(statuses, rewardService));
     private final GreenrobotDomainEventPublisher publisher = new GreenrobotDomainEventPublisher(eventBus);
     private final QuestLifecycleService lifecycle = new QuestLifecycleService(
             catalog,
@@ -72,7 +74,7 @@ class QuestRewardCompletionTest {
                 return new RequirementContext(completed, List.of(), npcId);
             },
             playerId -> Set.of(questId),
-            publisher);
+            publisher, Clock.systemUTC());
 
     @BeforeEach
     void setUp() {
@@ -89,14 +91,23 @@ class QuestRewardCompletionTest {
     @Nested
     class CompleteQuest {
 
-        @ParameterizedTest
-        @ValueSource(booleans = {false, true})
-        void finishesRewardAttemptsBeforeUnlockingAndNeverRepeats(boolean failItems) {
-            // Arrange
-            inventory.failItems = failItems;
-
+        @Test
+        void finishesRewardAttemptsBeforeUnlockingAndNeverRepeats() {
             // Act
             lifecycle.interact(player, questId);
+            lifecycle.interact(player, questId);
+
+            // Assert
+            assertThat(QuestStatusSetup.get(statuses, player, questId)).contains(QuestStatus.COMPLETED);
+            assertThat(effects).containsExactly("completed", "item:bread:3", "money:5", "unlock");
+        }
+
+        @Test
+        void unlocksDependentQuestsAlthoughARewardIsStillOpen() {
+            // Arrange
+            inventory.rejectItems = true;
+
+            // Act
             lifecycle.interact(player, questId);
 
             // Assert
@@ -106,10 +117,30 @@ class QuestRewardCompletionTest {
     }
 
     @Nested
+    class Login {
+
+        @Test
+        void deliversOnlyTheRewardThatWasRejectedBefore() {
+            // Arrange
+            inventory.rejectItems = true;
+            lifecycle.interact(player, questId);
+            effects.clear();
+            inventory.rejectItems = false;
+
+            // Act
+            eventBus.post(new PlayerLoadedEvent(player, 1));
+            eventBus.post(new PlayerLoadedEvent(player, 2));
+
+            // Assert
+            assertThat(effects).containsExactly("item:bread:3");
+        }
+    }
+
+    @Nested
     class Listener {
 
         @Test
-        void grantsNothingForQuestWithoutLoadedDefinition() {
+        void grantsNothingForACompletionWithoutClaims() {
             // Act
             eventBus.post(new QuestCompletedEvent(player, QuestId.of("removed_quest")));
 
@@ -123,10 +154,10 @@ class QuestRewardCompletionTest {
             eventBus.unregister(listener);
 
             // Act
-            eventBus.post(new QuestCompletedEvent(player, questId));
+            lifecycle.interact(player, questId);
 
             // Assert
-            assertThat(effects).isEmpty();
+            assertThat(effects).containsExactly("completed", "unlock");
         }
     }
 
@@ -166,7 +197,7 @@ class QuestRewardCompletionTest {
     }
 
     private class RecordingInventory implements InventoryRewardPort {
-        private boolean failItems;
+        private boolean rejectItems;
 
         @Override
         public RewardDeliveryResult checkPlayer(UUID playerId) {
@@ -176,7 +207,7 @@ class QuestRewardCompletionTest {
         @Override
         public RewardDeliveryResult grantItems(UUID playerId, RewardItem item, int amount) {
             effects.add("item:" + item.id() + ":" + amount);
-            return failItems ? RewardDeliveryResult.failed("Inventory unavailable")
+            return rejectItems ? RewardDeliveryResult.rejected("Inventory unavailable")
                     : RewardDeliveryResult.success();
         }
     }

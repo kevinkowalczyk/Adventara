@@ -38,7 +38,9 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLo
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventSubscriptions;
+import java.time.Clock;
 import java.util.*;
+import java.util.List;
 import org.greenrobot.eventbus.EventBus;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -90,7 +92,7 @@ class CampaignQuestLifecycleIntegrationTest {
                 (player, completed, npcId) -> new RequirementContext(completed, List.of(), npcId),
                 new CampaignQuestPlayabilityAdapter(new PlayerQuestScopeService(
                         questStatuses, campaignState, campaignRepository, questService)),
-                new GreenrobotDomainEventPublisher(eventBus)
+                new GreenrobotDomainEventPublisher(eventBus), Clock.systemUTC()
         );
         campaignLifecycleService = new CampaignLifecycleService(
                 campaignCache,
@@ -336,6 +338,6 @@ class CampaignQuestLifecycleIntegrationTest {
 
     private void putStatuses(UUID player, Map<QuestId, QuestStatus> statuses) {
         questLogCache.put(QuestLog.restore(
-                new PlayerQuestStatuses(player, statuses), PlayerQuestProgress.empty(player)));
+                new PlayerQuestStatuses(player, statuses), PlayerQuestProgress.empty(player), List.of()));
     }
 }

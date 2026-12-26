@@ -101,5 +101,16 @@ Die Anzahl und die Eigenschaften besonderer Gegenstände bleiben dabei erhalten.
 Kann eine Belohnung nicht vergeben werden, versucht das Plugin die übrigen
 Belohnungen der Liste trotzdem. Die Konsole zeigt, welche Vergabe fehlgeschlagen
 ist oder ob Goldnuggets anstelle einer Geldbuchung verwendet wurden. Die Quest
-bleibt abgeschlossen. Es gibt keine automatische Wiederholung und keine
-Offline-Warteschlange; bereits erhaltene Belohnungen werden nicht erneut vergeben.
+bleibt abgeschlossen, und das Menü weist den Spieler darauf hin, dass noch eine
+Belohnung aussteht.
+
+Ausstehende Belohnungen werden gespeichert:
+
+- **Sicher nichts vergeben**, z. B. weil die Economy die Buchung ablehnt:
+  Das Plugin versucht es beim nächsten Login erneut.
+- **Unklar**, z. B. nach einem Fehler mitten in der Vergabe: Das Plugin wiederholt sie
+  nicht, damit nichts doppelt ankommt. Die Konsole nennt Spieler, Quest und Belohnung,
+  damit du sie prüfen und selbst nachreichen kannst.
+
+Maßgeblich sind Name und Menge zum Zeitpunkt des Abschlusses; spätere Änderungen an der
+Quest-Datei wirken sich nicht aus.

@@ -100,7 +100,7 @@ class QuestKillAreaProgressUnitTest {
                     new PlayerQuestStatuses(player, Map.of(
                             QuestId.of("first"), QuestStatus.ACTIVE,
                             QuestId.of("second"), QuestStatus.ACTIVE)),
-                    new PlayerQuestProgress(player, Map.of(QuestId.of("first"), progress))));
+                    new PlayerQuestProgress(player, Map.of(QuestId.of("first"), progress)), List.of()));
             when(quests.getQuest(QuestId.of("first"))).thenReturn(Optional.of(quest));
             when(quests.getQuest(QuestId.of("second"))).thenReturn(Optional.of(secondQuest));
 

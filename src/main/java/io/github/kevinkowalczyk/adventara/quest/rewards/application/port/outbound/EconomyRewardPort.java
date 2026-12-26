@@ -14,7 +14,8 @@ public interface EconomyRewardPort {
      * @param playerId non-null UUID of the connected recipient whose context the caller owns
      * @param amount positive configured currency amount
      * @return SUCCESS for a confirmed booking, PLAYER_UNAVAILABLE for a disconnected player,
-     *         ECONOMY_UNAVAILABLE if no provider exists, or FAILED for rejection/context/errors
+     *         ECONOMY_UNAVAILABLE if no provider exists, REJECTED for a refused booking or incorrect
+     *         context, or UNCERTAIN when the provider throws or gives no answer
      */
     RewardDeliveryResult deposit(UUID playerId, int amount);
 }

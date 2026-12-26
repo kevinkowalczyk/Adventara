@@ -158,7 +158,7 @@ class RewardGrantServiceTest {
         void rejectsIncorrectExecutionContextBeforeAnyPortMutation() {
             // Arrange
             RecordingInventory inventory = new RecordingInventory();
-            inventory.checkResult = RewardDeliveryResult.failed("Player region is not owned here");
+            inventory.checkResult = RewardDeliveryResult.rejected("Player region is not owned here");
             RecordingEconomy economy = new RecordingEconomy();
             RecordingSkills skills = new RecordingSkills();
             RewardGrantService service = new RewardGrantService(inventory, economy, skills, ITEMS);
@@ -177,7 +177,7 @@ class RewardGrantServiceTest {
             assertThat(economy.deposits).isEmpty();
             assertThat(skills.awards).isEmpty();
             assertThat(report.entries()).allSatisfy(entry ->
-                    assertThat(entry.result().status()).isEqualTo(RewardDeliveryStatus.FAILED));
+                    assertThat(entry.result().status()).isEqualTo(RewardDeliveryStatus.REJECTED));
             assertThat(report.status()).isEqualTo(RewardGrantStatus.FAILED);
         }
 
@@ -201,7 +201,7 @@ class RewardGrantServiceTest {
             assertThat(economy.deposits).isEmpty();
             assertThat(skills.awards).isEmpty();
             assertThat(report.entries()).allSatisfy(entry ->
-                    assertThat(entry.result().status()).isEqualTo(RewardDeliveryStatus.FAILED));
+                    assertThat(entry.result().status()).isEqualTo(RewardDeliveryStatus.REJECTED));
             assertThat(report.status()).isEqualTo(RewardGrantStatus.FAILED);
         }
     }
@@ -239,7 +239,7 @@ class RewardGrantServiceTest {
         void reportsFailedFallbackAndNeverRetriesEitherOperation() {
             // Arrange
             RecordingInventory inventory = new RecordingInventory();
-            inventory.grantResult = RewardDeliveryResult.failed("inventory unavailable");
+            inventory.grantResult = RewardDeliveryResult.rejected("inventory unavailable");
             RecordingEconomy economy = new RecordingEconomy();
             economy.result = RewardDeliveryResult.economyUnavailable();
             RewardGrantService service = new RewardGrantService(
@@ -256,7 +256,7 @@ class RewardGrantServiceTest {
                 assertThat(entry.delivered()).isFalse();
                 assertThat(entry.fallback()).isPresent();
                 assertThat(entry.fallback().orElseThrow().status())
-                        .isEqualTo(RewardDeliveryStatus.FAILED);
+                        .isEqualTo(RewardDeliveryStatus.REJECTED);
             });
             assertThat(report.status()).isEqualTo(RewardGrantStatus.FAILED);
         }
@@ -285,7 +285,7 @@ class RewardGrantServiceTest {
                     .isEqualTo(RewardDeliveryStatus.ECONOMY_UNAVAILABLE);
             assertThat(report.entries().getFirst().fallback()).isPresent();
             assertThat(report.entries().getFirst().fallback().orElseThrow().status())
-                    .isEqualTo(RewardDeliveryStatus.FAILED);
+                    .isEqualTo(RewardDeliveryStatus.UNCERTAIN);
             assertThat(report.status()).isEqualTo(RewardGrantStatus.PARTIALLY_GRANTED);
         }
 
@@ -294,7 +294,7 @@ class RewardGrantServiceTest {
             // Arrange
             RecordingInventory inventory = new RecordingInventory();
             RecordingEconomy economy = new RecordingEconomy();
-            economy.result = RewardDeliveryResult.failed("deposit rejected");
+            economy.result = RewardDeliveryResult.rejected("deposit rejected");
             RewardGrantService service = new RewardGrantService(
                     inventory, economy, new RecordingSkills(), ITEMS);
 
@@ -307,7 +307,7 @@ class RewardGrantServiceTest {
             assertThat(inventory.grants).isEmpty();
             assertThat(report.entries()).singleElement().satisfies(entry -> {
                 assertThat(entry.fallback()).isEmpty();
-                assertThat(entry.result().status()).isEqualTo(RewardDeliveryStatus.FAILED);
+                assertThat(entry.result().status()).isEqualTo(RewardDeliveryStatus.REJECTED);
             });
             assertThat(report.status()).isEqualTo(RewardGrantStatus.FAILED);
         }
@@ -330,7 +330,7 @@ class RewardGrantServiceTest {
             // Assert
             assertThat(inventory.items).containsExactly(ITEMS.getAll().get("diamond"));
             assertThat(report.entries()).extracting(entry -> entry.result().status())
-                    .containsExactly(RewardDeliveryStatus.FAILED, RewardDeliveryStatus.SUCCESS);
+                    .containsExactly(RewardDeliveryStatus.REJECTED, RewardDeliveryStatus.SUCCESS);
             assertThat(report.entries().getFirst().result().detail()).contains("removed");
             assertThat(report.status()).isEqualTo(RewardGrantStatus.PARTIALLY_GRANTED);
         }
@@ -364,8 +364,8 @@ class RewardGrantServiceTest {
             assertThat(skills.awards).isEmpty();
             assertThat(skills.attempts).isEqualTo(1);
             assertThat(report.entries()).extracting(entry -> entry.result().status())
-                    .containsExactly(RewardDeliveryStatus.SUCCESS, RewardDeliveryStatus.FAILED,
-                            RewardDeliveryStatus.FAILED, RewardDeliveryStatus.SUCCESS);
+                    .containsExactly(RewardDeliveryStatus.SUCCESS, RewardDeliveryStatus.UNCERTAIN,
+                            RewardDeliveryStatus.UNCERTAIN, RewardDeliveryStatus.SUCCESS);
             assertThat(report.status()).isEqualTo(RewardGrantStatus.PARTIALLY_GRANTED);
         }
     }

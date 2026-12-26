@@ -16,6 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Require
 import io.github.kevinkowalczyk.adventara.quest.domain.service.QuestRequirementEvaluator;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
+import java.time.Clock;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +38,7 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     private final RequirementContextFactory requirementContexts;
     private final CampaignQuestPlayability campaignPlayability;
     private final DomainEventPublisher eventPublisher;
+    private final Clock clock;
     private final QuestRequirementEvaluator requirementEvaluator = new QuestRequirementEvaluator();
 
     public QuestLifecycleService(
@@ -44,13 +46,15 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
             QuestLogRepository questLogs,
             RequirementContextSource requirementContextSource,
             CampaignQuestPlayability campaignPlayability,
-            DomainEventPublisher eventPublisher
+            DomainEventPublisher eventPublisher,
+            Clock clock
     ) {
         this.catalog = catalog;
         this.questLogs = questLogs;
         this.requirementContexts = new RequirementContextFactory(questLogs, requirementContextSource);
         this.campaignPlayability = campaignPlayability;
         this.eventPublisher = eventPublisher;
+        this.clock = clock;
     }
 
     @Override
@@ -128,20 +132,21 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
     }
 
     /**
-     * READY -> COMPLETED for quests in the playable campaign scope. Completion grants rewards
-     * synchronously through the completion event before dependent quests are unlocked.
+     * READY -> COMPLETED for quests in the playable campaign scope. The log creates the reward claims
+     * with the transition; the completion event delivers them synchronously before dependent quests
+     * are unlocked. A quest without a loaded definition stays ready, because its rewards are unknown.
      */
     private void complete(UUID player, QuestId questId) {
         if (!campaignPlayability.playableQuestIds(player).contains(questId)) {
             return;
         }
 
-        questLogs.find(player).ifPresent(log -> {
-            if (log.complete(questId)) {
+        questLogs.find(player).ifPresent(log -> catalog.getQuest(questId).ifPresent(quest -> {
+            if (log.complete(quest, clock.instant())) {
                 commit(log);
                 unlockEligible(player);
             }
-        });
+        }));
     }
 
     /**

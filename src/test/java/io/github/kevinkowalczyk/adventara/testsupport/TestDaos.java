@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.Enc
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.database.EncounterDefinitionRepositoryJooqImpl;
 import io.github.kevinkowalczyk.adventara.exploration.infrastructure.database.ExplorationDaoJooqImpl;
 import io.github.kevinkowalczyk.adventara.playerdata.persistence.PlayerRepositoryJooqImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.claim.database.RewardClaimDaoJooqImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.persistence.QuestsDefinitionRepositoryJooqImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.progress.database.QuestProgressDaoJooqImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.status.database.QuestStatusDaoJooqImpl;
@@ -25,6 +26,7 @@ public final class TestDaos {
     public final QuestsDefinitionRepositoryJooqImpl questDefinitions;
     public final QuestStatusDaoJooqImpl questStatuses;
     public final QuestProgressDaoJooqImpl questProgress;
+    public final RewardClaimDaoJooqImpl rewardClaims;
     public final CampaignDaoJooqImpl campaigns;
     public final SkillsDaoJooqImpl skills;
     public final AchievementDaoJooqImpl achievements;
@@ -40,6 +42,7 @@ public final class TestDaos {
         questDefinitions = new QuestsDefinitionRepositoryJooqImpl(dsl);
         questStatuses = new QuestStatusDaoJooqImpl(dsl, players, questDefinitions);
         questProgress = new QuestProgressDaoJooqImpl(dsl, players, questDefinitions);
+        rewardClaims = new RewardClaimDaoJooqImpl(dsl, players);
         campaigns = new CampaignDaoJooqImpl(dsl, players);
         skills = new SkillsDaoJooqImpl(dsl, players);
         achievements = new AchievementDaoJooqImpl(dsl, players);

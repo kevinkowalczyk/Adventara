@@ -94,7 +94,7 @@ UUID -> QuestLog (quest key -> QuestStatus, pending events)
 - `find(player)` returns the live log only for a cached player and never registers one;
 - `changed(log)` marks the player dirty; the services call it after every successful change;
 - `put(log)` replaces the cached log of the log's player without marking dirty; it is the load path;
-- `snapshotOf(player)` returns statuses and progress taken together as a `QuestLogSnapshot`, empty when the player is not cached;
+- `snapshotOf(player)` returns statuses, progress and reward claims taken together as a `QuestLogSnapshot`, empty when the player is not cached;
 - `getAllCached` returns an immutable list with one `QuestLogSnapshot` per cached player;
 - `remove` drops the player's log, and `empty` clears all players.
 

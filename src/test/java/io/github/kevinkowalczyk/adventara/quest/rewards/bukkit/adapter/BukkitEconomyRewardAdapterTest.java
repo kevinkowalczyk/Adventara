@@ -1,6 +1,10 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.bukkit.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.bukkit.VaultHook;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryStatus;
@@ -8,6 +12,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestB
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.RecordingEconomy;
 import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.economy.EconomyResponse;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.plugin.ServicePriority;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -85,17 +90,49 @@ class BukkitEconomyRewardAdapterTest extends MockBukkitTestBase {
             var result = adapter.deposit(player.getUniqueId(), 25);
 
             // Assert
-            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.FAILED);
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.REJECTED);
             assertThat(result.detail()).contains("account is closed");
             assertThat(economy.deposits()).containsExactly(
                     new RecordingEconomy.Deposit(player.getName(), 25.0));
+        }
+
+        @Test
+        void isUncertainWhenTheProviderGivesNoAnswer() {
+            // Arrange
+            registerEconomy().setDepositResponse(null);
+
+            // Act
+            var result = adapter.deposit(player.getUniqueId(), 25);
+
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.UNCERTAIN);
+        }
+
+        @Test
+        void isUncertainWhenTheProviderThrows() {
+            // Arrange
+            Economy economy = mock(Economy.class);
+            when(economy.depositPlayer(any(OfflinePlayer.class), anyDouble()))
+                    .thenThrow(new IllegalStateException("connection lost"));
+            register(economy);
+
+            // Act
+            var result = adapter.deposit(player.getUniqueId(), 25);
+
+            // Assert
+            assertThat(result.status()).isEqualTo(RewardDeliveryStatus.UNCERTAIN);
+            assertThat(result.detail()).contains("connection lost");
         }
     }
 
     private RecordingEconomy registerEconomy() {
         RecordingEconomy economy = new RecordingEconomy();
+        register(economy);
+        return economy;
+    }
+
+    private void register(Economy economy) {
         server.getServicesManager().register(Economy.class, economy, plugin, ServicePriority.Normal);
         vaultHook.setupEconomy();
-        return economy;
     }
 }
