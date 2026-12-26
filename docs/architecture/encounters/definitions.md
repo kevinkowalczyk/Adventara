@@ -56,7 +56,7 @@ The input model comprises `EncounterConfig`, `SpawnConfig`, `CenterConfig`,
 `null`. Enemy targets remain raw strings until semantic validation succeeds.
 
 `EncounterParserYamlImpl` applies the [shared parsing rules](../definition-loading.md). The caller owns and
-closes the input stream. An empty document is retained as a null configuration so the validator can report it.
+closes the input stream. An empty document defines no encounter and is left out by the loader.
 
 ## Semantic validation
 
@@ -104,7 +104,8 @@ catalogue, normally by restarting the plugin/server.
 | Failure | Current behavior |
 | --- | --- |
 | YAML syntax or binding failure | Loader logs the file and skips it |
-| Empty YAML document | Validator reports a null definition |
+| Empty YAML document | Loader leaves the file out |
+| Missing or empty folder | Empty catalogue and one INFO line |
 | Semantic validation failure | Registry construction fails with aggregated errors |
 | File I/O failure | Registry construction fails with an `EncounterException` wrapping the I/O error |
 | Dialogue reference to an absent encounter | Dialogue validation fails against the published encounter IDs |

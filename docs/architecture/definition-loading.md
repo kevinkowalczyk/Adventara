@@ -14,7 +14,9 @@ A feature owns its config beans, validator and mapper. How a YAML document is re
 | Type                       | Task                                                                      |
 |----------------------------|---------------------------------------------------------------------------|
 | `YamlDefinitionParser`     | Bind one document to a config bean and apply the rules below              |
-| `YamlDefinitionDirectory`  | Read a folder with one definition per file, in the order of the given names |
+| `YamlDefinitionDirectory`  | Read an optional folder with one definition per file, in the order of the given names |
+| `YamlDefinitionFile`       | Read an optional file that holds all definitions of one kind              |
+| `FileDefinitionConfig`     | Base of config beans with a file of their own; validation errors name that file |
 | `DefinitionParseException` | The document is malformed or does not fit the config bean                 |
 
 ## Rules for every definition file
@@ -36,11 +38,46 @@ which reports it with the definition and the field path.
 | `achievements.yml`, `npcs.yml`, `rewards.yml` cannot be parsed | Startup fails                                         |
 | A file cannot be read                                       | Startup fails                                            |
 | Validation finds errors                                     | Startup fails; the error lists all of them               |
-| Empty quest or campaign file                                | Treated like a file that cannot be parsed                |
-| Empty dialogue or encounter file                            | The validator reports it, so startup fails               |
+| A source is missing or has no definitions                   | Empty catalogue and one INFO line                        |
+| One of several files in a folder is empty                   | The file is left out; one INFO line names all of them    |
 
 A skipped file is missing for everyone who refers to it. If a campaign lists a quest whose file was
 skipped, campaign validation fails as well; the parse error above it in the log is the cause.
+
+## Optional sources
+
+`npcs.yml`, `rewards.yml`, `achievements.yml`, `campaigns/`, `dialogues/` and `encounters/` are optional,
+independent of `default-content.enabled`. The loaders return an empty catalogue and the shared classes log
+`No NPC definitions found (npcs.yml missing or empty)`. "Empty" covers an empty document, one with only
+comments and a root key without entries (`npcs:`). A file that exists but cannot be read is still an error.
+
+An empty catalogue never relaxes a reference. Validators look IDs up in the loaded catalogues and do not know
+whether a file existed, so a dangling reference fails either way. The message names the file and the ID:
+
+| Reference                                 | Checked by                                               |
+|-------------------------------------------|----------------------------------------------------------|
+| Quest → NPC (requirement)                 | `RequirementValidationRule`                              |
+| Quest → NPC (delivery)                    | `DeliveryNpcRule`                                        |
+| Quest → reward                            | `RewardsRule`                                            |
+| Campaign → quest                          | `CampaignValidator`                                      |
+| Dialogue → quest, encounter               | `DialogueNodesRule`, `DialogueConditionsRule`, `DialogueEncountersRule` |
+| NPC → dialogue                            | `InMemoryDialogueDefinitionSource`                       |
+| Achievement → quest, campaign             | `AchievementConfigValidator`                             |
+
+Quests have no field for dialogues or encounters, and a dialogue does not name its NPC; the NPC lists its dialogues.
+
+`DefaultDefinitionConfig` is the only place that installs bundled files, and only while the default content is
+enabled. It then also replaces a blank `npcs.yml` or `rewards.yml`, because the bundled quests refer to them.
+A file with any text is never replaced. A blank `achievements.yml` stays, since nothing refers to it.
+
+When the default content is disabled later, the installed `npcs.yml` and `achievements.yml` would still refer to
+bundled dialogues, quests and campaigns that are no longer loaded. `ignoresBundledFile` therefore skips either
+file while it is byte-identical to the one in the plugin jar. An edited copy, or one from an older version whose
+bundled file has changed since, is loaded and validated as usual. `rewards.yml` refers to nothing and is always loaded.
+
+In game, commands and menus stay available and show an empty state. Without NPCs `NpcSpawner` ignores chunks, and
+without achievements `AchievementProgressService` drops progress instead of counting it. Campaign and encounter
+listeners find nothing in their catalogue or session map and schedule nothing.
 
 ## Exceptions
 
@@ -52,4 +89,5 @@ small loader without a config bean. `messages.yml` and `config.yml` use Bukkit's
 1. Write config beans with a no-argument constructor and setters, with strings for IDs and enum names.
 2. Create the parser with `new YamlDefinitionParser<>(MyConfig.class, "my definition")`; use
    `YamlDefinitionDirectory` for a folder.
-3. Validate the complete raw catalogue and collect all errors, then map it.
+3. Validate the complete raw catalogue and collect all errors, then map it. Let the config bean extend
+   `FileDefinitionConfig` and add `sourceFile()` to the errors if each definition has its own file.

@@ -8,8 +8,8 @@ Serverkonsole. Behebe solche Meldungen, bevor Spieler den Server betreten.
 
 ## 2. Standardinhalte auswählen
 
-Beim ersten Start kopiert Adventara die mitgelieferten Quests und Kampagnen in
-den Plugin-Datenordner. Vorhandene Dateien bleiben bei späteren Starts erhalten,
+Beim ersten Start kopiert Adventara die mitgelieferten Quests, Kampagnen, Dialoge,
+Encounter, NPCs, Belohnungen und Achievements in den Plugin-Datenordner. Vorhandene Dateien bleiben bei späteren Starts erhalten,
 damit eigene Änderungen nicht überschrieben werden. Ob die Standardinhalte
 geladen werden, steuerst du in `config.yml`:
 
@@ -19,8 +19,9 @@ default-content:
 ```
 
 Setze den Wert vor dem ersten produktiven Start auf `false`, wenn du nur eigene
-Inhalte verwenden möchtest. Eigene Dateien in `quests/` und `campaigns/`
-werden weiterhin geladen.
+Inhalte verwenden möchtest. Eigene Dateien werden weiterhin geladen. Dateien für
+Inhalte, die du nicht nutzt, brauchst du nicht anzulegen; siehe
+[Optionale Dateien und Ordner](../configuration/general.md#optionale-dateien-und-ordner).
 
 ## 3. Menüs öffnen
 

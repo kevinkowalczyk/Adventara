@@ -28,6 +28,8 @@ providers and the progress listener. `AchievementBoundaryRulesTest` and `Feature
 SnakeYAML reads raw configuration beans containing strings, integers and lists.
 The parser applies the [shared parsing rules](./definition-loading.md). It does not construct domain objects.
 
+A missing or empty `achievements.yml` means [no achievements](./definition-loading.md#optional-sources).
+
 AchievementConfigValidator checks all semantic fields, provider coverage,
 quest/campaign references and prerequisite references and cycles. It collects
 errors with achievement IDs and field paths. A validation failure prevents mapping
@@ -105,6 +107,8 @@ action targets. AchievementProgressKey identifies measurements for indexing,
 evaluation and transient source observations; it is never persisted. Several
 achievement thresholds share one measurement. Aggregate action counters update
 alongside concrete targets; skill and category measurements have no aggregate.
+Without any configured achievement the service drops actions and observations, so
+nothing is counted or stored; achievements added later start their counters at zero.
 The recorder exposes separate recordAction, recordBlockAction and observeSource
 operations, so derived source observations cannot create action counters.
 
