@@ -1,0 +1,13 @@
+id: first_steps
+name: First Steps
+description: Mine some stone.
+questType: FARMING
+objectives:
+  - key: stone
+    title: Mine stone
+    type: BLOCK_BREAK
+    target: minecraft:stone
+    amount: 5
+rewards:
+  - name: MONEY
+    amount: 5
