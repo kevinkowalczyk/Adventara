@@ -29,13 +29,16 @@ public class InMemoryRewardItemDefinitionSource implements RewardItemDefinitionS
             RewardItemMapper mapper
     ) {
         RewardFileConfig config = load(loader);
+
         List<RewardValidationResult> errors = validator.validate(config);
         if (!errors.isEmpty()) {
             errors.forEach(error -> log.error("Reward validation error: {}", error));
             throw new RewardDefinitionException("Reward validation failed:" + System.lineSeparator()
                     + errors.stream().map(Object::toString).collect(Collectors.joining(System.lineSeparator())));
         }
-        items = config.getRewards() == null ? Map.of() : config.getRewards().entrySet().stream()
+        items = config.getRewards() == null
+                ? Map.of()
+                : config.getRewards().entrySet().stream()
                 .map(entry -> mapper.map(entry.getKey(), entry.getValue()))
                 .collect(Collectors.toUnmodifiableMap(RewardItem::id, Function.identity()));
     }

@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -24,14 +25,23 @@ import io.github.kevinkowalczyk.adventara.achievement.infrastructure.requirement
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class AchievementLoaderTest {
+
+    @TempDir
+    Path dataFolder;
 
     AchievementParser parser = new YamlAchievementParserImpl();
     AchievementConfigValidator validator = new AchievementConfigValidator(
@@ -57,15 +67,47 @@ public class AchievementLoaderTest {
         }
 
         @Test
-        public void throwsWhenFileDoesntExist() {
+        void returnsNoAchievementsForAMissingFile() {
+            // Act
+            Map<String, Achievement> achievements = loaderFor(dataFolder).loadAllAchievements();
+
+            // Assert
+            assertThat(achievements).isEmpty();
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"", "# nothing here yet", "achievements:", "achievements: {}"})
+        void returnsNoAchievementsForAFileWithoutDefinitions(String content) throws IOException {
             // Arrange
-            loader = new YamlAchievementLoaderImpl(parser, validator, new AchievementConfigMapper(),
-                    Path.of("src/test"));
+            Files.writeString(dataFolder.resolve("achievements.yml"), content);
+
+            // Act
+            Map<String, Achievement> achievements = loaderFor(dataFolder).loadAllAchievements();
+
+            // Assert
+            assertThat(achievements).isEmpty();
+        }
+
+        @Test
+        void throwsForBrokenYaml() throws IOException {
+            // Arrange
+            Files.writeString(dataFolder.resolve("achievements.yml"), "achievements: [unclosed");
 
             // Act & Assert
-            assertThatThrownBy(() ->
-                            loader.loadAllAchievements()
-                    ).isInstanceOf(AchievementException.class);
+            assertThatThrownBy(() -> loaderFor(dataFolder).loadAllAchievements())
+                    .isInstanceOf(DefinitionParseException.class).hasMessageContaining("achievements.yml");
+        }
+
+        @Test
+        void throwsWhenTheFileCannotBeRead() throws IOException {
+            // Arrange
+            Files.createDirectory(dataFolder.resolve("achievements.yml"));
+
+            // Act
+            Throwable thrown = catchThrowable(() -> loaderFor(dataFolder).loadAllAchievements());
+
+            // Assert
+            assertThat(thrown).isInstanceOfAny(AchievementException.class, DefinitionParseException.class);
         }
 
         @Test
@@ -102,5 +144,9 @@ public class AchievementLoaderTest {
                     .hasMessageContaining("broken.requirement");
             verifyNoInteractions(mapper);
         }
+    }
+
+    private AchievementLoader loaderFor(Path folder) {
+        return new YamlAchievementLoaderImpl(parser, validator, new AchievementConfigMapper(), folder);
     }
 }
