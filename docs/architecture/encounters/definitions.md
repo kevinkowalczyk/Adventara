@@ -55,22 +55,8 @@ The input model comprises `EncounterConfig`, `SpawnConfig`, `CenterConfig`,
 `WaveConfig` and `EnemyConfig`. Boxed numeric fields retain missing values as
 `null`. Enemy targets remain raw strings until semantic validation succeeds.
 
-`EncounterParserYamlImpl` owns a final SnakeYAML instance. Its synchronized
-`parse` method serializes access because SnakeYAML maintains mutable parsing
-state. The caller owns and closes the input stream.
-
-Parser construction supplies:
-
-- property conversion from kebab-case YAML names to camel-case bean fields;
-- explicit element types for the `waves` and `enemies` collections;
-- rejection of duplicate YAML mapping keys;
-- mapping-shape checks for configuration objects;
-- integer-tag checks and exact range checks for integer bean fields.
-
-Consequently, fractional numbers and numeric strings are not silently narrowed
-into integer counts or delays. Unknown properties, incompatible shapes and other
-binding failures become `EncounterParseException`. An empty document is retained
-as a null configuration so the validator can report it.
+`EncounterParserYamlImpl` applies the [shared parsing rules](../definition-loading.md). The caller owns and
+closes the input stream. An empty document is retained as a null configuration so the validator can report it.
 
 ## Semantic validation
 

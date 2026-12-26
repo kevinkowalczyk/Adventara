@@ -5,7 +5,10 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.exceptions.CampaignException;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.loader.CampaignLoader;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.config.CampaignConfig;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.loader.CampaignLoader;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.mapper.CampaignMapper;
+import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.validator.CampaignValidator;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.repository.YamlCampaignRepositoryImpl;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -18,9 +21,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,13 +53,15 @@ class YamlCampaignRepositoryImplTest {
         void buildsCampaignAndQuestIndexes() throws IOException {
             // Arrange
             givenConfiguredQuests();
-            Campaign storyCampaign = campaign(STORY_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
+            CampaignConfig storyCampaign = campaign(STORY_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
             when(campaignLoader.loadAll(List.of(STORY_CAMPAIGN_FILE)))
                     .thenReturn(List.of(storyCampaign));
 
             // Act
             CampaignRepository repository = new YamlCampaignRepositoryImpl(
                     campaignLoader,
+                    new CampaignValidator(),
+                    new CampaignMapper(),
                     questService,
                     List.of(STORY_CAMPAIGN_FILE)
             );
@@ -62,10 +69,12 @@ class YamlCampaignRepositoryImplTest {
             // Assert
             assertThat(repository.findById(STORY_CAMPAIGN_ID))
                     .as("campaigns should be retrievable by their configured id")
-                    .containsSame(storyCampaign);
+                    .map(Campaign::quests)
+                    .contains(List.of(CAMPAIGN_QUEST_NAME));
             assertThat(repository.findAll())
                     .as("all loaded campaign definitions should be retained")
-                    .containsExactly(storyCampaign);
+                    .extracting(Campaign::id)
+                    .containsExactly(STORY_CAMPAIGN_ID);
             assertThat(repository.getQuestIds(STORY_CAMPAIGN_ID))
                     .as("the campaign should retain its assigned quest names")
                     .containsExactly(CAMPAIGN_QUEST_NAME);
@@ -80,13 +89,16 @@ class YamlCampaignRepositoryImplTest {
         @Test
         void rejectsAQuestAssignedToMultipleCampaigns() throws IOException {
             // Arrange
-            Campaign first = campaign(FIRST_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
-            Campaign second = campaign(SECOND_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
+            givenConfiguredQuests();
+            CampaignConfig first = campaign(FIRST_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
+            CampaignConfig second = campaign(SECOND_CAMPAIGN_ID.value(), CAMPAIGN_QUEST_NAME);
             when(campaignLoader.loadAll(List.of(CAMPAIGNS_FILE))).thenReturn(List.of(first, second));
 
             // Act
             Throwable thrown = catchThrowable(() -> new YamlCampaignRepositoryImpl(
                     campaignLoader,
+                    new CampaignValidator(),
+                    new CampaignMapper(),
                     questService,
                     List.of(CAMPAIGNS_FILE)
             ));
@@ -95,7 +107,7 @@ class YamlCampaignRepositoryImplTest {
             assertThat(thrown)
                     .as("a quest must belong to at most one campaign")
                     .isInstanceOf(CampaignException.class)
-                    .hasMessageContaining("belongs to multiple campaigns");
+                    .hasMessageContaining("already belongs to campaign " + FIRST_CAMPAIGN_ID);
         }
 
         @Test
@@ -107,6 +119,8 @@ class YamlCampaignRepositoryImplTest {
             // Act
             Throwable thrown = catchThrowable(() -> new YamlCampaignRepositoryImpl(
                     campaignLoader,
+                    new CampaignValidator(),
+                    new CampaignMapper(),
                     questService,
                     List.of(STORY_CAMPAIGN_FILE)
             ));
@@ -129,6 +143,8 @@ class YamlCampaignRepositoryImplTest {
             when(campaignLoader.loadAll(List.of())).thenReturn(List.of());
             CampaignRepository repository = new YamlCampaignRepositoryImpl(
                     campaignLoader,
+                    new CampaignValidator(),
+                    new CampaignMapper(),
                     questService,
                     List.of()
             );
@@ -146,17 +162,19 @@ class YamlCampaignRepositoryImplTest {
         }
     }
 
-    private Campaign campaign(String id, QuestId... questNames) {
-        Campaign campaign = new Campaign();
-        campaign.setId(CampaignId.of(id));
-        campaign.setQuests(List.of(questNames));
+    private CampaignConfig campaign(String id, QuestId... questNames) {
+        CampaignConfig campaign = new CampaignConfig();
+        campaign.setId(id);
+        campaign.setQuests(Stream.of(questNames).map(QuestId::value).toList());
         return campaign;
     }
 
     private void givenConfiguredQuests() {
-        when(questService.playableQuests()).thenReturn(Map.of(
+        Map<QuestId, Quest> quests = Map.of(
                 CAMPAIGN_QUEST_NAME, Quest.builder().build(),
                 STANDALONE_QUEST_NAME, Quest.builder().build()
-        ));
+        );
+        lenient().when(questService.playableQuests()).thenReturn(quests);
+        when(questService.allQuests()).thenReturn(quests);
     }
 }

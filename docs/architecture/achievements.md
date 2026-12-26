@@ -26,8 +26,7 @@ providers and the progress listener. `AchievementBoundaryRulesTest` and `Feature
 ## Definition loading
 
 SnakeYAML reads raw configuration beans containing strings, integers and lists.
-The parser rejects duplicate keys, invalid object shapes and fractional or
-out-of-range integer values. It does not construct domain objects.
+The parser applies the [shared parsing rules](./definition-loading.md). It does not construct domain objects.
 
 AchievementConfigValidator checks all semantic fields, provider coverage,
 quest/campaign references and prerequisite references and cycles. It collects

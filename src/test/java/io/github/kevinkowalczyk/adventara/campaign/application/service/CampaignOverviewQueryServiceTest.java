@@ -35,7 +35,12 @@ class CampaignOverviewQueryServiceTest {
     private final InMemoryQuestLogRepository quests = new InMemoryQuestLogRepository();
     private final InMemoryCampaignGuidanceQuery guidance = new InMemoryCampaignGuidanceQuery();
     private final Campaign alarm = campaign("alarm", "The Ashwood Alarm", List.of(QuestId.of("timber"), QuestId.of("defend")));
-    private final Campaign sequel = campaign("sequel", "Broken Banner", List.of(QuestId.of("stones")));
+    private final Campaign sequel = Campaign.builder()
+            .id(CampaignId.of("sequel"))
+            .name("Broken Banner")
+            .requirements(List.of(new CampaignRequirement(CampaignType.CAMPAIGN_COMPLETED, CampaignId.of("alarm"))))
+            .quests(List.of(QuestId.of("stones")))
+            .build();
     private final CampaignOverviewQueryService query = new CampaignOverviewQueryService(
             new CampaignStateQueryService(campaigns),
             new InMemoryCampaignRepository(List.of(alarm, sequel), Set.of()), guidance,
@@ -66,12 +71,6 @@ class CampaignOverviewQueryServiceTest {
 
     @Test
     void resolvesMissingPrerequisitesByCampaignNameAndDoesNotMutateState() {
-        // Arrange
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign(CampaignId.of("alarm"));
-        sequel.setRequirements(List.of(requirement));
-
         // Act
         List<CampaignOverviewEntry> before = query.overviewFor(player);
 
@@ -88,10 +87,10 @@ class CampaignOverviewQueryServiceTest {
     }
 
     private static Campaign campaign(String id, String name, List<QuestId> questIds) {
-        Campaign campaign = new Campaign();
-        campaign.setId(CampaignId.of(id));
-        campaign.setName(name);
-        campaign.setQuests(questIds);
-        return campaign;
+        return Campaign.builder()
+                .id(CampaignId.of(id))
+                .name(name)
+                .quests(questIds)
+                .build();
     }
 }

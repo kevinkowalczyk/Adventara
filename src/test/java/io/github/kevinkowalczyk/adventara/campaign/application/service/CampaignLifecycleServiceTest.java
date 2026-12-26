@@ -39,7 +39,7 @@ class CampaignLifecycleServiceTest {
     private static final CampaignId CAMPAIGN = CampaignId.of("school_playtest");
     private static final CampaignId OTHER_CAMPAIGN = CampaignId.of("main_story");
     private static final CampaignId NEXT_CAMPAIGN = CampaignId.of("follow_up");
-    private static final CampaignId UNTYPED_CAMPAIGN = CampaignId.of("untyped_requirement");
+    private static final CampaignId UNREADABLE_CAMPAIGN = CampaignId.of("untyped_requirement");
     private static final QuestId START_QUEST = QuestId.of("WelcomeToTheVillage");
     private static final QuestId FINAL_QUEST = QuestId.of("VillageTrial");
 
@@ -69,12 +69,8 @@ class CampaignLifecycleServiceTest {
 
     @BeforeEach
     void setUp() {
-        Campaign campaign = campaign(CAMPAIGN);
-        Completion completion = new Completion();
-        completion.setFinalQuest(FINAL_QUEST);
-        campaign.setCompletion(completion);
-        Campaign next = campaign(NEXT_CAMPAIGN);
-        next.setRequirements(List.of(completed(CAMPAIGN)));
+        Campaign campaign = Campaign.builder().id(CAMPAIGN).completion(new Completion(FINAL_QUEST)).build();
+        Campaign next = Campaign.builder().id(NEXT_CAMPAIGN).requirements(List.of(completed(CAMPAIGN))).build();
 
         when(campaigns.findById(CAMPAIGN)).thenReturn(Optional.of(campaign));
         when(campaigns.findById(OTHER_CAMPAIGN)).thenReturn(Optional.of(campaign(OTHER_CAMPAIGN)));
@@ -467,18 +463,16 @@ class CampaignLifecycleServiceTest {
         }
 
         @Test
-        void changesNothingWhenARequirementCannotBeEvaluated() {
+        void changesNothingWhenADefinitionCannotBeRead() {
             // Arrange
             given(OTHER_CAMPAIGN, CampaignStatus.LOCKED);
-            given(UNTYPED_CAMPAIGN, CampaignStatus.LOCKED);
-            Campaign untyped = campaign(UNTYPED_CAMPAIGN);
-            untyped.setRequirements(List.of(requirementWithoutType(CAMPAIGN)));
-            when(campaigns.findById(UNTYPED_CAMPAIGN)).thenReturn(Optional.of(untyped));
+            given(UNREADABLE_CAMPAIGN, CampaignStatus.LOCKED);
+            when(campaigns.findById(UNREADABLE_CAMPAIGN)).thenThrow(new IllegalStateException("unreadable"));
 
             // Act & Assert
             assertThatThrownBy(() -> lifecycle.unlockEligibleCampaigns(PLAYER))
-                    .as("the evaluator fails on the requirement without a type")
-                    .isInstanceOf(NullPointerException.class);
+                    .as("the failure of the second campaign reaches the caller")
+                    .isInstanceOf(IllegalStateException.class);
             assertThat(logs.statusOf(PLAYER, OTHER_CAMPAIGN))
                     .as("the campaign before the failing one stays locked")
                     .contains(CampaignStatus.LOCKED);
@@ -535,23 +529,14 @@ class CampaignLifecycleServiceTest {
     }
 
     private static Campaign campaign(CampaignId id) {
-        Campaign campaign = new Campaign();
-        campaign.setId(id);
-        campaign.setQuests(List.of());
-        return campaign;
-    }
-
-    private static CampaignRequirement requirementWithoutType(CampaignId campaignId) {
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setCampaign(campaignId);
-        return requirement;
+        return Campaign.builder()
+                .id(id)
+                .quests(List.of())
+                .build();
     }
 
     private static CampaignRequirement completed(CampaignId campaignId) {
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign(campaignId);
-        return requirement;
+        return new CampaignRequirement(CampaignType.CAMPAIGN_COMPLETED, campaignId);
     }
 
 }

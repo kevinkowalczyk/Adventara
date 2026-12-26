@@ -3,7 +3,6 @@ package io.github.kevinkowalczyk.adventara.campaign.integration;
 import io.github.kevinkowalczyk.adventara.testsupport.CampaignLogs;
 
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
-import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.PlayerQuestStatuses;
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
@@ -27,7 +26,6 @@ import io.github.kevinkowalczyk.adventara.playerdata.cache.PlayerDataCache;
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestLifecycleService;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
-import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestStatusQuery;
@@ -296,13 +294,13 @@ class CampaignQuestLifecycleIntegrationTest {
 
     private void stubCampaigns(Campaign... campaigns) {
         for (Campaign campaign : campaigns) {
-            when(campaignRepository.findById(campaign.getId()))
+            when(campaignRepository.findById(campaign.id()))
                     .thenReturn(Optional.of(campaign));
-            when(campaignRepository.getQuestIds(campaign.getId()))
-                    .thenReturn(campaign.getQuests());
-            for (QuestId questName : campaign.getQuests()) {
+            when(campaignRepository.getQuestIds(campaign.id()))
+                    .thenReturn(campaign.quests());
+            for (QuestId questName : campaign.quests()) {
                 when(campaignRepository.findCampaignIdForQuest(questName))
-                        .thenReturn(Optional.of(campaign.getId()));
+                        .thenReturn(Optional.of(campaign.id()));
             }
         }
     }
@@ -315,15 +313,11 @@ class CampaignQuestLifecycleIntegrationTest {
     }
 
     private Campaign campaign(CampaignId id, QuestId questName, QuestId finalQuest) {
-        Campaign campaign = new Campaign();
-        campaign.setId(id);
-        campaign.setQuests(List.of(questName));
-        if (finalQuest != null) {
-            Completion completion = new Completion();
-            completion.setFinalQuest(finalQuest);
-            campaign.setCompletion(completion);
-        }
-        return campaign;
+        return Campaign.builder()
+                .id(id)
+                .quests(List.of(questName))
+                .completion(finalQuest == null ? null : new Completion(finalQuest))
+                .build();
     }
 
     private Quest quest(QuestId questId) {

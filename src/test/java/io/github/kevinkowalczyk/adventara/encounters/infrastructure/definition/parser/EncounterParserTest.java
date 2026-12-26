@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.exception.EncounterParseException;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Nested;
@@ -79,7 +79,7 @@ class EncounterParserTest {
             EncounterConfig second = parser.parse(secondInput);
 
             // Assert
-            assertThat(thrown).isInstanceOf(EncounterParseException.class);
+            assertThat(thrown).isInstanceOf(DefinitionParseException.class);
             assertThat(first.getId()).isEqualTo("first");
             assertThat(first.getTimeoutSeconds()).isEqualTo(180);
             assertThat(second.getId()).isEqualTo("second");
@@ -106,7 +106,7 @@ class EncounterParserTest {
             Throwable thrown = catchThrowable(() -> parser.parse(input));
 
             // Assert
-            assertThat(thrown).isInstanceOf(EncounterParseException.class).hasCauseInstanceOf(
+            assertThat(thrown).isInstanceOf(DefinitionParseException.class).hasCauseInstanceOf(
                     RuntimeException.class);
         }
     }

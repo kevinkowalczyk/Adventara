@@ -43,7 +43,8 @@ campaign/
 │   ├── log/cache/      Live CampaignLog per player (implements CampaignLogRepository)
 │   ├── log/persistence/ Load, save and unload of the log (PlayerDataPart)
 │   ├── database/       jOOQ persistence (implements CampaignStatusRepository)
-│   ├── repository/     YAML definition repository, loader and parser
+│   ├── definition/     Config beans, loader, parser, validator and mapper for campaign YAML
+│   ├── repository/     Validated campaign catalogue with its lookup indexes
 │   └── listener/       EventBus adapter delegating to the lifecycle
 └── bukkit/
     ├── command/        Menu command

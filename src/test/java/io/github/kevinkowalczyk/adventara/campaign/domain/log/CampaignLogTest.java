@@ -15,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignRequirem
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignType;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.PlayerCampaignStatuses;
 import io.github.kevinkowalczyk.adventara.shared.domain.DomainEvent;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -258,12 +259,12 @@ class CampaignLogTest {
         }
 
         @Test
-        void leavesTheLogUntouchedWhenARequirementCannotBeEvaluated() {
+        void leavesTheLogUntouchedWhenADefinitionIsMissing() {
             // Arrange
             CampaignLog log = logWith(Map.of(
                     STORY, CampaignStatus.LOCKED,
                     FOLLOW_UP, CampaignStatus.LOCKED), Optional.empty());
-            List<Campaign> definitions = List.of(campaign(STORY), campaignRequirementWithoutType(FOLLOW_UP, STORY));
+            List<Campaign> definitions = Arrays.asList(campaign(STORY), null);
 
             // Act & Assert
             assertThatThrownBy(() -> log.eligibleForUnlock(definitions))
@@ -602,25 +603,13 @@ class CampaignLogTest {
     }
 
     private static Campaign campaign(CampaignId id) {
-        Campaign campaign = new Campaign();
-        campaign.setId(id);
-        return campaign;
-    }
-
-    private static Campaign campaignRequirementWithoutType(CampaignId id, CampaignId required) {
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setCampaign(required);
-        Campaign campaign = campaign(id);
-        campaign.setRequirements(List.of(requirement));
-        return campaign;
+        return Campaign.builder()
+                .id(id)
+                .build();
     }
 
     private static Campaign campaignRequiring(CampaignId id, CampaignId required) {
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign(required);
-        Campaign campaign = campaign(id);
-        campaign.setRequirements(List.of(requirement));
-        return campaign;
+        CampaignRequirement requirement = new CampaignRequirement(CampaignType.CAMPAIGN_COMPLETED, required);
+        return Campaign.builder().id(id).requirements(List.of(requirement)).build();
     }
 }

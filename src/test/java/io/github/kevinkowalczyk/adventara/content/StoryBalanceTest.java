@@ -31,7 +31,7 @@ class StoryBalanceTest {
         @Test
         void fitsThePlannedTwoToThreeHourBudget() {
             // Arrange
-            Set<QuestId> mainQuests = content.campaigns.stream().flatMap(campaign -> campaign.getQuests().stream())
+            Set<QuestId> mainQuests = content.campaigns.stream().flatMap(campaign -> campaign.quests().stream())
                     .collect(Collectors.toSet());
             var estimate = new StoryTimeEstimate(content);
 
@@ -61,7 +61,7 @@ class StoryBalanceTest {
 
                     // Arrange
                     Set<QuestId> before = new HashSet<>();
-                    content.campaigns.stream().filter(campaign -> campaign.getQuests().contains(gate.id()))
+                    content.campaigns.stream().filter(campaign -> campaign.quests().contains(gate.id()))
                             .forEach(campaign -> addParentCampaignQuests(campaign, before));
                     addPreviousQuests(gate.id(), before);
                     long xp = 0;
@@ -93,10 +93,10 @@ class StoryBalanceTest {
     }
 
     private void addParentCampaignQuests(Campaign campaign, Set<QuestId> ids) {
-        campaign.getRequirements().forEach(requirement -> {
-            Campaign parent = content.campaigns.stream().filter(value -> value.getId().equals(requirement.getCampaign()))
+        campaign.requirements().forEach(requirement -> {
+            Campaign parent = content.campaigns.stream().filter(value -> value.id().equals(requirement.campaign()))
                     .findFirst().orElseThrow();
-            ids.addAll(parent.getQuests());
+            ids.addAll(parent.quests());
             addParentCampaignQuests(parent, ids);
         });
     }

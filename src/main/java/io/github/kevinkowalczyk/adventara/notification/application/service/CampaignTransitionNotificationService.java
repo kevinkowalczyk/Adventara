@@ -307,8 +307,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
                 .toList();
         for (CampaignTransition completedCampaign : completedCampaigns) {
             QuestId finalQuest = campaignRepository.findById(CampaignId.of(completedCampaign.subjectId()))
-                    .map(Campaign::getCompletion)
-                    .map(completion -> completion.getFinalQuest()).orElse(null);
+                    .flatMap(Campaign::finalQuest).orElse(null);
             if (finalQuest != null) {
                 strongestBySubject.computeIfPresent("quest:" + finalQuest, (key, transition) ->
                         transition.kind() == Kind.QUEST_COMPLETED ? null : transition);
@@ -324,8 +323,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
         if (foreground.kind() == Kind.CAMPAIGN_COMPLETED) {
             String campaign = campaignName(CampaignId.of(foreground.subjectId()));
             QuestId finalQuestId = campaignRepository.findById(CampaignId.of(foreground.subjectId()))
-                    .map(Campaign::getCompletion)
-                    .map(completion -> completion.getFinalQuest()).orElse(null);
+                    .flatMap(Campaign::finalQuest).orElse(null);
             String quest = finalQuestId == null ? "The final quest" : questName(finalQuestId.value());
             return quest + " and the " + campaign
                     + " campaign are complete. Open Campaigns to choose your next adventure.";
@@ -386,8 +384,7 @@ public class CampaignTransitionNotificationService implements CampaignTransition
     /** Resolves a configured campaign name with a readable identifier fallback. */
     private String campaignName(CampaignId campaignId) {
         return campaignRepository.findById(campaignId)
-                .map(Campaign::getName)
-                .filter(name -> !name.isBlank())
+                .map(Campaign::name)
                 .orElse(campaignId.value());
     }
 

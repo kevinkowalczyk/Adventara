@@ -44,14 +44,11 @@ public class CampaignPathQueryService implements CampaignPathQuery {
     }
 
     private CampaignPath toPath(UUID player, Campaign campaign) {
-        List<QuestId> questIds = campaign.getQuests() == null
-                ? List.of() : List.copyOf(campaign.getQuests());
         Map<QuestId, QuestStatus> statuses = questStatuses.allFor(player).statuses();
-        List<CampaignPathNode> nodes = questIds.stream()
+        List<CampaignPathNode> nodes = campaign.quests().stream()
                 .map(questId -> node(questId, statuses))
                 .toList();
-        String name = displayName(campaign);
-        return new CampaignPath(campaign.getId(), name, name, nodes);
+        return new CampaignPath(campaign.id(), campaign.name(), campaign.name(), nodes);
     }
 
     private CampaignPathNode node(QuestId questId, Map<QuestId, QuestStatus> statuses) {
@@ -63,10 +60,6 @@ public class CampaignPathQueryService implements CampaignPathQuery {
                 : QuestStatus.LOCKED;
         return new CampaignPathNode(
                 questId, questName, status);
-    }
-
-    private static String displayName(Campaign campaign) {
-        return nonBlank(campaign.getName(), campaign.getId().value());
     }
 
     private static String nonBlank(String value, String fallback) {

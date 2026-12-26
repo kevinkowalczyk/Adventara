@@ -4,7 +4,7 @@ import static io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.de
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.exception.RewardParseException;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -62,13 +62,13 @@ class RewardsParserYamlImplTest {
                         item: bread
                       bread:
                         item: bread
-                    """)).isInstanceOf(RewardParseException.class);
+                    """)).isInstanceOf(DefinitionParseException.class);
             assertThatThrownBy(() -> parse("""
                     rewards:
                       bread:
                         item: bread
                         amount: 32
-                    """)).isInstanceOf(RewardParseException.class);
+                    """)).isInstanceOf(DefinitionParseException.class);
             assertThatThrownBy(() -> parse("""
                     rewards:
                       sword:
@@ -76,7 +76,7 @@ class RewardsParserYamlImplTest {
                         enchantments:
                           - name: sharpness
                             level: five
-                    """)).isInstanceOf(RewardParseException.class);
+                    """)).isInstanceOf(DefinitionParseException.class);
         }
     }
 }

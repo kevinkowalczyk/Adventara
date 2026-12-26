@@ -24,14 +24,12 @@ class CampaignRequirementEvaluatorTest {
         void isAlwaysMet() {
             // Arrange
             Campaign campaign = campaign();
-            campaign.setRequirements(null);
 
             // Act
-            boolean metWithNullRequirements = CampaignRequirementEvaluator.areMet(campaign, Map.of());
-            campaign.setRequirements(List.of());
+            boolean met = CampaignRequirementEvaluator.areMet(campaign, Map.of());
 
             // Assert
-            assertThat(metWithNullRequirements).isTrue();
+            assertThat(met).isTrue();
             assertThat(CampaignRequirementEvaluator.unmet(campaign, Map.of())).isEmpty();
         }
     }
@@ -72,16 +70,13 @@ class CampaignRequirementEvaluatorTest {
     }
 
     private static Campaign campaign(CampaignRequirement... requirements) {
-        Campaign campaign = new Campaign();
-        campaign.setId(CampaignId.of("next"));
-        campaign.setRequirements(List.of(requirements));
-        return campaign;
+        return Campaign.builder()
+                .id(CampaignId.of("next"))
+                .requirements(List.of(requirements))
+                .build();
     }
 
     private static CampaignRequirement completed(String campaignId) {
-        CampaignRequirement requirement = new CampaignRequirement();
-        requirement.setType(CampaignType.CAMPAIGN_COMPLETED);
-        requirement.setCampaign(CampaignId.of(campaignId));
-        return requirement;
+        return new CampaignRequirement(CampaignType.CAMPAIGN_COMPLETED, CampaignId.of(campaignId));
     }
 }

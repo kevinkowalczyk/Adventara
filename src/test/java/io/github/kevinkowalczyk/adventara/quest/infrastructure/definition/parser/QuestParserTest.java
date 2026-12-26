@@ -5,7 +5,7 @@ import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.exception.QuestParseException;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -89,7 +89,7 @@ class QuestParserTest {
             // Assert
             assertThat(thrown)
                     .as("thrown exception should be a custom type")
-                    .isInstanceOf(QuestParseException.class);
+                    .isInstanceOf(DefinitionParseException.class);
         }
     }
 
