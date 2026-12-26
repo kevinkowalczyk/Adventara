@@ -49,6 +49,9 @@ public final class YamlDefinitionDirectory {
                     emptyFiles.add(fileName);
                     continue;
                 }
+                if (definition instanceof FileDefinitionConfig config) {
+                    config.loadedFrom(directory.getFileName() + "/" + fileName);
+                }
                 definitions.add(definition);
             } catch (DefinitionParseException exception) {
                 log.error("Skipping definition file {}", file, exception);

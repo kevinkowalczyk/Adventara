@@ -14,6 +14,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
+import lombok.Setter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -125,6 +127,29 @@ class YamlDefinitionDirectoryTest {
 
         // Assert
         assertThat(log).singleElement().extracting(ILoggingEvent::getLevel).isEqualTo(Level.ERROR);
+    }
+
+    @Test
+    void tellsAConfigBeanItsFileButDoesNotLetTheYamlSetIt() throws IOException {
+        // Arrange
+        write("a.yml", "id: first");
+        write("b.yml", "id: second\nsource-file: other.yml");
+        var parser = new YamlDefinitionParser<>(Sample.class, "sample");
+
+        // Act
+        List<Sample> samples = new YamlDefinitionDirectory(folder, "sample")
+                .loadAll(List.of("a.yml", "b.yml"), input -> parser.parse(input).orElse(null));
+
+        // Assert
+        assertThat(samples).singleElement().satisfies(sample -> {
+            assertThat(sample.getId()).isEqualTo("first");
+            assertThat(sample.sourceFile()).isEqualTo(folder.getFileName() + "/a.yml");
+        });
+    }
+
+    @Getter @Setter
+    public static class Sample extends FileDefinitionConfig {
+        private String id;
     }
 
     private static String readUnlessEmpty(InputStream input) {
