@@ -25,8 +25,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementType;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidatorImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
@@ -61,7 +60,7 @@ class DefaultQuestContentTest {
         @Test
         void passesProductionValidation() {
             // Arrange
-            var quests = new QuestValidatorImpl(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
+            var quests = new QuestValidator(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
                     new ObjectivesRule(), new ObjectiveAreaRule(),
                     new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
                     new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(),
@@ -78,8 +77,7 @@ class DefaultQuestContentTest {
                     TestGameplaySourceCatalog.vanilla());
 
             // Act
-            var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds);
-            boolean noCycles = new CyclicDependencyValidatorImpl().validateNoCyclicDependencies(content.questConfigs);
+            var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds).lines();
             var encounterErrors = encounters.validateAll(content.encounters).lines();
             var dialogueErrors = dialogues.validateAll(content.dialogueConfigs,
                     content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
@@ -94,7 +92,6 @@ class DefaultQuestContentTest {
 
             // Assert
             assertThat(questErrors).isEmpty();
-            assertThat(noCycles).isTrue();
             assertThat(encounterErrors).isEmpty();
             assertThat(dialogueErrors).isEmpty();
             assertThat(npcProblems.lines()).isEmpty();

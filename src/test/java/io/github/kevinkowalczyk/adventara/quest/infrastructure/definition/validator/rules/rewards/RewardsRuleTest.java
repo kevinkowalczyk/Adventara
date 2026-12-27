@@ -1,12 +1,13 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.rewards;
 
+import java.util.Arrays;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RewardConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,11 +45,10 @@ class RewardsRuleTest {
         @Test
         void returnsNoErrorsForAValidReward() {
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -64,11 +64,10 @@ class RewardsRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -84,23 +83,12 @@ class RewardsRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(2)
-                    .extracting(ValidationResult::message)
-                    .containsExactlyInAnyOrder(
-                            RewardValidationMessages.rewardHasNoName(),
-                            RewardValidationMessages
-                                    .rewardAmountMustBeGreaterThanZero(null)
-                    );
-
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo(QUEST_NAME)
-                    );
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'rewards[2].name' must not be blank",
+                    "'rewards[2].amount' must be positive, was 0");
         }
 
         @Test
@@ -110,23 +98,24 @@ class RewardsRuleTest {
             testReward.setAmount(0);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(2)
-                    .extracting(ValidationResult::message)
-                    .containsExactlyInAnyOrder(
-                            RewardValidationMessages.rewardHasNoName(),
-                            RewardValidationMessages
-                                    .rewardAmountMustBeGreaterThanZero(null)
-                    );
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'rewards[1].name' must not be blank",
+                    "'rewards[1].amount' must be positive, was 0");
+        }
 
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo(QUEST_NAME)
-                    );
+        @Test
+        void reportsAnEmptyEntryInsteadOfThrowing() {
+            // Arrange
+            quest.setRewards(Arrays.asList(testReward, null));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly("'rewards[2]' must not be empty");
         }
     }
 
@@ -143,7 +132,7 @@ class RewardsRuleTest {
             quest.setRewards(List.of(testReward, item, xp));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
             assertThat(errors).isEmpty();
@@ -155,13 +144,11 @@ class RewardsRuleTest {
             testReward.setName("goblin_gold");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> assertThat(error.message())
-                            .isEqualTo(RewardValidationMessages.unknownReward("goblin_gold")));
+            assertThat(errors).containsExactly(
+                    "'rewards[1].name' is neither built in (MONEY, SKILL_XP_*) nor defined in rewards.yml: goblin_gold");
         }
 
         @Test
@@ -170,21 +157,10 @@ class RewardsRuleTest {
             testReward.setName(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RewardValidationMessages
-                                                .rewardHasNoName()
-                                );
-                    });
+            assertThat(errors).containsExactly("'rewards[1].name' must not be blank");
         }
     }
 
@@ -197,23 +173,10 @@ class RewardsRuleTest {
             testReward.setAmount(0);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RewardValidationMessages
-                                                .rewardAmountMustBeGreaterThanZero(
-                                                        String.valueOf(testReward.getName())
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'rewards[1].amount' must be positive, was 0");
         }
 
         @Test
@@ -222,23 +185,10 @@ class RewardsRuleTest {
             testReward.setAmount(-1);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RewardValidationMessages
-                                                .rewardAmountMustBeGreaterThanZero(
-                                                        String.valueOf(testReward.getName())
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'rewards[1].amount' must be positive, was -1");
         }
 
         @Test
@@ -247,11 +197,10 @@ class RewardsRuleTest {
             testReward.setAmount(1);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -260,11 +209,10 @@ class RewardsRuleTest {
             testReward.setAmount(Integer.MAX_VALUE);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -277,21 +225,10 @@ class RewardsRuleTest {
             quest.setRewards(List.of());
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RewardValidationMessages
-                                                .questHasNoRewards()
-                                );
-                    });
+            assertThat(errors).containsExactly("'rewards' must not be empty");
         }
 
         @Test
@@ -300,26 +237,17 @@ class RewardsRuleTest {
             quest.setRewards(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RewardValidationMessages
-                                                .questHasNoRewards()
-                                );
-                    });
+            assertThat(errors).containsExactly("'rewards' must not be empty");
         }
     }
 
-    private List<ValidationResult> validate() {
-        return rule.validate(createContext());
+    private List<String> validate() {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(createContext(), problems);
+        return problems.lines();
     }
 
     private QuestValidationContext createContext() {

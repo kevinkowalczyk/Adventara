@@ -1,10 +1,10 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -35,11 +35,10 @@ class UniqueNameRuleTest {
         @Test
         void returnsNoErrorsForAUniqueName() {
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -53,21 +52,10 @@ class UniqueNameRuleTest {
             );
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages
-                                                .questHasNoUniqueName()
-                                );
-                    });
+            assertThat(errors).containsExactly("'name' is used by more than one quest: TestQuest");
         }
 
         @Test
@@ -83,21 +71,10 @@ class UniqueNameRuleTest {
             );
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages
-                                                .questHasNoUniqueName()
-                                );
-                    });
+            assertThat(errors).containsExactly("'name' is used by more than one quest: TestQuest");
         }
 
         @Test
@@ -111,11 +88,10 @@ class UniqueNameRuleTest {
             );
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -129,11 +105,10 @@ class UniqueNameRuleTest {
             );
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -149,21 +124,10 @@ class UniqueNameRuleTest {
             );
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(1)
-                    .allSatisfy(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages
-                                                .questHasNoUniqueName()
-                                );
-                    });
+            assertThat(errors).containsExactly("'name' is used by more than one quest: TestQuest");
         }
 
         @Test
@@ -179,11 +143,10 @@ class UniqueNameRuleTest {
             );
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -196,11 +159,10 @@ class UniqueNameRuleTest {
             quest.setName(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -209,29 +171,29 @@ class UniqueNameRuleTest {
             quest.setName("");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
-        void considersAWhitespaceNameAValidName() {
+        void ignoresABlankName() {
             // Arrange
             quest.setName(" ");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
-    private List<ValidationResult> validate() {
-        return rule.validate(createContext());
+    private List<String> validate() {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(createContext(), problems);
+        return problems.lines();
     }
 
     private QuestValidationContext createContext() {

@@ -75,7 +75,8 @@ class InMemoryRewardItemDefinitionSourceTest {
                       second:
                         item: sun_rock
                     """)).isInstanceOf(InvalidDefinitionException.class)
-                    .hasMessageContaining("rewards.yml: ").hasMessageContaining("rewards.first.item").hasMessageContaining("rewards.second.item");
+                    .hasMessageContaining("rewards.yml: ")
+                    .hasMessageContaining("rewards.first.item").hasMessageContaining("rewards.second.item");
         }
 
         @Test

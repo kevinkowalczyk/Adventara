@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -18,7 +21,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Structure
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
@@ -85,8 +87,8 @@ class ConcreteObjectiveDefinitionTest {
                     """);
 
             // Act
-            var sourceErrors = sourceRule.validate(context(config));
-            var areaErrors = areaRule.validate(context(config));
+            var sourceErrors = validate(sourceRule, config);
+            var areaErrors = validate(areaRule, config);
             var block = (BlockObjective) factory.create(config.getObjectives().getFirst());
             var enemy = (EntityKillObjective) factory.create(config.getObjectives().getLast());
 
@@ -114,7 +116,7 @@ class ConcreteObjectiveDefinitionTest {
                     """);
 
             // Act
-            var errors = sourceRule.validate(context(config));
+            var errors = validate(sourceRule, config);
             var objective = factory.create(config.getObjectives().getFirst());
 
             // Assert
@@ -135,7 +137,7 @@ class ConcreteObjectiveDefinitionTest {
                     """);
 
             // Act
-            var errors = sourceRule.validate(context(config));
+            var errors = validate(sourceRule, config);
             var objective = factory.create(config.getObjectives().getFirst());
 
             // Assert
@@ -150,14 +152,14 @@ class ConcreteObjectiveDefinitionTest {
 
         @ParameterizedTest
         @CsvSource({
-                "BLOCK_BREAK, minecraft:missing, unsupported block",
-                "BLOCK_BREAK, minecraft:zombie, unsupported block",
-                "ENTITY_KILL, minecraft:stone, unsupported enemy",
-                "ENTITY_KILL, custom:missing, unsupported enemy",
-                "BLOCK_BREAK, stone, invalid target",
-                "ENTITY_KILL, Minecraft:Zombie, invalid target",
-                "DISCOVER_STRUCTURE, minecraft:stone, unknown structure target",
-                "DISCOVER_STRUCTURE, NOT_A_STRUCTURE, unknown structure target"
+                "BLOCK_BREAK, minecraft:missing, no supported block",
+                "BLOCK_BREAK, minecraft:zombie, no supported block",
+                "ENTITY_KILL, minecraft:stone, no supported enemy",
+                "ENTITY_KILL, custom:missing, no supported enemy",
+                "BLOCK_BREAK, stone, no canonical key",
+                "ENTITY_KILL, Minecraft:Zombie, no canonical key",
+                "DISCOVER_STRUCTURE, minecraft:stone, unknown",
+                "DISCOVER_STRUCTURE, NOT_A_STRUCTURE, unknown"
         })
         void rejectsUnknownMalformedAndWrongKindTargets(String type, String target, String message) {
             // Arrange
@@ -170,15 +172,15 @@ class ConcreteObjectiveDefinitionTest {
                     """.formatted(type, target));
 
             // Act
-            var errors = sourceRule.validate(context(config));
+            var errors = validate(sourceRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .singleElement().asString().contains("invalid", target, message);
+            assertThat(errors).singleElement().asString()
+                    .startsWith("'objectives[1].target' is ").contains(target, message);
         }
 
         @ParameterizedTest
-        @CsvSource({"minecraft:missing, unsupported block tag", "logs, invalid tag"})
+        @CsvSource({"minecraft:missing, no supported block tag", "logs, no canonical key"})
         void rejectsUnknownOrMalformedBlockTags(String tag, String message) {
             // Arrange
             QuestConfig config = parse("""
@@ -189,11 +191,10 @@ class ConcreteObjectiveDefinitionTest {
                     """.formatted(tag));
 
             // Act
-            var errors = sourceRule.validate(context(config));
+            var errors = validate(sourceRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .singleElement().asString().contains(message);
+            assertThat(errors).singleElement().asString().contains(message);
         }
 
         @Test
@@ -203,7 +204,7 @@ class ConcreteObjectiveDefinitionTest {
             config.setObjectives(null);
 
             // Act
-            var errors = sourceRule.validate(context(config));
+            var errors = validate(sourceRule, config);
 
             // Assert
             assertThat(errors).isEmpty();
@@ -217,10 +218,10 @@ class ConcreteObjectiveDefinitionTest {
             ObjectiveConfig blankTarget = new ObjectiveConfig();
             blankTarget.setType(ObjectiveType.ENTITY_KILL);
             blankTarget.setTarget(" ");
-            config.setObjectives(Arrays.asList(null, missingTarget, blankTarget));
+            config.setObjectives(List.of(missingTarget, blankTarget));
 
             // Act
-            var errors = sourceRule.validate(context(config));
+            var errors = validate(sourceRule, config);
 
             // Assert
             assertThat(errors).isEmpty();
@@ -240,8 +241,8 @@ class ConcreteObjectiveDefinitionTest {
             config.setObjectives(List.of(objective));
 
             // Act
-            var sourceErrors = sourceRule.validate(context(config));
-            var requiredFieldErrors = objectivesRule.validate(context(config));
+            var sourceErrors = validate(sourceRule, config);
+            var requiredFieldErrors = validate(objectivesRule, config);
 
             // Assert
             assertThat(sourceErrors).isEmpty();
@@ -263,11 +264,10 @@ class ConcreteObjectiveDefinitionTest {
                     """);
 
             // Act
-            var errors = objectivesRule.validate(context(config));
+            var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective 'stone' must define type");
+            assertThat(errors).containsExactly("'objectives[1].type' is required");
         }
 
         @ParameterizedTest
@@ -287,16 +287,15 @@ class ConcreteObjectiveDefinitionTest {
             }
 
             // Act
-            var errors = objectivesRule.validate(context(config));
+            var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective 'logs' must define exactly one of target or tag");
+            assertThat(errors).containsExactly("'objectives[1]' needs exactly one of target or tag");
         }
 
         @ParameterizedTest
-        @CsvSource({"target, has no target", "tag, tag must not be blank"})
-        void rejectsBlankBlockSelectors(String field, String expectedMessage) {
+        @ValueSource(strings = {"target", "tag"})
+        void rejectsBlankBlockSelectors(String field) {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
@@ -312,11 +311,10 @@ class ConcreteObjectiveDefinitionTest {
             }
 
             // Act
-            var errors = objectivesRule.validate(context(config));
+            var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .singleElement().asString().contains(expectedMessage);
+            assertThat(errors).containsExactly("'objectives[1]." + field + "' must not be blank");
         }
 
         @ParameterizedTest
@@ -340,11 +338,10 @@ class ConcreteObjectiveDefinitionTest {
             }
 
             // Act
-            var errors = objectivesRule.validate(context(config));
+            var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective \"invalid_tag\" must not define tag");
+            assertThat(errors).containsExactly("'objectives[1].tag' must not be set for " + type);
         }
 
         @Test
@@ -361,31 +358,29 @@ class ConcreteObjectiveDefinitionTest {
                     """);
 
             // Act
-            var errors = objectivesRule.validate(context(config));
-            var sourceErrors = sourceRule.validate(context(config));
+            var errors = validate(objectivesRule, config);
+            var sourceErrors = validate(sourceRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective \"delivery\" must not define target");
+            assertThat(errors).containsExactly("'objectives[1].target' must not be set for DELIVERY");
             assertThat(sourceErrors).isEmpty();
         }
 
         @Test
-        void reportsNullObjectivesAndLeavesOtherRulesSafe() {
+        void reportsAnEmptyEntryTheSameWayInEveryRule() {
             // Arrange
             QuestConfig config = new QuestConfig();
             config.setObjectives(Arrays.asList((ObjectiveConfig) null));
 
             // Act
-            var errors = objectivesRule.validate(context(config));
-            var sourceErrors = sourceRule.validate(context(config));
-            var uniqueErrors = uniqueRule.validate(context(config));
+            var errors = validate(objectivesRule, config);
+            var sourceErrors = validate(sourceRule, config);
+            var uniqueErrors = validate(uniqueRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective must not be null");
-            assertThat(sourceErrors).isEmpty();
-            assertThat(uniqueErrors).isEmpty();
+            assertThat(errors).containsExactly("'objectives[1]' must not be empty");
+            assertThat(sourceErrors).isEqualTo(errors);
+            assertThat(uniqueErrors).isEqualTo(errors);
         }
     }
 
@@ -409,11 +404,10 @@ class ConcreteObjectiveDefinitionTest {
                     """);
 
             // Act
-            var errors = areaRule.validate(context(config));
+            var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective 'stone': area is only supported for entity kill targets");
+            assertThat(errors).containsExactly("'objectives[1].area' is only supported for ENTITY_KILL");
         }
     }
 
@@ -437,7 +431,7 @@ class ConcreteObjectiveDefinitionTest {
                     """.formatted(firstType, secondType));
 
             // Act
-            var errors = uniqueRule.validate(context(config));
+            var errors = validate(uniqueRule, config);
 
             // Assert
             assertThat(errors).hasSize(expectedErrors);
@@ -463,12 +457,11 @@ class ConcreteObjectiveDefinitionTest {
                     """);
 
             // Act
-            var errors = uniqueRule.validate(context(config));
+            var errors = validate(uniqueRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective \"First tag\" has no unique target",
-                            "Objective \"Second tag\" has no unique target");
+            assertThat(errors).containsExactly("'objectives[1].tag' is used by more than one objective: minecraft:logs",
+                            "'objectives[2].tag' is used by more than one objective: minecraft:logs");
         }
     }
 
@@ -476,7 +469,9 @@ class ConcreteObjectiveDefinitionTest {
         return parser.parse(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
     }
 
-    private QuestValidationContext context(QuestConfig config) {
-        return new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of());
+    private static List<String> validate(QuestValidationRule rule, QuestConfig config) {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of()), problems);
+        return problems.lines();
     }
 }

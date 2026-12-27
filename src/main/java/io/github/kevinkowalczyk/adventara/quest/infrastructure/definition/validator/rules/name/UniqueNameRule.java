@@ -1,43 +1,22 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name;
 
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-
-/**
- * Validates that every quest has a unique, non-empty name.
- *
- * <p>Quest names are compared case-sensitively.</p>
- */
+/** Requires unique quest names, compared case-sensitively. {@link SimpleFieldsRule} reports a missing name. */
 @Component
 public class UniqueNameRule implements QuestValidationRule {
 
     @Override
-    public List<ValidationResult> validate(final QuestValidationContext context) {
-
-        final QuestConfig quest = context.quest();
-
-        if (StringUtils.isEmpty(quest.getName())) {
-            return List.of();
+    public void validate(QuestValidationContext context, ConfigProblems problems) {
+        String name = context.quest().getName();
+        if (StringUtils.isBlank(name)) {
+            return;
         }
-
-        final long occurrences = context.allQuests().stream()
-                .filter(q -> Strings.CS.equals(q.getName(), quest.getName()))
-                .count();
-
-        if (occurrences != 1) {
-            return List.of(new ValidationResult(
-                    quest.getName(),
-                    QuestValidationMessages.questHasNoUniqueName()
-            ));
-        }
-
-        return List.of();
+        long occurrences = context.allQuests().stream().filter(quest -> name.equals(quest.getName())).count();
+        problems.check(occurrences == 1, "name", "is used by more than one quest: " + name);
     }
 }

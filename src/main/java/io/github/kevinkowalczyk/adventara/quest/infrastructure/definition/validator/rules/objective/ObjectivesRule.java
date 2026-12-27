@@ -2,120 +2,64 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valid
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
-import org.apache.commons.lang3.StringUtils;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
- * Validates the presence and basic configuration of quest objectives.
- *
- * <p>A quest must have at least one objective. Each objective must have
- * a title and a positive amount. Progress objectives require a target;
- * delivery objectives require an NPC and an item.</p>
+ * Requires at least one objective, and for each a key, a title, a positive amount and exactly the fields of its
+ * type: progress objectives have a target, deliveries an NPC and an item.
  */
 @Component
 public class ObjectivesRule implements QuestValidationRule {
 
     @Override
-    public List<ValidationResult> validate(
-            final QuestValidationContext context) {
-
-        final QuestConfig quest = context.quest();
-        final List<ValidationResult> errors = new ArrayList<>();
-
-        final List<ObjectiveConfig> objectives = quest.getObjectives();
-
-        check(errors,
-                CollectionUtils.isEmpty(objectives),
-                quest,
-                ObjectiveValidationMessages.questHasNoObjectives()
-        );
-
-        if (CollectionUtils.isEmpty(objectives)) {
-            return errors;
-        }
-
-        for (ObjectiveConfig objective : objectives) {
-            if (objective == null) {
-                errors.add(new ValidationResult(quest.getName(), "Objective must not be null"));
-                continue;
-            }
-            check(errors,
-                    StringUtils.isBlank(objective.getKey()),
-                    quest,
-                    ObjectiveValidationMessages.objectiveHasNoKey()
-            );
-
-            check(errors,
-                    StringUtils.isEmpty(objective.getTitle()),
-                    quest,
-                    ObjectiveValidationMessages.objectiveHasNoTitle()
-            );
-
-            check(errors, objective.getType() == null, quest,
-                    "Objective '" + objective.getKey() + "' must define type");
-            if (objective.getType() == ObjectiveType.DELIVERY) {
-                check(errors, StringUtils.isBlank(objective.getNpc()), quest,
-                        ObjectiveValidationMessages.deliveryHasNoNpc(objective.getKey()));
-                check(errors, StringUtils.isBlank(objective.getItem()), quest,
-                        ObjectiveValidationMessages.deliveryHasNoItem(objective.getKey()));
-                check(errors, objective.getTarget() != null, quest,
-                        ObjectiveValidationMessages.objectiveHasUnexpectedField(objective.getKey(), "target"));
-            } else if (objective.getType() == ObjectiveType.BLOCK_BREAK) {
-                boolean hasTarget = objective.getTarget() != null;
-                boolean hasTag = objective.getTag() != null;
-                check(errors, hasTarget == hasTag, quest,
-                        "Objective '" + objective.getKey() + "' must define exactly one of target or tag");
-                check(errors, hasTarget && StringUtils.isBlank(objective.getTarget()), quest,
-                        ObjectiveValidationMessages.objectiveHasNoTarget(objective.getKey()));
-                check(errors, hasTag && StringUtils.isBlank(objective.getTag()), quest,
-                        "Objective '" + objective.getKey() + "' tag must not be blank");
+    public void validate(QuestValidationContext context, ConfigProblems problems) {
+        problems.eachRequired("objectives", context.quest().getObjectives(), (path, objective) -> {
+            problems.notBlank(path + ".key", objective.getKey());
+            problems.notBlank(path + ".title", objective.getTitle());
+            problems.required(path + ".amount", objective.getAmount(), "must be positive", amount -> amount > 0);
+            if (objective.getType() == null) {
+                problems.add(path + ".type", "is required");
             } else {
-                check(errors, StringUtils.isBlank(objective.getTarget()), quest,
-                        ObjectiveValidationMessages.objectiveHasNoTarget(objective.getKey()));
+                validateTypeFields(path, objective, problems);
             }
-            if (objective.getType() != ObjectiveType.BLOCK_BREAK) {
-                check(errors, objective.getTag() != null, quest,
-                        ObjectiveValidationMessages.objectiveHasUnexpectedField(objective.getKey(), "tag"));
-            }
-            if (objective.getType() != ObjectiveType.DELIVERY) {
-                check(errors, objective.getNpc() != null, quest,
-                        ObjectiveValidationMessages.objectiveHasUnexpectedField(objective.getKey(), "npc"));
-                check(errors, objective.getItem() != null, quest,
-                        ObjectiveValidationMessages.objectiveHasUnexpectedField(objective.getKey(), "item"));
-            }
-
-            check(errors,
-                    objective.getAmount() < 1,
-                    quest,
-                    ObjectiveValidationMessages
-                            .objectiveAmountMustBeGreaterThanZero(
-                                    objective.getKey()
-                            )
-            );
-        }
-
-        return errors;
+        });
     }
 
-    private void check(
-            final List<ValidationResult> errors,
-            final boolean invalid,
-            final QuestConfig quest,
-            final String message) {
-
-        if (invalid) {
-            errors.add(new ValidationResult(
-                    quest.getName(),
-                    message
-            ));
+    private static void validateTypeFields(String path, ObjectiveConfig objective, ConfigProblems problems) {
+        ObjectiveType type = objective.getType();
+        String target = objective.getTarget();
+        String tag = objective.getTag();
+        switch (type) {
+            case DELIVERY -> {
+                problems.notBlank(path + ".npc", objective.getNpc());
+                problems.notBlank(path + ".item", objective.getItem());
+                mustBeUnset(path + ".target", target, type, problems);
+                mustBeUnset(path + ".tag", tag, type, problems);
+            }
+            case BLOCK_BREAK -> {
+                problems.check((target == null) != (tag == null), path, "needs exactly one of target or tag");
+                if (target != null) {
+                    problems.notBlank(path + ".target", target);
+                }
+                if (tag != null) {
+                    problems.notBlank(path + ".tag", tag);
+                }
+            }
+            case ENTITY_KILL, DISCOVER_STRUCTURE -> {
+                problems.notBlank(path + ".target", target);
+                mustBeUnset(path + ".tag", tag, type, problems);
+            }
         }
+        if (type != ObjectiveType.DELIVERY) {
+            mustBeUnset(path + ".npc", objective.getNpc(), type, problems);
+            mustBeUnset(path + ".item", objective.getItem(), type, problems);
+        }
+    }
+
+    private static void mustBeUnset(String path, String value, ObjectiveType type, ConfigProblems problems) {
+        problems.check(value == null, path, "must not be set for " + type);
     }
 }

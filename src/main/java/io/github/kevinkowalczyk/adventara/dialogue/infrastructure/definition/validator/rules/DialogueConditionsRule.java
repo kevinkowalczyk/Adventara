@@ -64,7 +64,8 @@ public class DialogueConditionsRule implements DialogueValidationRule {
         Set<String> seen = new HashSet<>();
         problems.each(path, skills, (where, skill) -> {
             if (problems.constant(where + ".type", SkillType.class, skill.getType()) != null) {
-                problems.check(seen.add(skill.getType()), where + ".type", "is used more than once: " + skill.getType());
+                problems.check(seen.add(skill.getType()), where + ".type",
+                        "is used more than once: " + skill.getType());
             }
             problems.required(where + ".level", skill.getLevel(), "must be positive", level -> level > 0);
         });

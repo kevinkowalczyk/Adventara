@@ -21,8 +21,4 @@ public record QuestValidationContext(
         Set<String> npcIds,
         Set<String> rewardItemIds
 ) {
-
-    public String questId() {
-        return quest.getId();
-    }
 }

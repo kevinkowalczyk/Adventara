@@ -1,12 +1,12 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RequirementConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import java.util.List;
 import java.util.Set;
@@ -40,11 +40,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -53,11 +52,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of());
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -72,21 +70,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementHasNoType()
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].type' is required");
         }
     }
 
@@ -103,11 +90,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -122,23 +108,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineSkill(
-                                                        RequirementType.QUEST
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].skill' must not be set for QUEST");
         }
 
         @Test
@@ -152,23 +125,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineNpc(
-                                                        RequirementType.QUEST
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].npc' must not be set for QUEST");
         }
 
         @Test
@@ -182,23 +142,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineLevel(
-                                                        RequirementType.QUEST
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].level' must not be set for QUEST");
         }
     }
 
@@ -216,65 +163,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
-        }
-
-        @Test
-        void reportsAMissingSkill() {
-            // Arrange
-            RequirementConfig requirement = new RequirementConfig();
-            requirement.setType(RequirementType.SKILL);
-            requirement.setLevel(5);
-
-            questA.setRequirements(List.of(requirement));
-
-            // Act
-            List<ValidationResult> errors = validate();
-
-            // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .skillRequirementMustDefineSkill()
-                                );
-                    });
-        }
-
-        @Test
-        void reportsAMissingLevel() {
-            // Arrange
-            RequirementConfig requirement = new RequirementConfig();
-            requirement.setType(RequirementType.SKILL);
-            requirement.setSkill(SkillType.COMBAT);
-
-            questA.setRequirements(List.of(requirement));
-
-            // Act
-            List<ValidationResult> errors = validate();
-
-            // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .skillRequirementMustDefineLevel()
-                                );
-                    });
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -289,23 +181,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineQuest(
-                                                        RequirementType.SKILL
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].quest' must not be set for SKILL");
         }
 
         @Test
@@ -320,23 +199,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineNpc(
-                                                        RequirementType.SKILL
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].npc' must not be set for SKILL");
         }
     }
 
@@ -353,11 +219,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -371,23 +236,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineQuest(
-                                                        RequirementType.TALK_TO_NPC
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].quest' must not be set for TALK_TO_NPC");
         }
 
         @Test
@@ -401,23 +253,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineSkill(
-                                                        RequirementType.TALK_TO_NPC
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].skill' must not be set for TALK_TO_NPC");
         }
 
         @Test
@@ -431,23 +270,10 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineLevel(
-                                                        RequirementType.TALK_TO_NPC
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[1].level' must not be set for TALK_TO_NPC");
         }
     }
 
@@ -467,32 +293,13 @@ class RequirementTypeRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(3)
-                    .extracting(ValidationResult::message)
-                    .containsExactlyInAnyOrder(
-                            RequirementValidationMessages
-                                    .requirementMustNotDefineSkill(
-                                            RequirementType.QUEST
-                                    ),
-                            RequirementValidationMessages
-                                    .requirementMustNotDefineNpc(
-                                            RequirementType.QUEST
-                                    ),
-                            RequirementValidationMessages
-                                    .requirementMustNotDefineLevel(
-                                            RequirementType.QUEST
-                                    )
-                    );
-
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo(QUEST_A)
-                    );
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'requirements[1].skill' must not be set for QUEST",
+                    "'requirements[1].npc' must not be set for QUEST",
+                    "'requirements[1].level' must not be set for QUEST");
         }
 
         @Test
@@ -513,27 +320,14 @@ class RequirementTypeRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        RequirementValidationMessages
-                                                .requirementMustNotDefineSkill(
-                                                        RequirementType.QUEST
-                                                )
-                                );
-                    });
+            assertThat(errors).containsExactly("'requirements[2].skill' must not be set for QUEST");
         }
     }
 
-    private List<ValidationResult> validate() {
+    private List<String> validate() {
         QuestValidationContext context = new QuestValidationContext(
                 questA,
                 List.of(questA),
@@ -541,6 +335,8 @@ class RequirementTypeRuleTest {
                 Set.of(), Set.of()
         );
 
-        return rule.validate(context);
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(context, problems);
+        return problems.lines();
     }
 }

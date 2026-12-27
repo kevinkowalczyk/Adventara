@@ -1,25 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules;
 
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionValidator;
 
-import java.util.List;
-
-/**
- * Defines a single validation rule for quests.
- *
- * <p>Each rule is responsible for one specific aspect of quest validation
- * and may report one or more validation errors.</p>
- */
-public interface QuestValidationRule {
-
-    /**
-     * Validates the current quest against this rule.
-     *
-     * @param context the validation context containing the current quest
-     *                and shared validation data
-     * @return all validation errors found by this rule
-     */
-    List<ValidationResult> validate(QuestValidationContext context);
-
+/** Checks one aspect of a quest. {@code QuestValidator} picks up every rule that is a Spring bean. */
+public interface QuestValidationRule extends DefinitionValidator<QuestValidationContext> {
 }

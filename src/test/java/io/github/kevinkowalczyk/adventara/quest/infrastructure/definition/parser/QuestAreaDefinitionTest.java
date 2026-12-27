@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
@@ -7,7 +9,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKil
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
 import java.io.ByteArrayInputStream;
@@ -36,7 +37,7 @@ class QuestAreaDefinitionTest {
                 QuestConfig config = parser.parse(input);
 
                 // Act
-                var errors = areaRule.validate(context(config));
+                var errors = validate(areaRule, config);
                 var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
 
                 // Assert
@@ -77,11 +78,10 @@ class QuestAreaDefinitionTest {
                         type: ENTITY_KILL
                         target: minecraft:zombie
                     """);
-            var context = context(config);
 
             // Act
-            var errors = areaRule.validate(context);
-            var targetErrors = uniqueTargetRule.validate(context);
+            var errors = validate(areaRule, config);
+            var targetErrors = validate(uniqueTargetRule, config);
             var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
 
             // Assert
@@ -121,11 +121,10 @@ class QuestAreaDefinitionTest {
                     """.formatted(area.equals("{}") ? "" : area));
 
             // Act
-            var errors = areaRule.validate(context(config));
+            var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .anyMatch(message -> message.contains(field));
+            assertThat(errors).anyMatch(message -> message.contains(field));
         }
 
         @ParameterizedTest
@@ -147,11 +146,10 @@ class QuestAreaDefinitionTest {
                     """.formatted(type, target));
 
             // Act
-            var errors = areaRule.validate(context(config));
+            var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).extracting(ValidationResult::message)
-                    .containsExactly("Objective 'invalid': area is only supported for entity kill targets");
+            assertThat(errors).containsExactly("'objectives[1].area' is only supported for ENTITY_KILL");
         }
 
         @Test
@@ -159,11 +157,11 @@ class QuestAreaDefinitionTest {
             // Arrange
             QuestConfig missingObjectives = new QuestConfig();
             missingObjectives.setObjectives(null);
-            QuestConfig unscoped = parse("objectives:\n  - type: ENTITY_KILL\n    target: minecraft:zombie\n  - null");
+            QuestConfig unscoped = parse("objectives:\n  - type: ENTITY_KILL\n    target: minecraft:zombie");
 
             // Act
-            var missingErrors = areaRule.validate(context(missingObjectives));
-            var unscopedErrors = areaRule.validate(context(unscoped));
+            var missingErrors = validate(areaRule, missingObjectives);
+            var unscopedErrors = validate(areaRule, unscoped);
 
             // Assert
             assertThat(missingErrors).isEmpty();
@@ -176,7 +174,9 @@ class QuestAreaDefinitionTest {
                 yaml.getBytes(StandardCharsets.UTF_8)));
     }
 
-    private QuestValidationContext context(QuestConfig config) {
-        return new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of());
+    private static List<String> validate(QuestValidationRule rule, QuestConfig config) {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of()), problems);
+        return problems.lines();
     }
 }

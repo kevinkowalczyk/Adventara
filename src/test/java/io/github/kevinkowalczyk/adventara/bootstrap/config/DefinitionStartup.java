@@ -49,8 +49,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry.QuestRegistryImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidatorImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
@@ -114,8 +113,8 @@ record DefinitionStartup(
                 new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(), new RequirementTypeRule(),
                 new RequirementValidationRule(), new UniqueNpcRequirementRule(), new RewardsRule());
         var loadedQuests = new QuestRegistryImpl(npcs, new YamlQuestLoaderImpl(new YamlQuestParserImpl(), dataFolder),
-                new QuestValidatorImpl(questRules), app.questResourceNames(dataFolder, defaults),
-                new CyclicDependencyValidatorImpl(), new QuestMapper(new ObjectiveFactory(), new RequirementFactory()),
+                new QuestValidator(questRules), app.questResourceNames(dataFolder, defaults),
+                new QuestMapper(new ObjectiveFactory(), new RequirementFactory()),
                 rewards).loadValidatedQuests();
         var questCatalog = InMemoryQuestDefinitions.catalogOf(loadedQuests);
         var campaigns = new YamlCampaignRepositoryImpl(

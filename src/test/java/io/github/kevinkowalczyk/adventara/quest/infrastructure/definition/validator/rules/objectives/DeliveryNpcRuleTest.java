@@ -1,12 +1,12 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
 import java.util.List;
 import java.util.Set;
@@ -23,7 +23,7 @@ class DeliveryNpcRuleTest {
         @Test
         void acceptsADeliveryToAConfiguredNpc() {
             // Act
-            List<ValidationResult> errors = validate(objective(ObjectiveType.DELIVERY, "miner"), Set.of("miner"));
+            List<String> errors = validate(objective(ObjectiveType.DELIVERY, "miner"), Set.of("miner"));
 
             // Assert
             assertThat(errors).isEmpty();
@@ -32,20 +32,19 @@ class DeliveryNpcRuleTest {
         @Test
         void rejectsADeliveryToAnUnknownNpc() {
             // Act
-            List<ValidationResult> withOtherNpcs = validate(objective(ObjectiveType.DELIVERY, "ghost"), Set.of("miner"));
-            List<ValidationResult> withoutNpcs = validate(objective(ObjectiveType.DELIVERY, "ghost"), Set.of());
+            List<String> withOtherNpcs = validate(objective(ObjectiveType.DELIVERY, "ghost"), Set.of("miner"));
+            List<String> withoutNpcs = validate(objective(ObjectiveType.DELIVERY, "ghost"), Set.of());
 
             // Assert
-            assertThat(withOtherNpcs).singleElement().extracting(ValidationResult::message).asString()
-                    .contains("bring_ore").contains("ghost");
+            assertThat(withOtherNpcs).containsExactly("'objectives[1].npc' does not exist: ghost");
             assertThat(withoutNpcs).isEqualTo(withOtherNpcs);
         }
 
         @Test
         void leavesMissingNpcsAndOtherObjectivesToTheirRules() {
             // Act
-            List<ValidationResult> withoutNpc = validate(objective(ObjectiveType.DELIVERY, " "), Set.of());
-            List<ValidationResult> noDelivery = validate(objective(ObjectiveType.ENTITY_KILL, "ghost"), Set.of());
+            List<String> withoutNpc = validate(objective(ObjectiveType.DELIVERY, " "), Set.of());
+            List<String> noDelivery = validate(objective(ObjectiveType.ENTITY_KILL, "ghost"), Set.of());
 
             // Assert
             assertThat(withoutNpc).isEmpty();
@@ -53,11 +52,13 @@ class DeliveryNpcRuleTest {
         }
     }
 
-    private List<ValidationResult> validate(ObjectiveConfig objective, Set<String> npcIds) {
+    private List<String> validate(ObjectiveConfig objective, Set<String> npcIds) {
         QuestConfig quest = new QuestConfig();
         quest.setName("Ore for the Forge");
         quest.setObjectives(List.of(objective));
-        return rule.validate(new QuestValidationContext(quest, List.of(quest), Set.of(), npcIds, Set.of()));
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(new QuestValidationContext(quest, List.of(quest), Set.of(), npcIds, Set.of()), problems);
+        return problems.lines();
     }
 
     private static ObjectiveConfig objective(ObjectiveType type, String npc) {
