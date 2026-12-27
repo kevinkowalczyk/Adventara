@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Rejects duplicate unrestricted targets within one quest. Area-scoped kill objectives and deliveries may
- * repeat a target because each carries its own area or NPC; {@code VISIT_LOCATION} rejects duplicate areas.
+ * repeat a target because each carries its own area or item; {@code VISIT_LOCATION} rejects duplicate areas
+ * and {@code TALK_TO_NPC} rejects duplicate NPCs.
  */
 @Component
 public class ObjectivesUniqueTargetRule implements QuestValidationRule {
@@ -43,6 +44,9 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
         if (objective.getType() == ObjectiveType.VISIT_LOCATION) {
             return objective.getArea() != null;
         }
+        if (objective.getType() == ObjectiveType.TALK_TO_NPC) {
+            return objective.getNpc() != null;
+        }
         if (objective.getArea() != null) {
             return false;
         }
@@ -58,19 +62,23 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
     /** Separates actions and distinguishes exact keys from tag membership. */
     private static TargetIdentity identity(ObjectiveConfig objective) {
         if (objective.getType() == ObjectiveType.COMPLETE_ENCOUNTER) {
-            return new TargetIdentity(objective.getType(), null, null, objective.getEncounter(), null, null);
+            return new TargetIdentity(objective.getType(), null, null, objective.getEncounter(), null, null, null);
         }
         if (objective.getType() == ObjectiveType.CRAFT_ITEM) {
-            return new TargetIdentity(objective.getType(), null, null, null, objective.getItem(), null);
+            return new TargetIdentity(objective.getType(), null, null, null, objective.getItem(), null, null);
         }
         if (objective.getType() == ObjectiveType.VISIT_LOCATION) {
-            return new TargetIdentity(objective.getType(), null, null, null, null, objective.getArea());
+            return new TargetIdentity(objective.getType(), null, null, null, null, objective.getArea(), null);
         }
-        return new TargetIdentity(objective.getType(), objective.getTarget(), objective.getTag(), null, null, null);
+        if (objective.getType() == ObjectiveType.TALK_TO_NPC) {
+            return new TargetIdentity(objective.getType(), null, null, null, null, null, objective.getNpc());
+        }
+        return new TargetIdentity(
+                objective.getType(), objective.getTarget(), objective.getTag(), null, null, null, null);
     }
 
     private record TargetIdentity(
-            ObjectiveType type, String target, String tag, String encounter, String item, String area) {
+            ObjectiveType type, String target, String tag, String encounter, String item, String area, String npc) {
 
         String field() {
             if (encounter != null) {
@@ -81,6 +89,9 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
             }
             if (area != null) {
                 return "area";
+            }
+            if (npc != null) {
+                return "npc";
             }
             return target != null ? "target" : "tag";
         }
@@ -94,6 +105,9 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
             }
             if (area != null) {
                 return area;
+            }
+            if (npc != null) {
+                return npc;
             }
             return target != null ? target : tag;
         }
