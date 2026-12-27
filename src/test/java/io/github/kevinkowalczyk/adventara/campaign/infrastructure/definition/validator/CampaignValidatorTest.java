@@ -58,8 +58,8 @@ class CampaignValidatorTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "Campaign: <unknown> - id: must not be blank (name: Nameless)",
-                    "Campaign: story - id: is used by more than one campaign");
+                    "<unknown>: 'id' must not be blank",
+                    "story: 'id' is used by more than one campaign");
         }
     }
 
@@ -70,17 +70,17 @@ class CampaignValidatorTest {
         void mustExistAndNotBeBlank() {
             // Act & Assert
             assertThat(validate("id: story\nquests: [first, missing, ' ', null]")).containsExactly(
-                    "Campaign: story - quests[2]: quest does not exist: missing",
-                    "Campaign: story - quests[3]: must not be blank",
-                    "Campaign: story - quests[4]: must not be blank");
+                    "story: 'quests[2]' does not exist: missing",
+                    "story: 'quests[3]' must not be blank",
+                    "story: 'quests[4]' must not be empty");
         }
 
         @Test
         void belongToOneCampaignOnce() {
             // Act & Assert
             assertThat(validate("id: story\nquests: [first, first]", "id: sequel\nquests: [first]")).containsExactly(
-                    "Campaign: story - quests[2]: quest is listed more than once: first",
-                    "Campaign: sequel - quests[1]: quest 'first' already belongs to campaign story");
+                    "story: 'quests[2]' is listed more than once: first",
+                    "sequel: 'quests[1]' already belongs to campaign story: first");
         }
     }
 
@@ -96,8 +96,8 @@ class CampaignValidatorTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "Campaign: story - completion.final-quest: must be one of the campaign's quests: second",
-                    "Campaign: sequel - completion.final-quest: must not be blank");
+                    "story: 'completion.final-quest' must be one of the campaign's quests: second",
+                    "sequel: 'completion.final-quest' must not be blank");
         }
     }
 
@@ -118,13 +118,13 @@ class CampaignValidatorTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "Campaign: story - requirements[1].type: is unknown: REACH_LEVEL (valid: [CAMPAIGN_COMPLETED])",
-                    "Campaign: story - requirements[1].campaign: campaign does not exist: missing",
-                    "Campaign: story - requirements[2].type: is unknown: null (valid: [CAMPAIGN_COMPLETED])",
-                    "Campaign: story - requirements[2].campaign: must not be blank",
-                    "Campaign: story - requirements[3]: must not be empty",
-                    "Campaign: story - next-campaigns[1]: campaign does not exist: unknown",
-                    "Campaign: story - next-campaigns[2]: must not be blank");
+                    "story: 'requirements[1].type' is unknown: REACH_LEVEL (valid: [CAMPAIGN_COMPLETED])",
+                    "story: 'requirements[1].campaign' does not exist: missing",
+                    "story: 'requirements[2].type' must not be blank",
+                    "story: 'requirements[2].campaign' must not be blank",
+                    "story: 'requirements[3]' must not be empty",
+                    "story: 'next-campaigns[1]' does not exist: unknown",
+                    "story: 'next-campaigns[2]' must not be blank");
         }
 
         @Test
@@ -135,9 +135,9 @@ class CampaignValidatorTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "Campaign: a - requirements: can never be met because the required campaigns form a cycle",
-                    "Campaign: b - requirements: can never be met because the required campaigns form a cycle",
-                    "Campaign: self - requirements: can never be met because the required campaigns form a cycle");
+                    "a: 'requirements' can never be met because the required campaigns form a cycle",
+                    "b: 'requirements' can never be met because the required campaigns form a cycle",
+                    "self: 'requirements' can never be met because the required campaigns form a cycle");
         }
 
         @Test
@@ -156,6 +156,6 @@ class CampaignValidatorTest {
                 .map(yaml -> new YamlCampaignParserImpl()
                         .parse(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8))))
                 .toList();
-        return validator.validateAll(campaigns, QUESTS).stream().map(Object::toString).toList();
+        return validator.validateAll(campaigns, QUESTS).lines();
     }
 }

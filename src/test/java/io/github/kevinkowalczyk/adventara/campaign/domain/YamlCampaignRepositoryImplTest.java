@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.domain;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -106,7 +107,7 @@ class YamlCampaignRepositoryImplTest {
             // Assert
             assertThat(thrown)
                     .as("a quest must belong to at most one campaign")
-                    .isInstanceOf(CampaignException.class)
+                    .isInstanceOf(InvalidDefinitionException.class)
                     .hasMessageContaining("already belongs to campaign " + FIRST_CAMPAIGN_ID);
         }
 
