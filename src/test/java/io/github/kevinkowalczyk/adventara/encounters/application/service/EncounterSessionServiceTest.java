@@ -86,7 +86,7 @@ class EncounterSessionServiceTest {
             var started = service.start(playerId, NpcId.of("farmer"), EncounterId.of("rescue")).toCompletableFuture();
 
             // Act
-            service.shutdown();
+            service.close();
             pendingSpawn.complete(firstEntityId);
 
             // Assert

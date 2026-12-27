@@ -1,5 +1,10 @@
 package io.github.kevinkowalczyk.adventara.bootstrap;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import io.github.kevinkowalczyk.adventara.encounters.application.service.EncounterSessionService;
+import io.github.kevinkowalczyk.adventara.notification.application.service.CampaignTransitionNotificationService;
+import org.springframework.context.support.GenericApplicationContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.QuestPlayerLoadParticipantAdapter;
 import io.github.kevinkowalczyk.adventara.playerdata.application.port.outbound.PlayerLoadParticipant;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.CampaignPlayerLoadParticipantAdapter;
@@ -71,5 +76,24 @@ class ApplicationWiringSmokeTest {
 
         // Assert
         assertThat(beans).hasSameSizeAs(INBOUND_PORTS).doesNotContainNull();
+    }
+
+    /** The core has no {@code @PreDestroy}; its services rely on Spring closing {@link AutoCloseable} beans. */
+    @Test
+    void springClosesCoreServicesWithTheContext() {
+        // Arrange
+        EncounterSessionService encounters = mock(EncounterSessionService.class);
+        CampaignTransitionNotificationService notifications = mock(CampaignTransitionNotificationService.class);
+        var closing = new GenericApplicationContext();
+        closing.registerBean(EncounterSessionService.class, () -> encounters);
+        closing.registerBean(CampaignTransitionNotificationService.class, () -> notifications);
+        closing.refresh();
+
+        // Act
+        closing.close();
+
+        // Assert
+        verify(encounters).close();
+        verify(notifications).close();
     }
 }

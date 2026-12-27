@@ -247,6 +247,21 @@ application/adapter boundaries, and cache and persistence responsibilities.
 The checks import production classes only; test doubles may implement ports wherever
 they are useful to tests.
 
+## What the core may use
+
+`CoreDependencyRulesTest` lists every package that the `domain` and `application` packages of all features may use.
+Everything else fails the build, so a library or Bukkit/Paper cannot slip in by accident:
+
+| Layer         | Allowed                                                                                     |
+|---------------|---------------------------------------------------------------------------------------------|
+| `domain`      | Java, Lombok (including its SLF4J logger), other `domain` packages and `DebuggableEvent`       |
+| `application` | The same, plus Spring, other `application` packages, `PlatformTaskScheduler`, `TaskHandle`, `GuiTextFormat` and `playerdata.lifecycle` |
+
+A service that needs cleanup implements `AutoCloseable` instead of using `@PreDestroy`: Spring calls `close()` on such a
+bean at the same point of the shutdown. The only library exception is `blocktracker.domain.TrackedChunk`, which may use fastutil's primitive int sets.
+A new feature is covered without any change. To use something new in the core, prefer an outbound port with an adapter;
+extend the list only on purpose.
+
 ## Dependencies between features
 
 `FeatureDependencyRulesTest` keeps the dependencies between features in one direction, without exceptions:

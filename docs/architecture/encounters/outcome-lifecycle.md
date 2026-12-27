@@ -139,7 +139,7 @@ data. No database work runs under the cache-generation guard.
 `PlayerSessionEndParticipant` and waits
 for result application before persistence snapshots. It does not wait for entity
 removal. The session coordinator depends on the result listener, which therefore
-remains registered while results are emitted. The coordinator's own `@PreDestroy`
+remains registered while results are emitted. The coordinator's own `close()`
 is an idempotent, nonblocking cleanup fallback. Live plugin unload across Folia
 regions still has the platform limitations described in the
 [testing guide](testing-and-limitations.md).
