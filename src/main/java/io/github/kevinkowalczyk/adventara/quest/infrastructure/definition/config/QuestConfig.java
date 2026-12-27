@@ -40,7 +40,7 @@ public class QuestConfig extends FileDefinitionConfig {
     private static QuestType categoryOf(ObjectiveType type) {
         return switch (type) {
             case ENTITY_KILL, COMPLETE_ENCOUNTER -> QuestType.FIGHTING;
-            case DISCOVER_STRUCTURE, VISIT_LOCATION -> QuestType.EXPLORATION;
+            case DISCOVER_STRUCTURE, VISIT_LOCATION, TALK_TO_NPC -> QuestType.EXPLORATION;
             case BLOCK_BREAK, DELIVERY, CRAFT_ITEM -> QuestType.FARMING;
         };
     }

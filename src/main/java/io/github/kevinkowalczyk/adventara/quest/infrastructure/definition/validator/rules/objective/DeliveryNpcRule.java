@@ -7,7 +7,10 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.Confi
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
-/** A delivery must go to a configured NPC. {@link ObjectivesRule} reports a delivery without any NPC. */
+/**
+ * A delivery or {@code TALK_TO_NPC} objective must refer to a configured NPC. {@link ObjectivesRule}
+ * reports missing NPC IDs.
+ */
 @Component
 public class DeliveryNpcRule implements QuestValidationRule {
 
@@ -15,7 +18,9 @@ public class DeliveryNpcRule implements QuestValidationRule {
     public void validate(QuestValidationContext context, ConfigProblems problems) {
         problems.eachEntry("objectives", context.quest().getObjectives(), (path, key, objective) -> {
             String npc = objective.getNpc();
-            if (objective.getType() == ObjectiveType.DELIVERY && StringUtils.isNotBlank(npc)) {
+            ObjectiveType type = objective.getType();
+            if ((type == ObjectiveType.DELIVERY || type == ObjectiveType.TALK_TO_NPC)
+                    && StringUtils.isNotBlank(npc)) {
                 problems.check(context.npcIds().contains(npc), path + ".npc", "does not exist: " + npc);
             }
         });

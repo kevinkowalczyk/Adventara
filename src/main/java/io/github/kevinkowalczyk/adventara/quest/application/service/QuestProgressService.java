@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
@@ -107,6 +108,12 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
             return;
         }
         recordOnActiveQuests(player, (log, quests) -> log.recordItemCraft(item, amount, quests));
+    }
+
+    @Override
+    public void onNpcTalk(UUID player, NpcId npcId) {
+        Objects.requireNonNull(npcId, "npcId");
+        recordOnActiveQuests(player, (log, quests) -> log.recordNpcTalk(npcId, quests));
     }
 
     /** Hands the definitions of the log's active quests to one recording call, then commits it. */

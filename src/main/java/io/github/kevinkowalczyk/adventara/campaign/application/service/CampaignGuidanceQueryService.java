@@ -36,6 +36,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKil
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -345,6 +346,7 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
             case BlockTagObjective ignored -> Optional.empty();
             case EncounterObjective ignored -> Optional.empty();
             case StructureObjective ignored -> Optional.empty();
+            case TalkToNpcObjective ignored -> Optional.empty();
             case DeliveryObjective ignored -> Optional.empty();
             case CraftItemObjective ignored -> Optional.empty();
         };

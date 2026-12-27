@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -15,6 +16,7 @@ import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
@@ -64,6 +66,7 @@ public class QuestProgress {
             case EncounterObjective ignored -> false;
             case StructureObjective ignored -> false;
             case VisitLocationObjective ignored -> false;
+            case TalkToNpcObjective ignored -> false;
             case DeliveryObjective ignored -> false;
             case CraftItemObjective ignored -> false;
         });
@@ -119,6 +122,13 @@ public class QuestProgress {
             }
         }
         return changed;
+    }
+
+    /** Advances each objective asking for a conversation with the NPC. */
+    public synchronized boolean registerNpcTalk(NpcId npcId, List<Objective> objectives) {
+        Objects.requireNonNull(npcId, "npcId");
+        return advanceMatching(objectives, objective -> objective instanceof TalkToNpcObjective talk
+                && talk.npcId().equals(npcId));
     }
 
     /** Visits each objective once and caps matching progress at the required amount. */

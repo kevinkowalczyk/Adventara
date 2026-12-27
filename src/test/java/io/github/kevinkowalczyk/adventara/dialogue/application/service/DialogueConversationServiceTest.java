@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.events.EncounterStartRequestedEvent;
@@ -18,6 +19,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.FixedDialogueConditionSour
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryDialogueDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDialoguePresenter;
 import io.github.kevinkowalczyk.adventara.testsupport.RecordingDomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueStartResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.LockResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
@@ -82,12 +84,12 @@ class DialogueConversationServiceTest {
     class Start {
 
         @Test
-        void returnsFalseWithoutDialoguesOrAvailableDialogue() {
+        void reportsNoDialogueWithoutDialoguesOrAvailableDialogue() {
             // Act
-            boolean startedWithoutDialogues = service.start(PLAYER, NPC, NONE);
+            DialogueStartResult startedWithoutDialogues = service.start(PLAYER, NPC, NONE);
 
             // Assert
-            assertThat(startedWithoutDialogues).isFalse();
+            assertThat(startedWithoutDialogues).isEqualTo(DialogueStartResult.NO_DIALOGUE);
 
             // Arrange
             definitions.put(NPC, new Dialogue(DialogueId.of("locked"), "start",
@@ -95,10 +97,10 @@ class DialogueConversationServiceTest {
                     List.of(new QuestCondition(QuestId.of("q"), QuestStatus.COMPLETED)), 0));
 
             // Act
-            boolean startedWhenLocked = service.start(PLAYER, NPC, NONE);
+            DialogueStartResult startedWhenLocked = service.start(PLAYER, NPC, NONE);
 
             // Assert
-            assertThat(startedWhenLocked).isFalse();
+            assertThat(startedWhenLocked).isEqualTo(DialogueStartResult.NO_DIALOGUE);
             assertThat(service.isActive(PLAYER)).isFalse();
             assertThat(presenter.views()).isEmpty();
         }
@@ -109,15 +111,29 @@ class DialogueConversationServiceTest {
             givenDialogue(close("Ask"), close("Leave"));
 
             // Act
-            boolean started = service.start(PLAYER, NPC, NONE);
+            DialogueStartResult started = service.start(PLAYER, NPC, NONE);
 
             // Assert
-            assertThat(started).isTrue();
+            assertThat(started).isEqualTo(DialogueStartResult.STARTED);
             assertThat(service.isActive(PLAYER)).isTrue();
             assertThat(presenter.lastView().speakerName()).isEqualTo("Miner Bob");
             assertThat(presenter.lastView().text()).isEqualTo("Hello");
             assertThat(presenter.lastView().choiceTexts()).containsExactly("Ask", "Leave");
             assertThat(presenter.lastView().selectedIndex()).isZero();
+        }
+
+        @Test
+        void startingNeverAcceptsAQuestEvenWithTheConfirmKeyHeld() {
+            // Arrange
+            givenDialogue(new DialogueChoice(
+                    "Accept", null, QuestId.of("offered_quest"), DialogueAction.ACCEPT_QUEST));
+
+            // Act
+            service.start(PLAYER, NPC, JUMP);
+
+            // Assert
+            assertThat(service.isActive(PLAYER)).isTrue();
+            verifyNoInteractions(quests, questMenu);
         }
 
         @Test
@@ -159,16 +175,16 @@ class DialogueConversationServiceTest {
         }
 
         @Test
-        void reportsHandledWithoutSessionWhenThePlayerIsUnavailable() {
+        void reportsBlockedWithoutSessionWhenThePlayerIsUnavailable() {
             // Arrange
             givenDialogue(close("Leave"));
             lock.nextResult(LockResult.PLAYER_UNAVAILABLE);
 
             // Act
-            boolean handled = service.start(PLAYER, NPC, NONE);
+            DialogueStartResult result = service.start(PLAYER, NPC, NONE);
 
             // Assert
-            assertThat(handled).isTrue();
+            assertThat(result).isEqualTo(DialogueStartResult.BLOCKED);
             assertThat(service.isActive(PLAYER)).isFalse();
             assertThat(presenter.cannotStartCount()).isZero();
             assertThat(presenter.views()).isEmpty();
@@ -181,10 +197,10 @@ class DialogueConversationServiceTest {
             lock.nextResult(LockResult.REFUSED);
 
             // Act
-            boolean handled = service.start(PLAYER, NPC, NONE);
+            DialogueStartResult result = service.start(PLAYER, NPC, NONE);
 
             // Assert
-            assertThat(handled).isTrue();
+            assertThat(result).isEqualTo(DialogueStartResult.BLOCKED);
             assertThat(service.isActive(PLAYER)).isFalse();
             assertThat(presenter.cannotStartCount()).isEqualTo(1);
             assertThat(presenter.views()).isEmpty();

@@ -15,7 +15,7 @@ QuestConfig / StartConfig / RequiresConfig / ObjectiveConfig / RewardsConfig
 QuestMapper ── availability, category and requirements
    └── ObjectiveFactory ──► BlockObjective / BlockTagObjective / EntityKillObjective /
                             EncounterObjective / StructureObjective / VisitLocationObjective /
-                            DeliveryObjective / CraftItemObjective
+                            TalkToNpcObjective / DeliveryObjective / CraftItemObjective
    ▼
 Quest domain objects
 ```
@@ -59,22 +59,26 @@ valid domain quest.
 ## Factories and runtime types
 
 `ObjectiveFactory` maps explicit `BLOCK_BREAK`, `ENTITY_KILL`,
-`COMPLETE_ENCOUNTER`, `DISCOVER_STRUCTURE`, `VISIT_LOCATION`, `DELIVERY` and `CRAFT_ITEM`
-actions to their typed records. A block action requires exactly one of raw `target` or `tag`;
-other action types reject tags. `EncounterObjectiveRule` validates `encounter`
-references through `EncounterCatalogQuery`, and `ObjectivesRule` restricts
-`COMPLETE_ENCOUNTER` and `VISIT_LOCATION` to `amount: 1`. There is no default action or
-legacy progress model. `ObjectiveSourceRule` checks canonical keys and registered block tags
-through the application-owned `GameplaySourceCatalog`, and checks crafted item keys
-against `RewardItemTypeCatalog`; discovery validates the supported `StructureType`.
-Only validated values become `BlockKey`, `EnemyKey`, `BlockTagKey` or `ItemKey`
-objects. `ObjectiveFactory` resolves an `area` id through the shared `AreaCatalog`
-into a `QuestArea`. `VISIT_LOCATION` requires `area` and uses `LocationVisitService` to keep an
-in-memory index of players with open visit objectives, so movement of other players costs one map
-lookup. For the rest, only positions inside an area of their open visit quests reach the progress
-recorder. `QuestLocationProgressListener` forwards block-changing movement, teleports,
-world changes and respawns, while `LocationVisitEventListener` handles login, logout,
-quest activation, status transitions and progress updates using `PlayerPositionSource`.
+`COMPLETE_ENCOUNTER`, `DISCOVER_STRUCTURE`, `VISIT_LOCATION`, `TALK_TO_NPC`, `DELIVERY` and
+`CRAFT_ITEM` actions to their typed records. A block action requires exactly one of raw `target`
+or `tag`; other action types reject tags. `EncounterObjectiveRule` validates `encounter`
+references through `EncounterCatalogQuery`, and `ObjectivesRule` restricts `COMPLETE_ENCOUNTER`,
+`VISIT_LOCATION` and `TALK_TO_NPC` to `amount: 1`. There is no default action or legacy progress
+model. `ObjectiveSourceRule` checks canonical keys and registered block tags through the
+application-owned `GameplaySourceCatalog`, and checks crafted item keys against
+`RewardItemTypeCatalog`; discovery validates the supported `StructureType`. Only validated values
+become `BlockKey`, `EnemyKey`, `BlockTagKey` or `ItemKey` objects. `ObjectiveFactory` resolves an
+`area` id through the shared `AreaCatalog` into a `QuestArea`. `VISIT_LOCATION` requires `area`
+and uses `LocationVisitService` to keep an in-memory index of players with open visit objectives,
+so movement of other players costs one map lookup. For the rest, only positions inside an area of
+their open visit quests reach the progress recorder. `QuestLocationProgressListener` forwards
+block-changing movement, teleports, world changes and respawns, while
+`LocationVisitEventListener` handles login, logout, quest activation, status transitions and
+progress updates using `PlayerPositionSource`. `TALK_TO_NPC` requires a configured `npc`
+(validated by `DeliveryNpcRule`). `NpcListener` reports the talk to `QuestProgressRecorder` within the
+click itself: right after `DialogueConversationUseCase.start` returned `STARTED`, or before it opens
+the fallback quest menu. A quest offered in that interaction can only be accepted by later input, so
+it is not active yet and is never credited. A `BLOCKED` start counts nothing.
 
 `QuestMapper` translates the rest of the file into the domain model:
 

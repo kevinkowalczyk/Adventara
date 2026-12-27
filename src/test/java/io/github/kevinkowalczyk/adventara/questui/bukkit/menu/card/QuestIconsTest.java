@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
@@ -16,6 +17,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import java.util.List;
@@ -66,6 +68,19 @@ class QuestIconsTest {
 
             // Assert
             assertThat(iconKey).isEqualTo("minecraft:compass");
+        }
+
+        @Test
+        void representsTalkToNpcWithAWritableBook() {
+            // Arrange
+            Quest quest = questWithObjectives(new TalkToNpcObjective(
+                    ObjectiveKey.of("warn_bram"), "Warn Bram", NpcId.of("miner")));
+
+            // Act
+            String iconKey = QuestIcons.iconKey(quest);
+
+            // Assert
+            assertThat(iconKey).isEqualTo("minecraft:writable_book");
         }
 
         @Test

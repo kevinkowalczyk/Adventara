@@ -12,6 +12,7 @@ der ausdrücklich angegebene `type` des einzelnen Objectives.
 | `COMPLETE_ENCOUNTER` | `encounter` mit einer Encounter-ID | `morwens_end` |
 | `DISCOVER_STRUCTURE` | `target` mit einem unterstützten Strukturtyp | `VILLAGE` |
 | `VISIT_LOCATION` | `area` mit einer ID aus `areas.yml` | `old_watchtower` |
+| `TALK_TO_NPC` | `npc` mit einer ID aus `npcs.yml` | `miner` |
 | `DELIVERY` | `npc` und `item` | `miner` und `oak_log` |
 | `CRAFT_ITEM` | `item` mit einem Gegenstandsschlüssel | `minecraft:iron_pickaxe` |
 

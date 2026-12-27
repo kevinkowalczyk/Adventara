@@ -1,6 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -47,6 +48,15 @@ public interface QuestProgressRecorder {
      * @param position reached world and horizontal coordinates
      */
     void onLocationVisit(UUID player, WorldPosition position);
+
+    /**
+     * Counts one conversation for {@code TALK_TO_NPC} objectives of quests that are active right now.
+     * Callers must report it when the conversation opens, before the player can accept a quest in it.
+     *
+     * @param player player who talks to the NPC
+     * @param npcId NPC the player talks to
+     */
+    void onNpcTalk(UUID player, NpcId npcId);
 
     /**
      * Adds handed-in items to one objective, capped at its required amount.

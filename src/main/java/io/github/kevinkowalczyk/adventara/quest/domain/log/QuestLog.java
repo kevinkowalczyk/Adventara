@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ObjectiveProgressMilestoneEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestActivatedEvent;
@@ -375,6 +376,16 @@ public final class QuestLog {
             return false;
         }
         return advanceActive(quests, (quest, tracker) -> tracker.registerItemCraft(item, amount, quest.objectives()));
+    }
+
+    /**
+     * Counts one conversation with an NPC for every given quest that is active in this log.
+     *
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean recordNpcTalk(NpcId npcId, Collection<Quest> quests) {
+        Objects.requireNonNull(npcId, "npcId");
+        return advanceActive(quests, (quest, tracker) -> tracker.registerNpcTalk(npcId, quest.objectives()));
     }
 
     /**

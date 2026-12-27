@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueStartResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.session.DialogueInput;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
@@ -12,14 +13,14 @@ public final class RecordingDialogueConversationUseCase implements DialogueConve
     private final List<Start> starts = new ArrayList<>();
     private final List<InputCall> inputs = new ArrayList<>();
     private final List<UUID> ended = new ArrayList<>();
-    private boolean startResult;
+    private DialogueStartResult startResult = DialogueStartResult.NO_DIALOGUE;
 
-    public void startResult(boolean result) {
+    public void startResult(DialogueStartResult result) {
         startResult = result;
     }
 
     @Override
-    public boolean start(UUID player, NpcId npcId, DialogueInput heldInput) {
+    public DialogueStartResult start(UUID player, NpcId npcId, DialogueInput heldInput) {
         starts.add(new Start(player, npcId, heldInput));
         return startResult;
     }

@@ -16,6 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.NamespacedKeys;
@@ -43,6 +44,8 @@ public class ObjectiveFactory {
                     StructureType.valueOf(config.getTarget()), config.getAmount());
             case VISIT_LOCATION -> new VisitLocationObjective(ObjectiveKey.of(key), config.getTitle(),
                     mapArea(config.getArea()), config.getAmount());
+            case TALK_TO_NPC -> new TalkToNpcObjective(ObjectiveKey.of(key), config.getTitle(),
+                    NpcId.of(config.getNpc()), config.getAmount());
             case DELIVERY -> new DeliveryObjective(ObjectiveKey.of(key), config.getTitle(),
                     NpcId.of(config.getNpc()), NamespacedKeys.unqualified(config.getItem()), config.getAmount());
             case COMPLETE_ENCOUNTER -> new EncounterObjective(ObjectiveKey.of(key), config.getTitle(),

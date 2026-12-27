@@ -11,6 +11,7 @@ Mit dem Pflichtfeld `type` legst du fest, welche Aktion zählt:
 | `COMPLETE_ENCOUNTER` | einen konfigurierten Encounter erfolgreich abschließen |
 | `DISCOVER_STRUCTURE` | eine unterstützte Struktur entdecken |
 | `VISIT_LOCATION` | ein benanntes Gebiet aus `areas.yml` erreichen |
+| `TALK_TO_NPC` | nach der Annahme mit einem bestimmten NPC sprechen |
 | `DELIVERY` | Gegenstände bei einem NPC abgeben |
 | `CRAFT_ITEM` | Gegenstände selbst herstellen |
 
@@ -235,6 +236,45 @@ Im Journal zeigt das Ziel das Gebiet an (mit `Location: Old Watchtower`, wenn
 ein `name` gesetzt ist) und bietet über die Wegführung eine Route zum Mittelpunkt.
 Auch die Kampagnenübersicht führt zu diesem Ort.
 
+## Mit einem NPC sprechen
+
+Mit `TALK_TO_NPC` verlangt eine Quest nach ihrer Annahme ein Gespräch mit einem
+bestimmten NPC aus `npcs.yml`:
+
+```yaml
+id: warn_the_council
+name: Warn the Council
+description: Speak to Bram and Rowan about the scouts on the road.
+
+objectives:
+  warn_bram:
+    title: Warn Bram
+    type: TALK_TO_NPC
+    npc: miner
+  warn_rowan:
+    title: Warn Rowan
+    type: TALK_TO_NPC
+    npc: farmer
+
+rewards:
+  money: 10
+```
+
+`npc` ist Pflicht und muss in `npcs.yml` existieren; `target`, `tag`, `item` und
+`area` sind nicht erlaubt. `amount` ist ohne Angabe `1` und darf nur `1` sein.
+
+Das Ziel zählt genau einmal, sobald der Dialog des NPCs oder – falls kein Dialog
+verfügbar ist – ersatzweise das Quest-Menü des NPCs tatsächlich geöffnet wird.
+Weiterklicken zwischen Dialogknoten zählt nicht erneut. Mehrere `TALK_TO_NPC`-Ziele
+mit verschiedenen NPCs werden getrennt im Journal geführt; die Wegführung zeigt
+wie bei Abgabezielen auf den nächsten noch offenen NPC.
+
+**Unterschied zu `start` und Voraussetzungen (`requires`):** `start: { type: NPC }`
+(intern `TalkToNpcRequirement`) steuert, *wo und wie* eine Quest freigeschaltet und
+angenommen wird. `TALK_TO_NPC` ist dagegen ein *Ziel nach der Annahme*. Es zählen
+nur Quests, die schon beim Anklicken des NPCs aktiv sind; deshalb kann das
+Gespräch, in dem eine Quest angenommen wird, dieselbe Quest niemals sofort erfüllen.
+
 ## Gegenstände bei einem NPC abgeben
 
 ```yaml
@@ -323,7 +363,7 @@ die dritte Spitzhacke setzt die Quest auf `READY`.
 
 ## Mehrere Ziele und gültige Konfigurationen
 
-Alle sieben Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
+Alle acht Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
 wird erst fertig, wenn alle ihre erforderliche Anzahl erreicht haben.
 Jeder Key darf innerhalb der Quest nur einmal vorkommen. Ohne Gebiet darf dieselbe
 Kombination aus Aktion und Ziel, Tag, Encounter beziehungsweise hergestelltem

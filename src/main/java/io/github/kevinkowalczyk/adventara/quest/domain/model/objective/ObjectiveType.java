@@ -7,6 +7,7 @@ public enum ObjectiveType {
     COMPLETE_ENCOUNTER,
     DISCOVER_STRUCTURE,
     VISIT_LOCATION,
+    TALK_TO_NPC,
     DELIVERY,
     CRAFT_ITEM
 }

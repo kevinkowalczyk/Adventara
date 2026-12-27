@@ -33,3 +33,8 @@ start:
   type: NPC
   npc: farmer
 ```
+
+Soll der Spieler *nach* der Annahme der Quest mit einem NPC sprechen, verwende stattdessen
+ein Ziel vom Typ [`TALK_TO_NPC`](./objectives.md#mit-einem-npc-sprechen). `start` (und
+die interne Voraussetzung `TalkToNpcRequirement`) bestimmen nur die Freischaltung und
+Annahme; das Gespräch zur Annahme zählt nie für ein `TALK_TO_NPC`-Ziel derselben Quest.

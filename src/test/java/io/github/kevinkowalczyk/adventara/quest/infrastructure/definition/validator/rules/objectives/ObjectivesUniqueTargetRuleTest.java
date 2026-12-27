@@ -282,6 +282,61 @@ class ObjectivesUniqueTargetRuleTest {
         }
     }
 
+    @Nested
+    class TalkToNpcObjectives {
+
+        @Test
+        void reportsDuplicateNpcs() {
+            // Arrange
+            quest.setObjectives(numbered(
+                    talk("Warn Bram", "miner"),
+                    talk("Warn Bram again", "miner")));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly(
+                    "'objectives.objective_1.npc' is used by more than one objective: miner",
+                    "'objectives.objective_2.npc' is used by more than one objective: miner");
+        }
+
+        @Test
+        void acceptsDistinctNpcsAndMultipleDeliveriesToTheSameNpc() {
+            // Arrange
+            quest.setObjectives(numbered(
+                    talk("Warn Bram", "miner"),
+                    talk("Warn Elin", "farmer"),
+                    delivery("Deliver oak", "miner", "oak_log"),
+                    delivery("Deliver iron", "miner", "iron_ingot")));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        private ObjectiveConfig talk(String title, String npc) {
+            ObjectiveConfig objective = new ObjectiveConfig();
+            objective.setTitle(title);
+            objective.setType(ObjectiveType.TALK_TO_NPC);
+            objective.setNpc(npc);
+            objective.setAmount(1);
+            return objective;
+        }
+
+        private ObjectiveConfig delivery(String title, String npc, String item) {
+            ObjectiveConfig objective = new ObjectiveConfig();
+            objective.setTitle(title);
+            objective.setType(ObjectiveType.DELIVERY);
+            objective.setNpc(npc);
+            objective.setItem(item);
+            objective.setAmount(1);
+            return objective;
+        }
+    }
+
     private static Map<String, ObjectiveConfig> numbered(ObjectiveConfig... objectives) {
         Map<String, ObjectiveConfig> numbered = new LinkedHashMap<>();
         for (ObjectiveConfig objective : objectives) {

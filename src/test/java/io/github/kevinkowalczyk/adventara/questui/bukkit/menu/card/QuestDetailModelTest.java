@@ -34,6 +34,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKil
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.CompletedQuestRequirement;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
@@ -197,6 +198,8 @@ class QuestDetailModelTest {
             var structure = QuestDetailModel.objective(view, new StructureObjective(ObjectiveKey.of("s"), "Find", StructureType.values()[0], 1));
             var visit = QuestDetailModel.objective(view, new VisitLocationObjective(ObjectiveKey.of("v"), "Scout tower",
                     new QuestArea("world", 12, 34, 15, Optional.of("Old Watchtower"))));
+            var talk = QuestDetailModel.objective(view,
+                    new TalkToNpcObjective(ObjectiveKey.of("n"), "Warn Elin", NpcId.of("farmer")));
             var delivery = QuestDetailModel.objective(view, new DeliveryObjective(ObjectiveKey.of("d"), "Bring logs", NpcId.of("farmer"), "oak_log", 12));
             var encounter = QuestDetailModel.objective(view,
                     new EncounterObjective(ObjectiveKey.of("e"), "Win the battle", EncounterId.of("morwens_end")));
@@ -217,6 +220,9 @@ class QuestDetailModelTest {
             assertThat(visit)
                     .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                     .containsExactly("minecraft:compass", List.of("Location: Old Watchtower"));
+            assertThat(talk)
+                    .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
+                    .containsExactly("minecraft:writable_book", List.of("Talk to: Farmer Elin"));
             assertThat(delivery)
                     .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                     .containsExactly("minecraft:chest", List.of("Deliver: 12 Oak Log", "To: Farmer Elin"));
