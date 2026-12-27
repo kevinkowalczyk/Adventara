@@ -50,11 +50,11 @@ Einträge enthält, etwa `npcs:`. Leere Dateien innerhalb eines Ordners überspr
 Adventara.
 
 Verweise prüft Adventara weiterhin streng. Nennt eine Quest einen NPC oder eine
-Belohnung, die es nicht gibt, startet das Plugin nicht. Die Meldung nennt Datei und
-ID, egal ob die Zieldatei fehlt oder nur der Eintrag:
+Belohnung, die es nicht gibt, startet das Plugin nicht. Die Meldung nennt Datei,
+ID und Feld, egal ob die Zieldatei fehlt oder nur der Eintrag:
 
 ```text
-Quest: Stones for the Wall (quests/stones.yml) - Required NPC does not exist: captain
+quests/stones.yml (stones_for_the_wall): 'requirements[1].npc' does not exist: captain
 ```
 
 Dasselbe gilt für Kampagnen mit unbekannten Quests, für Dialoge mit unbekannten Quests

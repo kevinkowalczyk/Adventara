@@ -32,7 +32,7 @@ A missing or empty `achievements.yml` means [no achievements](./definition-loadi
 
 AchievementConfigValidator checks all semantic fields, provider coverage,
 quest/campaign references and prerequisite references and cycles. It collects
-errors with achievement IDs and field paths. A validation failure prevents mapping
+[problems](./definition-loading.md#validation) with achievement IDs and field paths. A validation failure prevents mapping
 and registry publication; the existing plugin initialization failure handler logs
 the error and disables the plugin.
 
