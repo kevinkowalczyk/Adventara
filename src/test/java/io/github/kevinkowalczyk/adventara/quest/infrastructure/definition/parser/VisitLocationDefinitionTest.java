@@ -129,7 +129,9 @@ class VisitLocationDefinitionTest {
                     "'objectives.extra_fields.target' must not be set for VISIT_LOCATION",
                     "'objectives.extra_fields.tag' must not be set for VISIT_LOCATION",
                     "'objectives.extra_fields.npc' must not be set for VISIT_LOCATION",
-                    "'objectives.extra_fields.item' must not be set for VISIT_LOCATION");
+                    "'objectives.extra_fields.item' must not be set for VISIT_LOCATION",
+                    "'objectives.bad_amount.area' is used by more than one objective: old_watchtower",
+                    "'objectives.extra_fields.area' is used by more than one objective: old_watchtower");
         }
 
         @Test

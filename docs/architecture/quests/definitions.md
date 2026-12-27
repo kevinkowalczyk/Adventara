@@ -71,7 +71,7 @@ become `BlockKey`, `EnemyKey`, `BlockTagKey` or `ItemKey` objects. `ObjectiveFac
 `area` id through the shared `AreaCatalog` into a `QuestArea`. `VISIT_LOCATION` requires `area`
 and uses `LocationVisitService` to keep an in-memory index of players with open visit objectives
 so movement checks stay O(1) without scanning the catalogue. `QuestLocationProgressListener`
-forwards block-changing movement, teleports, portals, world changes and respawns, while
+forwards block-changing movement, teleports, world changes and respawns, while
 `LocationVisitEventListener` handles login, logout, quest activation, status transitions and
 progress updates using `PlayerPositionSource`. `TALK_TO_NPC` requires a configured `npc`
 (validated by `DeliveryNpcRule`). `NpcListener` captures active, unfinished `TALK_TO_NPC` targets
