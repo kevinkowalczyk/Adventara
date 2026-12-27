@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.loader;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.Achievement;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.loader.exceptions.AchievementException;
@@ -40,7 +41,9 @@ public class YamlAchievementLoaderImpl implements AchievementLoader {
     }
 
     private Map<String, Achievement> validateAndMap(AchievementFileConfig config) {
-        validator.validate(config);
+        ConfigProblems problems = new ConfigProblems();
+        validator.validate(config, problems.in("achievements.yml"));
+        problems.throwIfAny("Achievement validation failed");
         return mapper.map(config);
     }
 

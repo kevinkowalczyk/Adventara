@@ -1,5 +1,9 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionDependencies;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionValidator;
+import java.util.LinkedHashMap;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.AchievementRank;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
@@ -7,7 +11,6 @@ import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementRequirementConfig;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -18,9 +21,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
-import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,7 +29,8 @@ import org.springframework.stereotype.Component;
 
 /** Validates raw definitions and their catalogue references before any domain mapping. */
 @Component
-public class AchievementConfigValidator {
+public class AchievementConfigValidator implements DefinitionValidator<AchievementFileConfig> {
+
     private final GameplaySourceCatalog sourceCatalog;
     private final QuestCatalogQuery quests;
     private final CampaignRepository campaigns;
@@ -45,111 +47,83 @@ public class AchievementConfigValidator {
         }
     }
 
-    /**
-     * Collects semantic errors across the catalogue, including referenced definitions and cycles.
-     *
-     * @param config raw YAML input to check before mapping
-     * @throws AchievementValidationException if any field or reference is invalid; its message
-     *         contains every collected error with the achievement ID and field path
-     */
-    public void validate(AchievementFileConfig config) {
-        List<String> errors = new ArrayList<>();
-        if (config == null || config.getAchievements() == null) {
-            throw new AchievementValidationException(
-                    List.of("achievements: must be a mapping"));
-        }
+    @Override
+    public void validate(AchievementFileConfig config, ConfigProblems problems) {
         Map<String, AchievementDefinitionConfig> definitions = config.getAchievements();
-        definitions.forEach((id, definition) -> validateDefinition(id, definition, errors));
-        validatePrerequisites(definitions, errors);
-        if (!errors.isEmpty()) {
-            throw new AchievementValidationException(errors);
+        if (definitions == null) {
+            problems.add("achievements", "must be a mapping");
+            return;
         }
+        definitions.forEach((id, definition) -> validateDefinition(id, definition, problems));
+        validatePrerequisites(definitions, problems);
     }
 
-    private void validateDefinition(
-            String id, AchievementDefinitionConfig definition, List<String> errors) {
+    private void validateDefinition(String id, AchievementDefinitionConfig definition, ConfigProblems problems) {
         String path = "achievements." + id;
-        if (id == null || id.isBlank()) {
-            errors.add(path + ": achievement ID must be non-empty");
-        }
+        problems.check(id != null && !id.isBlank(), path, "needs an ID that is not blank");
         if (definition == null) {
-            errors.add(path + ": must be a mapping");
+            problems.add(path, "must be a mapping");
             return;
         }
-        requireText(definition.getTitle(), path + ".title", errors);
-        requireText(definition.getDescription(), path + ".description", errors);
+        problems.notBlank(path + ".title", definition.getTitle());
+        problems.notBlank(path + ".description", definition.getDescription());
         if (definition.getCategory() != null) {
-            requireText(definition.getCategory(), path + ".category", errors);
+            problems.notBlank(path + ".category", definition.getCategory());
         }
-        parseEnum(AchievementRank.class, definition.getRank(), path + ".rank", errors);
-        validateRequirement(definition.getRequirement(), path + ".requirement", errors);
+        problems.constant(path + ".rank", AchievementRank.class, definition.getRank());
+        validateRequirement(definition.getRequirement(), path + ".requirement", problems);
     }
 
-    private void validateRequirement(
-            AchievementRequirementConfig config, String path, List<String> errors) {
+    private void validateRequirement(AchievementRequirementConfig config, String path, ConfigProblems problems) {
         if (config == null) {
-            errors.add(path + ": must be a mapping");
+            problems.add(path, "must be a mapping");
             return;
         }
-        AchievementRequirementType type = parseEnum(
-                AchievementRequirementType.class, config.getType(), path + ".type", errors);
-        if (config.getAmount() == null || config.getAmount() <= 0) {
-            errors.add(path + ".amount: must be a positive integer");
-        }
+        AchievementRequirementType type =
+                problems.constant(path + ".type", AchievementRequirementType.class, config.getType());
+        problems.required(path + ".amount", config.getAmount(), "must be positive", amount -> amount > 0);
         if (type == null) {
             return;
         }
-        if (!supportedTypes.contains(type)) {
-            errors.add(path + ".type: no progress provider for " + type);
-        }
+        problems.check(supportedTypes.contains(type), path + ".type", "has no progress provider: " + type);
         String target = config.getTarget() == null ? "*" : config.getTarget();
-        if (!requireText(target, path + ".target", errors)) {
+        String targetPath = path + ".target";
+        if (!problems.notBlank(targetPath, target)) {
             return;
         }
         switch (type) {
-            case FIGHTING_QUEST_COMPLETED, WOOD_QUEST_COMPLETED -> {
-                if (!target.equals("*")) {
-                    errors.add(path + ".target: must be * for " + type);
-                }
-            }
+            case FIGHTING_QUEST_COMPLETED, WOOD_QUEST_COMPLETED ->
+                    problems.check(target.equals("*"), targetPath, "must be * for " + type);
             case QUEST_COMPLETED, CAMPAIGN_COMPLETED ->
-                    validateReference(type, target, config.getAmount(), path, errors);
-            case QUEST_CATEGORY_COMPLETED ->
-                    parseEnum(QuestType.class, target, path + ".target", errors);
-            case SKILL_LEVEL -> parseEnum(SkillType.class, target, path + ".target", errors);
+                    validateReference(type, target, config.getAmount(), path, problems);
+            case QUEST_CATEGORY_COMPLETED -> problems.constant(targetPath, QuestType.class, target);
+            case SKILL_LEVEL -> problems.constant(targetPath, SkillType.class, target);
             case STRUCTURE_DISCOVERED -> {
                 if (!target.equals("*")) {
-                    parseEnum(StructureType.class, target, path + ".target", errors);
+                    problems.constant(targetPath, StructureType.class, target);
                 }
             }
-            case BLOCK_BROKEN, ENTITY_KILLED -> validateActionTarget(type, target, path, errors);
+            case BLOCK_BROKEN, ENTITY_KILLED -> validateActionTarget(type, target, targetPath, problems);
         }
     }
 
     private void validateReference(AchievementRequirementType type, String target,
-            Integer amount, String path, List<String> errors) {
+            Integer amount, String path, ConfigProblems problems) {
         if (target.equals("*")) {
             return;
         }
-        if (!target.matches("[A-Za-z0-9_.:-]+")) {
-            errors.add(path + ".target: invalid identifier " + target);
-        }
-        if (amount != null && amount != 1) {
-            errors.add(path + ".amount: a specific ID requires amount 1");
-        }
-        boolean exists = type == AchievementRequirementType.QUEST_COMPLETED
-                ? !target.isBlank() && quests.getQuest(QuestId.of(target)).isPresent()
-                : !target.isBlank() && campaigns.findById(CampaignId.of(target)).isPresent();
-        if (!exists) {
-            errors.add(path + ".target: unknown "
-                    + (type == AchievementRequirementType.QUEST_COMPLETED ? "quest" : "campaign")
-                    + " ID " + target);
-        }
+        problems.check(target.matches("[A-Za-z0-9_.:-]+"), path + ".target", "is no valid ID: " + target);
+        problems.optional(path + ".amount", amount, "must be 1 for a specific ID", value -> value == 1);
+        boolean isQuest = type == AchievementRequirementType.QUEST_COMPLETED;
+        boolean exists = isQuest
+                ? quests.getQuest(QuestId.of(target)).isPresent()
+                : campaigns.findById(CampaignId.of(target)).isPresent();
+        problems.check(exists, path + ".target", "is no known " + (isQuest ? "quest" : "campaign") + ": " + target);
     }
 
     /** Checks canonical source syntax and platform support before constructing typed targets. */
     private void validateActionTarget(AchievementRequirementType type, String target,
-            String path, List<String> errors) {
+            String path, ConfigProblems problems) {
         if (target.equals("*")) {
             return;
         }
@@ -162,74 +136,26 @@ public class AchievementConfigValidator {
             } else {
                 supported = sourceCatalog.supportsBlock(new BlockKey(target));
             }
-            if (!supported) {
-                errors.add(path + ".target: unknown or unsupported target " + target);
-            }
+            problems.check(supported, path, "is unknown or not supported: " + target);
         } catch (IllegalArgumentException exception) {
-            errors.add(path + ".target: invalid canonical source key " + target);
+            problems.add(path, "is no canonical key such as minecraft:stone: " + target);
         }
     }
 
     private static void validatePrerequisites(
-            Map<String, AchievementDefinitionConfig> definitions, List<String> errors) {
+            Map<String, AchievementDefinitionConfig> definitions, ConfigProblems problems) {
+        Map<String, List<String>> required = new LinkedHashMap<>();
         definitions.forEach((id, definition) -> {
-            if (definition == null || definition.getPrerequisites() == null) {
-                return;
-            }
-            for (String prerequisite : definition.getPrerequisites()) {
-                if (!requireText(prerequisite, "achievements." + id + ".prerequisites", errors)) {
-                    continue;
+            List<String> prerequisites = definition == null || definition.getPrerequisites() == null
+                    ? List.of() : definition.getPrerequisites();
+            required.put(id, prerequisites);
+            problems.each("achievements." + id + ".prerequisites", prerequisites, (path, prerequisite) -> {
+                if (problems.notBlank(path, prerequisite)) {
+                    problems.check(definitions.containsKey(prerequisite), path, "does not exist: " + prerequisite);
                 }
-                if (!definitions.containsKey(prerequisite)) {
-                    errors.add("achievements." + id + ".prerequisites: unknown ID " + prerequisite);
-                }
-            }
+            });
         });
-        Set<String> checked = new HashSet<>();
-        for (String id : definitions.keySet()) {
-            checkCycle(id, definitions, new HashSet<>(), checked, errors);
-        }
-    }
-
-    private static void checkCycle(String id, Map<String, AchievementDefinitionConfig> definitions,
-            Set<String> visiting, Set<String> checked, List<String> errors) {
-        if (checked.contains(id) || definitions.get(id) == null) {
-            return;
-        }
-        if (!visiting.add(id)) {
-            errors.add("achievements." + id + ".prerequisites: cycle detected");
-            return;
-        }
-        List<String> prerequisites = definitions.get(id).getPrerequisites();
-        if (prerequisites != null) {
-            for (String dependency : prerequisites) {
-                if (definitions.containsKey(dependency)) {
-                    checkCycle(dependency, definitions, visiting, checked, errors);
-                }
-            }
-        }
-        visiting.remove(id);
-        checked.add(id);
-    }
-
-    private static boolean requireText(String value, String path, List<String> errors) {
-        if (value == null || value.isBlank()) {
-            errors.add(path + ": must be a non-empty string");
-            return false;
-        }
-        return true;
-    }
-
-    private static <E extends Enum<E>> E parseEnum(
-            Class<E> type, String value, String path, List<String> errors) {
-        if (!requireText(value, path, errors)) {
-            return null;
-        }
-        try {
-            return Enum.valueOf(type, value);
-        } catch (IllegalArgumentException exception) {
-            errors.add(path + ": unknown value " + value);
-            return null;
-        }
+        DefinitionDependencies.neverMet(required).forEach(id -> problems.add("achievements." + id + ".prerequisites",
+                "can never be met because the required achievements form a cycle"));
     }
 }

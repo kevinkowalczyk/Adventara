@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
@@ -81,14 +82,16 @@ class DefaultQuestContentTest {
             var dialogueErrors = dialogues.validateAll(content.dialogueConfigs,
                     content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
                     content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()));
+            var achievementProblems = new ConfigProblems();
             achievements.validate(BundledContent.read("achievements.yml",
-                    input -> new YamlAchievementParserImpl().parse(input)));
+                    input -> new YamlAchievementParserImpl().parse(input)), achievementProblems);
 
             // Assert
             assertThat(questErrors).isEmpty();
             assertThat(noCycles).isTrue();
             assertThat(encounterErrors).isEmpty();
             assertThat(dialogueErrors).isEmpty();
+            assertThat(achievementProblems.lines()).isEmpty();
         }
     }
 

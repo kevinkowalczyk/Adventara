@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.mapper;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
@@ -78,7 +79,7 @@ class AchievementConfigMapperTest {
                         prerequisites: [legacy]
                         requirement: {type: SKILL_LEVEL, target: MINING, amount: 10}
                     """.getBytes(StandardCharsets.UTF_8)));
-            validator.validate(config);
+            requireValid(validator, config);
 
             // Act
             var definitions = mapper.map(config);
@@ -113,7 +114,7 @@ class AchievementConfigMapperTest {
 
             when(quests.getQuest(QuestId.of("first"))).thenReturn(Optional.of(mock(Quest.class)));
             when(campaigns.findById(CampaignId.of("first"))).thenReturn(Optional.of(mock(Campaign.class)));
-            validator.validate(fileConfig);
+            requireValid(validator, fileConfig);
 
             // Act
             var requirement = mapper.map(fileConfig).get("configured").requirement();
@@ -169,9 +170,8 @@ class AchievementConfigMapperTest {
                 // Arrange
                 var config = new YamlAchievementParserImpl().parse(input);
                 var content = new BundledContent();
-                new AchievementConfigValidator(content.questCatalog(), content.campaignRepository(),
-                        new FakeAchievementSources().providers(),
-                        AchievementSourceFixtures.catalog()).validate(config);
+                requireValid(new AchievementConfigValidator(content.questCatalog(), content.campaignRepository(),
+                        new FakeAchievementSources().providers(), AchievementSourceFixtures.catalog()), config);
 
                 // Act
                 var definitions = mapper.map(config);
@@ -192,5 +192,11 @@ class AchievementConfigMapperTest {
                                 .progressKey().target());
             }
         }
+    }
+
+    private static void requireValid(AchievementConfigValidator validator, AchievementFileConfig config) {
+        ConfigProblems problems = new ConfigProblems();
+        validator.validate(config, problems);
+        problems.throwIfAny("Achievement validation failed");
     }
 }

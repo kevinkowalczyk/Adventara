@@ -1,8 +1,8 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.validator;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -10,7 +10,6 @@ import io.github.kevinkowalczyk.adventara.achievement.AchievementSourceFixtures;
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.AchievementRequirementType;
 import io.github.kevinkowalczyk.adventara.achievement.application.port.outbound.AchievementRequirementProvider;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser.YamlAchievementParserImpl;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
@@ -63,20 +62,20 @@ class AchievementConfigValidatorTest {
                         requirement: {type: CAMPAIGN_COMPLETED, target: absentCampaign, amount: 1}
                     """);
 
-            // Act & Assert
-            assertThatThrownBy(() -> validator.validate(config))
-                    .isInstanceOf(AchievementValidationException.class)
-                    .hasMessageContaining("invalid.title")
-                    .hasMessageContaining("invalid.description")
-                    .hasMessageContaining("invalid.rank")
-                    .hasMessageContaining("invalid.requirement.target")
-                    .hasMessageContaining("invalid.requirement.amount")
-                    .hasMessageContaining("invalid.prerequisites")
-                    .hasMessageContaining(
-                            "unknownQuest.requirement.target: unknown quest ID absentQuest")
-                    .hasMessageContaining("unknownQuest.requirement.amount")
-                    .hasMessageContaining("unknownCampaign.requirement.target")
-                    .hasMessageContaining("absentCampaign");
+            // Act
+            List<String> problems = validate(validator, config);
+
+            // Assert
+            assertThat(problems).containsExactly(
+                    "'achievements.invalid.title' must not be blank",
+                    "'achievements.invalid.description' must not be blank",
+                    "'achievements.invalid.rank' is unknown: INVALID (valid: [BEGINNER, BRONZE, SILVER, GOLD, DIAMOND])",
+                    "'achievements.invalid.requirement.amount' must be positive, was 0",
+                    "'achievements.invalid.requirement.target' is no canonical key such as minecraft:stone: GOBLIN",
+                    "'achievements.unknownQuest.requirement.amount' must be 1 for a specific ID, was 2",
+                    "'achievements.unknownQuest.requirement.target' is no known quest: absentQuest",
+                    "'achievements.unknownCampaign.requirement.target' is no known campaign: absentCampaign",
+                    "'achievements.invalid.prerequisites[1]' does not exist: missing");
         }
 
         @Test
@@ -98,11 +97,14 @@ class AchievementConfigValidatorTest {
                         requirement: {type: QUEST_COMPLETED, amount: 5}
                     """);
 
-            // Act & Assert
-            assertThatThrownBy(() -> validator.validate(config))
-                    .isInstanceOf(AchievementValidationException.class)
-                    .hasMessageContaining("first.requirement.target")
-                    .hasMessageContaining("prerequisites: cycle detected");
+            // Act
+            List<String> problems = validate(validator, config);
+
+            // Assert
+            assertThat(problems).containsExactly(
+                    "'achievements.first.requirement.target' must be * for WOOD_QUEST_COMPLETED",
+                    "'achievements.first.prerequisites' can never be met because the required achievements form a cycle",
+                    "'achievements.second.prerequisites' can never be met because the required achievements form a cycle");
         }
 
         @Test
@@ -110,19 +112,21 @@ class AchievementConfigValidatorTest {
             // Arrange
             var noProviders = new AchievementConfigValidator(quests, campaigns, List.of(), AchievementSourceFixtures.catalog());
 
-            // Act & Assert
-            assertThatThrownBy(() -> validator.validate(parse("{}")))
-                    .isInstanceOf(AchievementValidationException.class)
-                    .hasMessageContaining("achievements: must be a mapping");
-            assertThatThrownBy(() -> noProviders.validate(parse("""
+            // Act
+            List<String> missingRoot = validate(validator, parse("{}"));
+            List<String> unsupported = validate(noProviders, parse("""
                     achievements:
                       wood:
                         title: Wood
                         description: Break wood
                         rank: BRONZE
-                        requirement: {type: BLOCK_BROKEN, target: WOOD, amount: 5}
-                    """))).isInstanceOf(AchievementValidationException.class)
-                    .hasMessageContaining("wood.requirement.type: no progress provider");
+                        requirement: {type: BLOCK_BROKEN, target: '*', amount: 5}
+                    """));
+
+            // Assert
+            assertThat(missingRoot).containsExactly("'achievements' must be a mapping");
+            assertThat(unsupported).containsExactly(
+                    "'achievements.wood.requirement.type' has no progress provider: BLOCK_BROKEN");
         }
 
         @Test
@@ -131,7 +135,7 @@ class AchievementConfigValidatorTest {
             when(quests.getQuest(QuestId.of("questOne"))).thenReturn(Optional.of(mock(Quest.class)));
 
             // Act
-            validator.validate(parse("""
+            List<String> problems = validate(validator, parse("""
                     achievements:
                       first:
                         title: First
@@ -139,6 +143,9 @@ class AchievementConfigValidatorTest {
                         rank: BRONZE
                         requirement: {type: QUEST_COMPLETED, target: questOne, amount: 1}
                     """));
+
+            // Assert
+            assertThat(problems).isEmpty();
         }
     }
 
@@ -153,11 +160,10 @@ class AchievementConfigValidatorTest {
             var config = sourceDefinition(type, target);
 
             // Act
-            validator.validate(config);
+            List<String> problems = validate(validator, config);
 
             // Assert
-            assertThat(config.getAchievements().get("source").getRequirement().getTarget())
-                    .isEqualTo(target);
+            assertThat(problems).isEmpty();
         }
 
         @ParameterizedTest
@@ -169,29 +175,18 @@ class AchievementConfigValidatorTest {
             // Arrange
             var config = sourceDefinition(type, target);
 
-            // Act & Assert
-            assertThatThrownBy(() -> validator.validate(config))
-                    .isInstanceOf(AchievementValidationException.class)
-                    .hasMessageContaining("source.requirement.target");
+            // Act
+            List<String> problems = validate(validator, config);
+
+            // Assert
+            assertThat(problems).singleElement().asString().startsWith("'achievements.source.requirement.target' is ");
         }
     }
 
-    @Nested
-    class ValidationException {
-
-        @Test
-        void keepsAnImmutableErrorList() {
-            // Arrange
-            var exception = new AchievementValidationException(List.of("first.title: missing"));
-
-            // Act
-            var errors = exception.getErrors();
-
-            // Assert
-            assertThat(errors).containsExactly("first.title: missing");
-            assertThatThrownBy(() -> exception.getErrors().add("other"))
-                    .isInstanceOf(UnsupportedOperationException.class);
-        }
+    private static List<String> validate(AchievementConfigValidator validator, AchievementFileConfig config) {
+        ConfigProblems problems = new ConfigProblems();
+        validator.validate(config, problems);
+        return problems.lines();
     }
 
     /** Produces raw definitions so validation runs before typed source construction. */
