@@ -48,8 +48,10 @@ public class CraftItemListener implements Listener {
     }
 
     /**
-     * Computes the output amount actually taken by this click. Shift-clicks count whole recipe batches
-     * bounded by both the crafting matrix and free storage space, so partial stack remainders never over-count.
+     * Computes the output amount actually taken by this click. Control-drop crafts every batch allowed by
+     * the crafting matrix regardless of inventory space. Shift-clicks also craft a final batch that only
+     * partially fits (dropping the remainder), bounded by ingredients, and return {@code 0} when the
+     * inventory is completely full.
      */
     static int takenAmount(CraftItemEvent event, Player player, ItemStack result) {
         int perCraft = result.getAmount();
@@ -61,9 +63,13 @@ public class CraftItemListener implements Listener {
             return 0;
         }
         ClickType click = event.getClick();
-        if (click == ClickType.DROP || click == ClickType.CONTROL_DROP
-                || action == InventoryAction.DROP_ONE_SLOT
-                || action == InventoryAction.DROP_ALL_SLOT) {
+        if (click == ClickType.CONTROL_DROP || action == InventoryAction.DROP_ALL_SLOT) {
+            if (!isEmpty(event.getCursor())) {
+                return 0;
+            }
+            return maxCraftsFromIngredients(event.getInventory().getMatrix()) * perCraft;
+        }
+        if (click == ClickType.DROP || action == InventoryAction.DROP_ONE_SLOT) {
             return isEmpty(event.getCursor()) ? perCraft : 0;
         }
         if (click == ClickType.NUMBER_KEY) {
@@ -120,7 +126,11 @@ public class CraftItemListener implements Listener {
                 freeSpace += Math.max(0, maxStack - slot.getAmount());
             }
         }
-        return (int) Math.min(Integer.MAX_VALUE, freeSpace / perCraft);
+        if (freeSpace <= 0) {
+            return 0;
+        }
+        long batches = (freeSpace + perCraft - 1) / perCraft;
+        return (int) Math.min(Integer.MAX_VALUE, batches);
     }
 
     private static boolean isEmpty(ItemStack stack) {

@@ -12,6 +12,7 @@ import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.inventory.ShapelessRecipe;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.inventory.ComplexRecipeMock;
 
 class BukkitCraftableItemCatalogMockBukkitTest extends MockBukkitTestBase {
 
@@ -60,6 +61,26 @@ class BukkitCraftableItemCatalogMockBukkitTest extends MockBukkitTestBase {
             assertThat(charcoal).isFalse();
             assertThat(bedrock).isFalse();
             assertThat(air).isFalse();
+        }
+
+        @Test
+        void recognizesComplexRecipesWithEmptyResultByRecipeKey() {
+            // Arrange
+            server.clearRecipes();
+            server.addRecipe(new ComplexRecipeMock(NamespacedKey.minecraft("firework_rocket"), ItemStack.empty()));
+            server.addRecipe(new FurnaceRecipe(
+                    new NamespacedKey(plugin, "test_charcoal"),
+                    new ItemStack(Material.CHARCOAL), Material.OAK_LOG, 0.15f, 200));
+
+            // Act
+            boolean fireworkRocket = catalog.isCraftable(new ItemKey("minecraft:firework_rocket"));
+            boolean charcoal = catalog.isCraftable(new ItemKey("minecraft:charcoal"));
+            boolean bedrock = catalog.isCraftable(new ItemKey("minecraft:bedrock"));
+
+            // Assert
+            assertThat(fireworkRocket).isTrue();
+            assertThat(charcoal).isFalse();
+            assertThat(bedrock).isFalse();
         }
     }
 }

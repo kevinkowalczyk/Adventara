@@ -133,7 +133,7 @@ class CraftItemListenerTest extends MockBukkitTestBase {
         }
 
         @Test
-        void multipliesMultiItemRecipeOutputsAndRespectsPartialStacks() {
+        void multipliesMultiItemRecipeOutputsAndCountsFinalPartialBatch() {
             // Arrange
             Player player = server.addPlayer();
             fillInventory(player.getInventory(), new ItemStack(Material.COBBLESTONE, 1));
@@ -147,9 +147,29 @@ class CraftItemListenerTest extends MockBukkitTestBase {
             listener.onCraftItem(event);
 
             // Assert
-            // Space is 64 - 54 = 10; only 2 whole batches of 4 planks fit.
+            // Space is 64 - 54 = 10; 3 batches of 4 planks craft (2 overflow planks are dropped).
             assertThat(recorder.itemCrafts()).containsExactly(
-                    new ItemCraft(player.getUniqueId(), new ItemKey("minecraft:oak_planks"), 8));
+                    new ItemCraft(player.getUniqueId(), new ItemKey("minecraft:oak_planks"), 12));
+        }
+
+        @Test
+        void countsFinalPartialBatchWhenRemainingSpaceIsSmallerThanPerCraft() {
+            // Arrange
+            Player player = server.addPlayer();
+            fillInventory(player.getInventory(), new ItemStack(Material.COBBLESTONE, 1));
+            player.getInventory().setItem(0, new ItemStack(Material.OAK_PLANKS, 62));
+            CraftItemEvent event = craftEvent(
+                    player, new ItemStack(Material.OAK_PLANKS, 4), ClickType.SHIFT_LEFT,
+                    InventoryAction.MOVE_TO_OTHER_INVENTORY, new ItemStack(Material.AIR), -1,
+                    matrix(Material.OAK_LOG, 1));
+
+            // Act
+            listener.onCraftItem(event);
+
+            // Assert
+            // Space is 64 - 62 = 2; Minecraft still crafts 4 planks and drops the remaining 2.
+            assertThat(recorder.itemCrafts()).containsExactly(
+                    new ItemCraft(player.getUniqueId(), new ItemKey("minecraft:oak_planks"), 4));
         }
 
         @Test
@@ -219,16 +239,13 @@ class CraftItemListenerTest extends MockBukkitTestBase {
     @Nested
     class Drop {
 
-        @ParameterizedTest
-        @EnumSource(value = ClickType.class, names = {"DROP", "CONTROL_DROP"})
-        void recordsOneRecipeOutputWhenDroppedWithEmptyCursor(ClickType click) {
+        @Test
+        void recordsOneRecipeOutputWhenDroppedWithEmptyCursor() {
             // Arrange
             Player player = server.addPlayer();
-            InventoryAction action = click == ClickType.DROP
-                    ? InventoryAction.DROP_ONE_SLOT : InventoryAction.DROP_ALL_SLOT;
             CraftItemEvent event = craftEvent(
-                    player, new ItemStack(Material.OAK_PLANKS, 4), click, action,
-                    new ItemStack(Material.AIR), -1, matrix(Material.OAK_LOG, 3));
+                    player, new ItemStack(Material.OAK_PLANKS, 4), ClickType.DROP,
+                    InventoryAction.DROP_ONE_SLOT, new ItemStack(Material.AIR), -1, matrix(Material.OAK_LOG, 3));
 
             // Act
             listener.onCraftItem(event);
@@ -239,13 +256,32 @@ class CraftItemListenerTest extends MockBukkitTestBase {
         }
 
         @Test
-        void ignoresDropWhenCursorIsNotEmpty() {
+        void recordsAllIngredientBatchesWhenControlDroppedWithEmptyCursor() {
             // Arrange
             Player player = server.addPlayer();
+            fillInventory(player.getInventory(), new ItemStack(Material.COBBLESTONE, 1));
             CraftItemEvent event = craftEvent(
-                    player, new ItemStack(Material.OAK_PLANKS, 4), ClickType.DROP,
-                    InventoryAction.DROP_ONE_SLOT, new ItemStack(Material.STICK, 1), -1,
-                    matrix(Material.OAK_LOG, 1));
+                    player, new ItemStack(Material.OAK_PLANKS, 4), ClickType.CONTROL_DROP,
+                    InventoryAction.DROP_ALL_SLOT, new ItemStack(Material.AIR), -1, matrix(Material.OAK_LOG, 3));
+
+            // Act
+            listener.onCraftItem(event);
+
+            // Assert
+            assertThat(recorder.itemCrafts()).containsExactly(
+                    new ItemCraft(player.getUniqueId(), new ItemKey("minecraft:oak_planks"), 12));
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = ClickType.class, names = {"DROP", "CONTROL_DROP"})
+        void ignoresDropWhenCursorIsNotEmpty(ClickType click) {
+            // Arrange
+            Player player = server.addPlayer();
+            InventoryAction action = click == ClickType.DROP
+                    ? InventoryAction.DROP_ONE_SLOT : InventoryAction.DROP_ALL_SLOT;
+            CraftItemEvent event = craftEvent(
+                    player, new ItemStack(Material.OAK_PLANKS, 4), click, action,
+                    new ItemStack(Material.STICK, 1), -1, matrix(Material.OAK_LOG, 3));
 
             // Act
             listener.onCraftItem(event);
