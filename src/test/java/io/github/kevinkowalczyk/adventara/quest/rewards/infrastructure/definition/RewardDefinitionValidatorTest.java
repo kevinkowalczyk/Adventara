@@ -1,10 +1,10 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.RewardDefinitionTestSupport.parse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.validator.RewardDefinitionValidator;
-import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.validator.RewardValidationResult;
 import io.github.kevinkowalczyk.adventara.testsupport.TestRewardItemTypeCatalog;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
@@ -16,7 +16,9 @@ class RewardDefinitionValidatorTest {
             new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla());
 
     private List<String> errors(String yaml) {
-        return validator.validate(parse(yaml)).stream().map(RewardValidationResult::toString).toList();
+        ConfigProblems problems = new ConfigProblems();
+        validator.validate(parse(yaml), problems);
+        return problems.lines();
     }
 
     @Nested
@@ -66,12 +68,12 @@ class RewardDefinitionValidatorTest {
 
             // Assert
             assertThat(problems).containsExactlyInAnyOrder(
-                    "rewards.money: id is reserved for the built-in reward MONEY",
-                    "rewards.bread: id duplicates Bread (ids ignore case)",
-                    "rewards.nothing.item: must not be blank",
-                    "rewards.nothing.name: must not be blank when set",
-                    "rewards.unknown.item: unknown item minecraft:moon_rock",
-                    "rewards.empty: definition must not be empty");
+                    "'rewards.money' uses an id that is reserved for the built-in reward MONEY",
+                    "'rewards.bread' has the same id as Bread (ids ignore case)",
+                    "'rewards.nothing.item' must not be blank",
+                    "'rewards.nothing.name' must not be blank",
+                    "'rewards.unknown.item' is no known item: minecraft:moon_rock",
+                    "'rewards.empty' must not be empty");
         }
 
         @Test
@@ -95,12 +97,12 @@ class RewardDefinitionValidatorTest {
 
             // Assert
             assertThat(problems).containsExactly(
-                    "rewards.sword.enchantments[1].name: unknown enchantment minecraft:durability",
-                    "rewards.sword.enchantments[2].name: minecraft:power cannot be applied to minecraft:diamond_sword",
-                    "rewards.sword.enchantments[3].level: must be between 1 and 255",
-                    "rewards.sword.enchantments[4].level: must be between 1 and 255",
-                    "rewards.sword.enchantments[4].name: duplicate enchantment minecraft:sharpness",
-                    "rewards.sword.enchantments[5].name: must not be blank");
+                    "'rewards.sword.enchantments[1].name' is no known enchantment: minecraft:durability",
+                    "'rewards.sword.enchantments[2].name' cannot be applied to minecraft:diamond_sword: minecraft:power",
+                    "'rewards.sword.enchantments[3].level' must be between 1 and 255, was 0",
+                    "'rewards.sword.enchantments[4].level' must be between 1 and 255, was 256",
+                    "'rewards.sword.enchantments[4].name' is used more than once: minecraft:sharpness",
+                    "'rewards.sword.enchantments[5].name' must not be blank");
         }
 
         @Test
@@ -116,7 +118,7 @@ class RewardDefinitionValidatorTest {
                     """);
 
             // Assert
-            assertThat(problems).containsExactly("rewards.wand.item: unknown item magic_wand");
+            assertThat(problems).containsExactly("'rewards.wand.item' is no known item: magic_wand");
         }
     }
 }

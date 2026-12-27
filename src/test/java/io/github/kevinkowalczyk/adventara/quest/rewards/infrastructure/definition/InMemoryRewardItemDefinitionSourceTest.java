@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import static io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.RewardDefinitionTestSupport.parse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -73,8 +74,8 @@ class InMemoryRewardItemDefinitionSourceTest {
                         item: moon_rock
                       second:
                         item: sun_rock
-                    """)).isInstanceOf(RewardDefinitionException.class)
-                    .hasMessageContaining("rewards.first.item").hasMessageContaining("rewards.second.item");
+                    """)).isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("rewards.yml: ").hasMessageContaining("rewards.first.item").hasMessageContaining("rewards.second.item");
         }
 
         @Test

@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.validator;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionValidator;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.RewardType;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
@@ -8,10 +10,8 @@ import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definitio
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.config.RewardItemConfig;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.config.RewardItemEnchantmentConfig;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.mapper.RewardItemMapper;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -25,95 +25,79 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
-public class RewardDefinitionValidator {
+public class RewardDefinitionValidator implements DefinitionValidator<RewardFileConfig> {
 
     static final int MAX_ENCHANTMENT_LEVEL = 255;
 
     private final RewardItemTypeCatalog catalog;
 
-    public List<RewardValidationResult> validate(RewardFileConfig config) {
-        List<RewardValidationResult> errors = new ArrayList<>();
+    @Override
+    public void validate(RewardFileConfig config, ConfigProblems problems) {
         if (config.getRewards() == null) {
-            return errors;
+            return;
         }
         Map<String, String> normalizedIds = new HashMap<>();
         config.getRewards().forEach((id, item) -> {
             String path = "rewards." + id;
-            validateId(id, path, normalizedIds, errors);
+            validateId(id, path, normalizedIds, problems);
             if (item == null) {
-                errors.add(new RewardValidationResult(path, "definition must not be empty"));
-                return;
+                problems.add(path, "must not be empty");
+            } else {
+                validateItem(item, path, problems);
             }
-            validateItem(item, path, errors);
         });
-        return errors;
     }
 
     private static void validateId(String id, String path, Map<String, String> normalizedIds,
-            List<RewardValidationResult> errors) {
+            ConfigProblems problems) {
         if (StringUtils.isBlank(id)) {
-            errors.add(new RewardValidationResult(path, "id must not be blank"));
+            problems.add(path, "needs an id that is not blank");
             return;
         }
         String previous = normalizedIds.putIfAbsent(RewardItem.normalizeId(id), id);
-        if (previous != null) {
-            errors.add(new RewardValidationResult(path, "id duplicates " + previous + " (ids ignore case)"));
-        }
-        if (RewardType.builtIn(id).isPresent()) {
-            errors.add(new RewardValidationResult(path, "id is reserved for the built-in reward "
-                    + RewardType.builtIn(id).get()));
-        }
+        problems.check(previous == null, path, "has the same id as " + previous + " (ids ignore case)");
+        RewardType.builtIn(id).ifPresent(builtIn ->
+                problems.add(path, "uses an id that is reserved for the built-in reward " + builtIn));
     }
 
-    private void validateItem(RewardItemConfig item, String path, List<RewardValidationResult> errors) {
-        boolean itemSupported = false;
-        ItemKey itemKey = null;
-        if (StringUtils.isBlank(item.getItem())) {
-            errors.add(new RewardValidationResult(path + ".item", "must not be blank"));
-        } else {
-            itemKey = new ItemKey(RewardItemMapper.namespacedKey(item.getItem()));
-            itemSupported = catalog.supportsItem(itemKey);
-            if (!itemSupported) {
-                errors.add(new RewardValidationResult(path + ".item", "unknown item " + item.getItem()));
-            }
+    private void validateItem(RewardItemConfig item, String path, ConfigProblems problems) {
+        ItemKey supportedItem = validateItemKey(item.getItem(), path + ".item", problems);
+        if (item.getName() != null) {
+            problems.notBlank(path + ".name", item.getName());
         }
-        if (item.getName() != null && item.getName().isBlank()) {
-            errors.add(new RewardValidationResult(path + ".name", "must not be blank when set"));
-        }
-        List<RewardItemEnchantmentConfig> enchantments =
-                item.getEnchantments() == null ? List.of() : item.getEnchantments();
         Set<String> seen = new HashSet<>();
-        for (int index = 0; index < enchantments.size(); index++) {
-            validateEnchantment(enchantments.get(index), path + ".enchantments[" + (index + 1) + "]",
-                    itemSupported ? itemKey : null, seen, errors);
+        problems.each(path + ".enchantments", item.getEnchantments(), (where, enchantment) ->
+                validateEnchantment(enchantment, where, supportedItem, seen, problems));
+    }
+
+    /** @return the item, or null if the server does not know it */
+    private ItemKey validateItemKey(String item, String path, ConfigProblems problems) {
+        if (!problems.notBlank(path, item)) {
+            return null;
         }
+        ItemKey key = new ItemKey(RewardItemMapper.namespacedKey(item));
+        if (!catalog.supportsItem(key)) {
+            problems.add(path, "is no known item: " + item);
+            return null;
+        }
+        return key;
     }
 
     /** @param item the supported item, or null when the item itself is invalid */
     private void validateEnchantment(RewardItemEnchantmentConfig enchantment, String path, ItemKey item,
-            Set<String> seen, List<RewardValidationResult> errors) {
-        if (enchantment == null) {
-            errors.add(new RewardValidationResult(path, "definition must not be empty"));
-            return;
-        }
-        if (enchantment.getLevel() == null || enchantment.getLevel() < 1
-                || enchantment.getLevel() > MAX_ENCHANTMENT_LEVEL) {
-            errors.add(new RewardValidationResult(path + ".level",
-                    "must be between 1 and " + MAX_ENCHANTMENT_LEVEL));
-        }
-        if (StringUtils.isBlank(enchantment.getName())) {
-            errors.add(new RewardValidationResult(path + ".name", "must not be blank"));
+            Set<String> seen, ConfigProblems problems) {
+        problems.required(path + ".level", enchantment.getLevel(), "must be between 1 and " + MAX_ENCHANTMENT_LEVEL,
+                level -> level >= 1 && level <= MAX_ENCHANTMENT_LEVEL);
+        String name = path + ".name";
+        if (!problems.notBlank(name, enchantment.getName())) {
             return;
         }
         String key = RewardItemMapper.namespacedKey(enchantment.getName());
-        if (!seen.add(key)) {
-            errors.add(new RewardValidationResult(path + ".name", "duplicate enchantment " + key));
-        }
+        problems.check(seen.add(key), name, "is used more than once: " + key);
         if (!catalog.supportsEnchantment(key)) {
-            errors.add(new RewardValidationResult(path + ".name", "unknown enchantment " + enchantment.getName()));
+            problems.add(name, "is no known enchantment: " + enchantment.getName());
         } else if (item != null && !catalog.canEnchant(item, key)) {
-            errors.add(new RewardValidationResult(path + ".name",
-                    key + " cannot be applied to " + item.namespacedKey()));
+            problems.add(name, "cannot be applied to " + item.namespacedKey() + ": " + key);
         }
     }
 }
