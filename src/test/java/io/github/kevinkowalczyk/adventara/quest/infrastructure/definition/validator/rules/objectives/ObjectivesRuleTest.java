@@ -1,9 +1,10 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
@@ -31,16 +32,14 @@ class ObjectivesRuleTest {
         quest.setId(QUEST_NAME);
         quest.setName(QUEST_NAME);
         quest.setDescription(QUEST_DESCRIPTION);
-        quest.setQuestType(QuestType.FARMING);
 
         testObjective = new ObjectiveConfig();
-        testObjective.setKey("key");
         testObjective.setTitle("Objective_1: Kill 10 spiders");
         testObjective.setType(ObjectiveType.ENTITY_KILL);
         testObjective.setTarget("minecraft:spider");
         testObjective.setAmount(10);
 
-        quest.setObjectives(List.of(testObjective));
+        quest.setObjectives(objectives("key", testObjective));
     }
 
     @Nested
@@ -59,16 +58,14 @@ class ObjectivesRuleTest {
         void returnsNoErrorsForMultipleValidObjectives() {
             // Arrange
             ObjectiveConfig secondObjective = new ObjectiveConfig();
-            secondObjective.setKey("key2");
             secondObjective.setTitle("Objective_2: Kill 5 wolves");
             secondObjective.setType(ObjectiveType.ENTITY_KILL);
             secondObjective.setTarget("minecraft:wolf");
             secondObjective.setAmount(5);
 
-            quest.setObjectives(List.of(
-                    testObjective,
-                    secondObjective
-            ));
+            Map<String, ObjectiveConfig> both = objectives("key", testObjective);
+            both.put("key2", secondObjective);
+            quest.setObjectives(both);
 
             // Act
             List<String> errors = validate();
@@ -81,25 +78,23 @@ class ObjectivesRuleTest {
         void returnsErrorsForEachInvalidObjective() {
             // Arrange
             ObjectiveConfig secondObjective = new ObjectiveConfig();
-            secondObjective.setKey("key2");
             secondObjective.setTitle("");
             secondObjective.setType(ObjectiveType.ENTITY_KILL);
             secondObjective.setTarget(null);
             secondObjective.setAmount(0);
 
-            quest.setObjectives(List.of(
-                    testObjective,
-                    secondObjective
-            ));
+            Map<String, ObjectiveConfig> both = objectives("key", testObjective);
+            both.put("key2", secondObjective);
+            quest.setObjectives(both);
 
             // Act
             List<String> errors = validate();
 
             // Assert
             assertThat(errors).containsExactly(
-                    "'objectives[2].title' must not be blank",
-                    "'objectives[2].amount' must be positive, was 0",
-                    "'objectives[2].target' must not be blank");
+                    "'objectives.key2.title' must not be blank",
+                    "'objectives.key2.amount' must be positive, was 0",
+                    "'objectives.key2.target' must not be blank");
         }
     }
 
@@ -133,7 +128,7 @@ class ObjectivesRuleTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "'objectives[1].npc' must not be blank");
+                    "'objectives.key.npc' must not be blank");
         }
 
         @Test
@@ -149,7 +144,7 @@ class ObjectivesRuleTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "'objectives[1].npc' must not be blank");
+                    "'objectives.key.npc' must not be blank");
         }
 
         @Test
@@ -164,7 +159,7 @@ class ObjectivesRuleTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "'objectives[1].item' must not be blank");
+                    "'objectives.key.item' must not be blank");
         }
     }
 
@@ -174,19 +169,31 @@ class ObjectivesRuleTest {
         @Test
         void whitespaceOnlyKeyReportsTheSameErrorAsEmptyKey() {
             // Arrange
-            testObjective.setKey("");
+            quest.setObjectives(objectives("", testObjective));
             List<String> emptyKeyErrors = validate();
 
-            testObjective.setKey("   ");
+            quest.setObjectives(objectives("   ", testObjective));
 
             // Act
             List<String> blankKeyErrors = validate();
 
             // Assert
-            assertThat(emptyKeyErrors).containsExactly("'objectives[1].key' must not be blank");
+            assertThat(emptyKeyErrors).containsExactly("'objectives' must not have a blank key");
             assertThat(blankKeyErrors)
                     .as("a whitespace-only key is no key and must be rejected like an empty one")
                     .isEqualTo(emptyKeyErrors);
+        }
+
+        @Test
+        void anEntryWithoutContentIsReported() {
+            // Arrange
+            quest.setObjectives(objectives("key", null));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly("'objectives.key' must not be empty");
         }
 
         @Test
@@ -198,7 +205,7 @@ class ObjectivesRuleTest {
             List<String> errors = validate();
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].title' must not be blank");
+            assertThat(errors).containsExactly("'objectives.key.title' must not be blank");
         }
 
         @Test
@@ -210,7 +217,7 @@ class ObjectivesRuleTest {
             List<String> errors = validate();
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].title' must not be blank");
+            assertThat(errors).containsExactly("'objectives.key.title' must not be blank");
         }
 
         @Test
@@ -222,7 +229,7 @@ class ObjectivesRuleTest {
             List<String> errors = validate();
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].target' must not be blank");
+            assertThat(errors).containsExactly("'objectives.key.target' must not be blank");
         }
     }
 
@@ -238,7 +245,7 @@ class ObjectivesRuleTest {
             List<String> errors = validate();
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].amount' must be positive, was 0");
+            assertThat(errors).containsExactly("'objectives.key.amount' must be positive, was 0");
         }
 
         @Test
@@ -250,7 +257,7 @@ class ObjectivesRuleTest {
             List<String> errors = validate();
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].amount' must be positive, was -1");
+            assertThat(errors).containsExactly("'objectives.key.amount' must be positive, was -1");
         }
 
         @Test
@@ -284,7 +291,7 @@ class ObjectivesRuleTest {
         @Test
         void emptyListReportsNoObjectives() {
             // Arrange
-            quest.setObjectives(List.of());
+            quest.setObjectives(Map.of());
 
             // Act
             List<String> errors = validate();
@@ -306,6 +313,12 @@ class ObjectivesRuleTest {
         }
     }
 
+    private static Map<String, ObjectiveConfig> objectives(String key, ObjectiveConfig objective) {
+        Map<String, ObjectiveConfig> objectives = new LinkedHashMap<>();
+        objectives.put(key, objective);
+        return objectives;
+    }
+
     private List<String> validate() {
         ConfigProblems problems = new ConfigProblems();
         rule.validate(createContext(), problems);
@@ -317,7 +330,7 @@ class ObjectivesRuleTest {
                 quest,
                 List.of(quest),
                 Set.of(quest.getName()),
-                Set.of(), Set.of()
+                Set.of(), Set.of(), Set.of()
         );
     }
 }

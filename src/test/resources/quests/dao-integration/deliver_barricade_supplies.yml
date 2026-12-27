@@ -1,19 +1,17 @@
 id: deliver_barricade_supplies
 name: Deliver Barricade Supplies
 description: Bring fresh oak logs to the miner so the village barricades can be reinforced.
-questType: FARMING
-deprecated: false
+
+requires:
+  quests: [gather_timber_for_the_watch]
+
 objectives:
-  - key: barricade_supplies
+  barricade_supplies:
     title: Deliver Oak Logs to the Miner
     type: DELIVERY
-
     npc: miner
-    item: oak_log
+    item: minecraft:oak_log
     amount: 12
+
 rewards:
-  - name: MONEY
-    amount: 10
-requirements:
-  - type: QUEST
-    quest: gather_timber_for_the_watch
+  money: 10

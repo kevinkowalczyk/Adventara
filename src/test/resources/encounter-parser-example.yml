@@ -1,10 +1,7 @@
 id: farmer_rescue
 
 spawn:
-  world: world
-  center:
-    x: 122
-    z: -340
+  area: farmer_field
   radius: 18
 
 waves:

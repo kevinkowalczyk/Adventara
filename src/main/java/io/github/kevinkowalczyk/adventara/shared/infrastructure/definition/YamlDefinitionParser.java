@@ -10,10 +10,14 @@ import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Binds one YAML document to a mutable configuration class. All definition files share these rules:
@@ -42,6 +46,31 @@ public final class YamlDefinitionParser<T> {
     public YamlDefinitionParser(Class<T> type, String description) {
         this.type = Objects.requireNonNull(type, "type");
         this.description = Objects.requireNonNull(description, "description");
+    }
+
+    /**
+     * Like {@link #parse(InputStream)}, but reports a rejected document of a former format as such.
+     *
+     * @param formerFormat found somewhere in a document of the former format and nowhere in a current one
+     * @param hint what to tell whoever wrote such a document
+     * @throws FormerFormatException if the rejected document is written in the former format
+     */
+    public Optional<T> parse(InputStream inputStream, Pattern formerFormat, String hint) {
+        Objects.requireNonNull(inputStream, "inputStream");
+        byte[] content;
+        try {
+            content = inputStream.readAllBytes();
+        } catch (IOException exception) {
+            throw new DefinitionParseException("Could not read " + description, exception);
+        }
+        try {
+            return parse(new ByteArrayInputStream(content));
+        } catch (DefinitionParseException exception) {
+            if (formerFormat.matcher(new String(content, StandardCharsets.UTF_8)).find()) {
+                throw new FormerFormatException(hint, exception);
+            }
+            throw exception;
+        }
     }
 
     /**

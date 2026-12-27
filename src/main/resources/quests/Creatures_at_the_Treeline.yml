@@ -1,39 +1,25 @@
-id: "creatures_at_the_treeline"
-name: "Creatures at the Treeline"
-description: "The North Treeline once sheltered every traveler. Now the Hollowed and their web-spinning companions make it a place of silence."
-method: "DEFAULT"
-questType: "FIGHTING"
-deprecated: false
+id: creatures_at_the_treeline
+name: Creatures at the Treeline
+description: The North Treeline once sheltered every traveler. Now the Hollowed and their web-spinning companions make it a place of silence.
+
+requires:
+  quests: [routes_for_the_watch]
+
 objectives:
-  - key: "goblin_kills"
-    title: "Drive Zombies from the Treeline"
-    type: "ENTITY_KILL"
-    target: "minecraft:zombie"
-    area:
-      displayName: "North Treeline"
-      world: "world"
-      center:
-        x: 110
-        z: -430
-      radius: 40
+  goblin_kills:
+    title: Drive Zombies from the Treeline
+    type: ENTITY_KILL
+    target: minecraft:zombie
+    area: north_treeline
     amount: 6
-  - key: "spider_kills"
-    title: "Clear Spiders from the Treeline"
-    type: "ENTITY_KILL"
-    target: "minecraft:spider"
-    area:
-      displayName: "North Treeline"
-      world: "world"
-      center:
-        x: 110
-        z: -430
-      radius: 40
+  spider_kills:
+    title: Clear Spiders from the Treeline
+    type: ENTITY_KILL
+    target: minecraft:spider
+    area: north_treeline
     amount: 4
+
 rewards:
-  - name: "MONEY"
-    amount: 20
-  - name: "SKILL_XP_COMBAT"
-    amount: 60
-requirements:
-  - type: "QUEST"
-    quest: "routes_for_the_watch"
+  money: 20
+  skill-xp:
+    COMBAT: 60

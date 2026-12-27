@@ -1,14 +1,15 @@
 id: retired_millers_errand
 name: The Retired Miller's Errand
 description: This former introductory errand is retained for existing player history but is no longer offered.
-questType: FARMING
 deprecated: true
+
 objectives:
-  - key: collect_wheat
+  collect_wheat:
     title: Collect Wheat for the Mill
     type: BLOCK_BREAK
     target: minecraft:wheat
     amount: 8
+
 rewards:
-  - name: bread
-    amount: 3
+  items:
+    bread: 3

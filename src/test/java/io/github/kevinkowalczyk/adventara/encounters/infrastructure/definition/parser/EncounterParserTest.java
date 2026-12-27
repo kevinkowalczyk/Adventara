@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.FormerFormatException;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Nested;
@@ -27,8 +28,7 @@ class EncounterParserTest {
 
                 // Assert
                 assertThat(config.getId()).isEqualTo("farmer_rescue");
-                assertThat(config.getSpawn().getCenter().getX()).isEqualTo(122.0);
-                assertThat(config.getSpawn().getCenter().getZ()).isEqualTo(-340.0);
+                assertThat(config.getSpawn().getArea()).isEqualTo("farmer_field");
                 assertThat(config.getSpawn().getRadius()).isEqualTo(18.0);
                 assertThat(config.getTimeoutSeconds()).isEqualTo(300);
                 assertThat(config.getWaves()).hasSize(2);
@@ -45,9 +45,7 @@ class EncounterParserTest {
             // Arrange
             var input = yaml("""
                     id: incomplete
-                    spawn:
-                      center:
-                        x: 0
+                    spawn: {}
                     waves:
                       - enemies:
                           - target: MAGIC
@@ -57,12 +55,11 @@ class EncounterParserTest {
             EncounterConfig config = parser.parse(input);
 
             // Assert
-            assertThat(config.getSpawn().getCenter().getX()).isZero();
-            assertThat(config.getSpawn().getCenter().getZ()).isNull();
+            assertThat(config.getSpawn().getArea()).isNull();
             assertThat(config.getSpawn().getRadius()).isNull();
             assertThat(config.getTimeoutSeconds()).isNull();
             assertThat(config.getWaves().getFirst().getEnemies().getFirst().getTarget())
-                    .isEqualTo("MAGIC");
+                    .isEqualTo("minecraft:MAGIC");
             assertThat(config.getWaves().getFirst().getEnemies().getFirst().getAmount()).isNull();
         }
 
@@ -93,7 +90,7 @@ class EncounterParserTest {
         @ParameterizedTest
         @ValueSource(strings = {
                 "id: [broken", "id: first\nid: second", "spawn: text",
-                "spawn:\n  center:\n    y: 64", "id: first\n---\nid: second",
+                "spawn:\n  y: 64", "id: first\n---\nid: second",
                 "timeout-seconds: 1.5", "timeout-seconds: 4294967297",
                 "timeout-seconds: '180'", "waves:\n  - delay-seconds: 1.5",
                 "waves:\n  - enemies:\n      - amount: 4294967297"
@@ -108,6 +105,36 @@ class EncounterParserTest {
             // Assert
             assertThat(thrown).isInstanceOf(DefinitionParseException.class).hasCauseInstanceOf(
                     RuntimeException.class);
+        }
+    }
+
+    @Nested
+    class OldFormat {
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "id: old\nspawn:\n  world: world\n  center:\n    x: 0\n    z: 0\n  radius: 5",
+                "id: old\nspawn:\n  radius: 5\n  center: {x: 0, z: 0}",
+                "id: old\nspawn: {world: world, radius: 5}"
+        })
+        void namesTheMigrationSectionForASpawnWithWorldOrCenter(String content) {
+            // Act
+            Throwable thrown = catchThrowable(() -> parser.parse(yaml(content)));
+
+            // Assert
+            assertThat(thrown).isInstanceOf(FormerFormatException.class)
+                    .hasMessageStartingWith("uses the old encounter format")
+                    .hasMessageContaining("docs/quests/definition.md")
+                    .hasCauseInstanceOf(DefinitionParseException.class);
+        }
+
+        @Test
+        void keepsTheNormalMessageForOtherMistakes() {
+            // Act
+            Throwable thrown = catchThrowable(() -> parser.parse(yaml("id: typo\nwavez: []")));
+
+            // Assert
+            assertThat(thrown).hasMessageStartingWith("Could not parse encounter").hasMessageContaining("wavez");
         }
     }
 

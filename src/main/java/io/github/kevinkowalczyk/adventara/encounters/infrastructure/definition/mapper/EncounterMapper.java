@@ -9,11 +9,17 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterWave;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.WaveConfig;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
 import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class EncounterMapper implements Function<EncounterConfig, Encounter> {
+
+    private final AreaCatalog areas;
+
     /**
      * Converts a validated configuration into immutable, typed domain records.
      *
@@ -23,10 +29,10 @@ public class EncounterMapper implements Function<EncounterConfig, Encounter> {
     @Override
     public Encounter apply(EncounterConfig config) {
         var spawn = config.getSpawn();
-        var center = spawn.getCenter();
+        var area = areas.get(spawn.getArea());
         return new Encounter(EncounterId.of(config.getId()),
-                new EncounterSpawn(spawn.getWorld(),
-                        new EncounterCenter(center.getX(), center.getZ()), spawn.getRadius()),
+                new EncounterSpawn(area.world(), new EncounterCenter(area.centerX(), area.centerZ()),
+                        spawn.getRadius() == null ? area.radius() : spawn.getRadius()),
                 config.getWaves().stream().map(this::mapWave).toList(),
                 config.getTimeoutSeconds());
     }

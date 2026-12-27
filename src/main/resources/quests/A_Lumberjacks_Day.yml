@@ -1,25 +1,24 @@
-id: "a_lumberjacks_day"
-name: "A Lumberjack's Day"
-description: "Mira keeps the sawmill running for every roof in Ashwood. Fresh logs and a cleared path will let the woodcutters return before the next rain."
-method: "DEFAULT"
-questType: "FARMING"
-deprecated: false
+id: a_lumberjacks_day
+name: A Lumberjack's Day
+description: Mira keeps the sawmill running for every roof in Ashwood. Fresh logs and a cleared path will let the woodcutters return before the next rain.
+
+start:
+  type: NPC
+  npc: sawmill
+
 objectives:
-  - key: "fresh_timber"
-    title: "Cut Fresh Logs for Mira"
-    type: "BLOCK_BREAK"
-    tag: "minecraft:logs"
+  fresh_timber:
+    title: Cut Fresh Logs for Mira
+    type: BLOCK_BREAK
+    tag: minecraft:logs
     amount: 16
-  - key: "dense-leaves"
-    title: "Clear the Sawmill Path"
-    type: "BLOCK_BREAK"
-    tag: "minecraft:leaves"
+  dense-leaves:
+    title: Clear the Sawmill Path
+    type: BLOCK_BREAK
+    tag: minecraft:leaves
     amount: 10
+
 rewards:
-  - name: "MONEY"
-    amount: 12
-  - name: "SKILL_XP_WOODCUTTING"
-    amount: 60
-requirements:
-  - type: "TALK_TO_NPC"
-    npc: "sawmill"
+  money: 12
+  skill-xp:
+    WOODCUTTING: 60

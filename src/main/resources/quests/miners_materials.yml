@@ -1,27 +1,26 @@
-id: "miners_materials"
-name: "Materials for the Old Mine"
-description: "The old mine groans beneath its tired supports. Bram needs oak beams and sound stone before another shift can venture below."
-method: "DEFAULT"
-questType: "FARMING"
-deprecated: false
+id: miners_materials
+name: Materials for the Old Mine
+description: The old mine groans beneath its tired supports. Bram needs oak beams and sound stone before another shift can venture below.
+
+start:
+  type: NPC
+  npc: miner
+
 objectives:
-  - key: "deliver_oak_logs"
-    title: "Bring Oak Logs to Bram"
-    type: "DELIVERY"
-    npc: "miner"
-    item: "oak_log"
+  deliver_oak_logs:
+    title: Bring Oak Logs to Bram
+    type: DELIVERY
+    npc: miner
+    item: minecraft:oak_log
     amount: 12
-  - key: "deliver_stone"
-    title: "Bring Stone to Bram"
-    type: "DELIVERY"
-    npc: "miner"
-    item: "stone"
+  deliver_stone:
+    title: Bring Stone to Bram
+    type: DELIVERY
+    npc: miner
+    item: minecraft:stone
     amount: 16
+
 rewards:
-  - name: "MONEY"
-    amount: 18
-  - name: "SKILL_XP_MINING"
-    amount: 60
-requirements:
-  - type: "TALK_TO_NPC"
-    npc: "miner"
+  money: 18
+  skill-xp:
+    MINING: 60

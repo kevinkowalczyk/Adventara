@@ -1,55 +1,32 @@
-id: "last_stand_at_dawn"
-name: "Last Stand at Dawn"
-description: "The Ember Banner brings axes and a war beast to the dawn gate. Rowan has no reserve left; the valley will remember whoever holds this line."
-method: "DEFAULT"
-questType: "FIGHTING"
-deprecated: false
+id: last_stand_at_dawn
+name: Last Stand at Dawn
+description: The Ember Banner brings axes and a war beast to the dawn gate. Rowan has no reserve left; the valley will remember whoever holds this line.
+
+requires:
+  quests: [rebuild_the_arsenal, c2_fuel_for_the_forge, c2_banner_scouts]
+
 objectives:
-  - key: "war_chief"
-    title: "Break the Pillager Line"
-    type: "ENTITY_KILL"
-    target: "minecraft:pillager"
-    area:
-      displayName: "Dawn Gate"
-      world: "world"
-      center:
-        x: 150
-        z: -355
-      radius: 60
+  war_chief:
+    title: Break the Pillager Line
+    type: ENTITY_KILL
+    target: minecraft:pillager
+    area: dawn_gate
     amount: 10
-  - key: "dawn_enforcers"
-    title: "Defeat the Axe-Bearers"
-    type: "ENTITY_KILL"
-    target: "minecraft:vindicator"
-    area:
-      displayName: "Dawn Gate"
-      world: "world"
-      center:
-        x: 150
-        z: -355
-      radius: 60
+  dawn_enforcers:
+    title: Defeat the Axe-Bearers
+    type: ENTITY_KILL
+    target: minecraft:vindicator
+    area: dawn_gate
     amount: 3
-  - key: "war_beast"
-    title: "Bring Down the War Beast"
-    type: "ENTITY_KILL"
-    target: "minecraft:ravager"
-    area:
-      displayName: "Dawn Gate"
-      world: "world"
-      center:
-        x: 150
-        z: -355
-      radius: 60
+  war_beast:
+    title: Bring Down the War Beast
+    type: ENTITY_KILL
+    target: minecraft:ravager
+    area: dawn_gate
     amount: 1
+
 rewards:
-  - name: "excalibur"
-    amount: 1
-  - name: "SKILL_XP_COMBAT"
-    amount: 150
-requirements:
-  - type: "QUEST"
-    quest: "rebuild_the_arsenal"
-  - type: "QUEST"
-    quest: "c2_fuel_for_the_forge"
-  - type: "QUEST"
-    quest: "c2_banner_scouts"
+  items:
+    excalibur: 1
+  skill-xp:
+    COMBAT: 150

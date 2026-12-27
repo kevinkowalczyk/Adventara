@@ -8,7 +8,7 @@ import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.Confi
 import org.springframework.stereotype.Component;
 
 /**
- * Requires at least one objective, and for each a key, a title, a positive amount and exactly the fields of its
+ * Requires at least one objective, and for each a title, a positive amount and exactly the fields of its
  * type: progress objectives have a target, deliveries an NPC and an item.
  */
 @Component
@@ -16,8 +16,9 @@ public class ObjectivesRule implements QuestValidationRule {
 
     @Override
     public void validate(QuestValidationContext context, ConfigProblems problems) {
-        problems.eachRequired("objectives", context.quest().getObjectives(), (path, objective) -> {
-            problems.notBlank(path + ".key", objective.getKey());
+        var objectives = context.quest().getObjectives();
+        problems.check(objectives != null && !objectives.isEmpty(), "objectives", "must not be empty");
+        problems.eachEntry("objectives", objectives, (path, key, objective) -> {
             problems.notBlank(path + ".title", objective.getTitle());
             problems.required(path + ".amount", objective.getAmount(), "must be positive", amount -> amount > 0);
             if (objective.getType() == null) {

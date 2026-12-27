@@ -1,0 +1,49 @@
+# Named places that quests and encounters refer to by id:
+#
+#   area: north_road              # quest objective (ENTITY_KILL)
+#   spawn: { area: north_road }   # encounter
+#
+# Each entry is a horizontal circle; name is optional and shown to players.
+areas:
+  dawn_gate:
+    name: Dawn Gate
+    world: world
+    center:
+      x: 150
+      z: -355
+    radius: 60
+  southfield_barricades:
+    name: Southfield Barricades
+    world: world
+    center:
+      x: 120
+      z: -310
+    radius: 60
+  ruined_courtyard:
+    name: Ruined Courtyard
+    world: world
+    center:
+      x: 180
+      z: -510
+    radius: 64
+  north_treeline:
+    name: North Treeline
+    world: world
+    center:
+      x: 110
+      z: -430
+    radius: 40
+  north_road:
+    name: North Road
+    world: world
+    center:
+      x: 145
+      z: -405
+    radius: 48
+  old_quarry_camp:
+    name: Old Quarry Camp
+    world: world
+    center:
+      x: 235
+      z: -450
+    radius: 48

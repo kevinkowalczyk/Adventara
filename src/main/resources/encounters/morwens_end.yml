@@ -1,22 +1,22 @@
-id: "morwens_end"
+id: morwens_end
+
 spawn:
-  world: "world"
-  center:
-    x: 180
-    z: -510
+  area: ruined_courtyard
   radius: 22
+
 waves:
   - enemies:
-      - target: "minecraft:zombie"
+      - target: minecraft:zombie
         amount: 8
   - delay-seconds: 5
     enemies:
-      - target: "minecraft:skeleton"
+      - target: minecraft:skeleton
         amount: 6
   - delay-seconds: 5
     enemies:
-      - target: "minecraft:evoker"
+      - target: minecraft:evoker
         amount: 1
-      - target: "minecraft:vindicator"
+      - target: minecraft:vindicator
         amount: 2
+
 timeout-seconds: 420

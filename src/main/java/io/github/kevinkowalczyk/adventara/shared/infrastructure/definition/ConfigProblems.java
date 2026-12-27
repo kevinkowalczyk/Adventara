@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.shared.infrastructure.definition;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Predicate;
@@ -40,6 +41,11 @@ public final class ConfigProblems {
     public ConfigProblems in(String file, String id) {
         String name = isBlank(id) ? "<unknown>" : id;
         return in(file == null ? name : file + " (" + name + ")");
+    }
+
+    /** Adds a problem of the file or definition of this view as a whole. */
+    public void addWithoutPath(String problem) {
+        lines.add(prefix + problem);
     }
 
     /** @param path where in the definition, e.g. {@code waves[1].enemies}; lists count from 1 */
@@ -120,6 +126,32 @@ public final class ConfigProblems {
     public <T> void eachRequired(String path, List<T> entries, BiConsumer<String, T> entryCheck) {
         check(entries != null && !entries.isEmpty(), path, "must not be empty");
         each(path, entries, entryCheck);
+    }
+
+    /** Gets the path of a map entry, e.g. {@code objectives.stone}, its key and its value. */
+    @FunctionalInterface
+    public interface EntryCheck<K, V> {
+        void check(String path, K key, V value);
+    }
+
+    /**
+     * Checks every entry of a map that may be missing or empty.
+     *
+     * @param entryCheck not called for an entry without a key or without any content, which is a problem itself
+     */
+    public <K, V> void eachEntry(String path, Map<K, V> entries, EntryCheck<K, V> entryCheck) {
+        if (entries == null) {
+            return;
+        }
+        entries.forEach((key, value) -> {
+            if (key == null || isBlank(key.toString())) {
+                add(path, "must not have a blank key");
+            } else if (value == null) {
+                add(path + "." + key, "must not be empty");
+            } else {
+                entryCheck.check(path + "." + key, key, value);
+            }
+        });
     }
 
     /**

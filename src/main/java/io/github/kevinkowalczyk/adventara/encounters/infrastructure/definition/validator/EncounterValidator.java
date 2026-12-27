@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterValidationRule;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import java.util.List;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,13 +19,14 @@ public class EncounterValidator {
 
     /**
      * @param encounters the complete raw catalogue
+     * @param areaIds ids of the areas in {@code areas.yml}
      * @return the problems of all encounters
      */
-    public ConfigProblems validateAll(List<EncounterConfig> encounters) {
+    public ConfigProblems validateAll(List<EncounterConfig> encounters, Set<String> areaIds) {
         ConfigProblems problems = new ConfigProblems();
         for (EncounterConfig encounter : encounters) {
             ConfigProblems own = problems.in(encounter.sourceFile(), encounter.getId());
-            var context = new EncounterValidationContext(encounter, encounters);
+            var context = new EncounterValidationContext(encounter, encounters, areaIds);
             rules.forEach(rule -> rule.validate(context, own));
         }
         return problems;

@@ -31,7 +31,7 @@ final class StoryTimeEstimate {
                         .findFirst().orElseThrow();
                 total += Math.min(6, encounter.getTimeoutSeconds() / 60);
             } else {
-                total += quest.getObjectives().stream().mapToInt(StoryTimeEstimate::minutes).sum();
+                total += quest.getObjectives().values().stream().mapToInt(StoryTimeEstimate::minutes).sum();
             }
         }
         return total;

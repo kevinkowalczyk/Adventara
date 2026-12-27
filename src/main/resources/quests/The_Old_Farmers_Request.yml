@@ -1,25 +1,25 @@
-id: "the_old_farmers_request"
-name: "Hands for the Harvest"
-description: "Elin has a place at her table for anyone willing to work. The ripe wheat and potatoes will feed the families who have fled the Ember Banner."
-method: "DIALOGUE"
-questType: "FARMING"
-deprecated: false
+id: the_old_farmers_request
+name: Hands for the Harvest
+description: Elin has a place at her table for anyone willing to work. The ripe wheat and potatoes will feed the families who have fled the Ember Banner.
+
+start:
+  type: DIALOGUE
+
 objectives:
-  - key: "wheat_harvest"
-    title: "Harvest Ripe Wheat"
-    type: "BLOCK_BREAK"
-    target: "minecraft:wheat"
+  wheat_harvest:
+    title: Harvest Ripe Wheat
+    type: BLOCK_BREAK
+    target: minecraft:wheat
     amount: 10
-  - key: "potato_harvest"
-    title: "Lift Ripe Potatoes"
-    type: "BLOCK_BREAK"
-    target: "minecraft:potatoes"
+  potato_harvest:
+    title: Lift Ripe Potatoes
+    type: BLOCK_BREAK
+    target: minecraft:potatoes
     amount: 6
+
 rewards:
-  - name: "bread"
-    amount: 8
-  - name: "SKILL_XP_FARMING"
-    amount: 40
-  - name: "MONEY"
-    amount: 10
-requirements: []
+  items:
+    bread: 8
+  money: 10
+  skill-xp:
+    FARMING: 40

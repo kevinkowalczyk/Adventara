@@ -28,6 +28,9 @@ public class DefaultDefinitionConfig {
     /** Item rewards referenced by quests. */
     public static final String REWARD_FILE = "rewards.yml";
 
+    /** Areas referenced by quests and encounters. */
+    public static final String AREA_FILE = "areas.yml";
+
     public static final String ACHIEVEMENT_FILE = "achievements.yml";
 
     public static final List<String> QUEST_FILES = List.of(
@@ -162,6 +165,11 @@ public class DefaultDefinitionConfig {
         saveMissingOrBlankFile(dataFolderPath, REWARD_FILE);
     }
 
+    /** Installs the bundled areas, which the bundled quests and encounters refer to. */
+    public void saveDefaultAreas(Path dataFolderPath) throws IOException {
+        saveMissingOrBlankFile(dataFolderPath, AREA_FILE);
+    }
+
     /** Installs the bundled achievements; nothing refers to them, so an empty file stays as it is. */
     public void saveDefaultAchievements(Path dataFolderPath) {
         if (isEnabled() && Files.notExists(dataFolderPath.resolve(ACHIEVEMENT_FILE))) {
@@ -190,7 +198,7 @@ public class DefaultDefinitionConfig {
     }
 
     /**
-     * The bundled quests cannot start without the file, so a blank one counts as missing. A file with any
+     * The bundled content cannot start without the file, so a blank one counts as missing. A file with any
      * text, even if it is only a comment, belongs to the server owner and is never replaced.
      */
     private void saveMissingOrBlankFile(Path dataFolderPath, String fileName) throws IOException {

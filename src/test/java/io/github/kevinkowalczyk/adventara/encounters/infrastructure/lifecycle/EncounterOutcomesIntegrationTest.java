@@ -36,11 +36,7 @@ public class EncounterOutcomesIntegrationTest {
     private static final String RESCUE_YAML = """
             id: rescue
             spawn:
-              world: world
-              center:
-                x: 10
-                z: 20
-              radius: 8
+              area: rescue_site
             waves:
               - enemies:
                   - target: minecraft:zombie

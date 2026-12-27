@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestAreas;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -24,7 +26,8 @@ import org.junit.jupiter.api.Test;
 class EncounterRegistryTest {
     private static final List<String> RESOURCE_NAMES = List.of("rescue.yml");
     private final EncounterLoader loader = mock(EncounterLoader.class);
-    private final EncounterMapper mapper = new EncounterMapper();
+    private final AreaCatalog areas = TestAreas.catalog();
+    private final EncounterMapper mapper = new EncounterMapper(areas);
     private final EncounterValidator validator = new EncounterValidator(List.of(
             new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
 
@@ -38,7 +41,7 @@ class EncounterRegistryTest {
             when(loader.loadAll(RESOURCE_NAMES)).thenReturn(List.of(config));
 
             // Act
-            var registry = new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES);
+            var registry = new EncounterRegistry(loader, validator, mapper, areas, RESOURCE_NAMES);
             Throwable mutation = catchThrowable(() -> registry.getAll().clear());
 
             // Assert
@@ -56,7 +59,7 @@ class EncounterRegistryTest {
 
             // Act
             Throwable thrown = catchThrowable(() ->
-                    new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
+                    new EncounterRegistry(loader, validator, mapper, areas, RESOURCE_NAMES));
 
             // Assert
             assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
@@ -72,7 +75,7 @@ class EncounterRegistryTest {
 
             // Act
             Throwable thrown = catchThrowable(() ->
-                    new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
+                    new EncounterRegistry(loader, validator, mapper, areas, RESOURCE_NAMES));
 
             // Assert
             assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
@@ -87,7 +90,7 @@ class EncounterRegistryTest {
 
             // Act
             Throwable thrown = catchThrowable(() ->
-                    new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
+                    new EncounterRegistry(loader, validator, mapper, areas, RESOURCE_NAMES));
 
             // Assert
             assertThat(thrown).isInstanceOf(EncounterException.class).hasCause(cause);

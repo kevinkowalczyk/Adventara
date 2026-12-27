@@ -1,6 +1,5 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.CenterConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EnemyConfig;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.SpawnConfig;
@@ -12,12 +11,8 @@ public final class EncounterConfigFixture {
     }
 
     public static EncounterConfig valid() {
-        var center = new CenterConfig();
-        center.setX(122.0);
-        center.setZ(-340.0);
         var spawn = new SpawnConfig();
-        spawn.setWorld("world");
-        spawn.setCenter(center);
+        spawn.setArea("farmer_field");
         spawn.setRadius(20.0);
         var enemy = new EnemyConfig();
         enemy.setTarget("minecraft:zombie");

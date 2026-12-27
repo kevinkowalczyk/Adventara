@@ -1,18 +1,18 @@
 id: TestQuest-1
 name: TestQuest-1
 description: Sammle Blöcke!
-questType: FARMING
+
 objectives:
-  - key: farm_wood
+  farm_wood:
     title: Farm Wood.
     type: BLOCK_BREAK
     tag: minecraft:logs
     amount: 10
-  - key: farm_stone
+  farm_stone:
     title: Farm Stone.
     type: BLOCK_BREAK
     target: minecraft:stone
     amount: 20
+
 rewards:
-  - name: MONEY
-    amount: 15
+  money: 15

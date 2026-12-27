@@ -1,43 +1,27 @@
-id: "defend_ashwood"
-name: "Defend Ashwood"
-description: "The Hollowed spill into the Southfield, their bones carrying the ash of old fires. Stand with Elin at the barricades and give Ashwood another morning."
-method: "DEFAULT"
-questType: "FIGHTING"
-deprecated: false
+id: defend_ashwood
+name: Defend Ashwood
+description: The Hollowed spill into the Southfield, their bones carrying the ash of old fires. Stand with Elin at the barricades and give Ashwood another morning.
+
+requires:
+  quests: [timber_for_the_barricades, c1_stones_for_the_wall]
+
 objectives:
-  - key: "goblin_horde"
-    title: "Repel the Hollowed Zombies"
-    type: "ENTITY_KILL"
-    target: "minecraft:zombie"
-    area:
-      displayName: "Southfield Barricades"
-      world: "world"
-      center:
-        x: 120
-        z: -310
-      radius: 60
+  goblin_horde:
+    title: Repel the Hollowed Zombies
+    type: ENTITY_KILL
+    target: minecraft:zombie
+    area: southfield_barricades
     amount: 8
-  - key: "archer_kills"
-    title: "Silence the Skeleton Archers"
-    type: "ENTITY_KILL"
-    target: "minecraft:skeleton"
-    area:
-      displayName: "Southfield Barricades"
-      world: "world"
-      center:
-        x: 120
-        z: -310
-      radius: 60
+  archer_kills:
+    title: Silence the Skeleton Archers
+    type: ENTITY_KILL
+    target: minecraft:skeleton
+    area: southfield_barricades
     amount: 4
+
 rewards:
-  - name: "iron_ingot"
-    amount: 8
-  - name: "MONEY"
-    amount: 30
-  - name: "SKILL_XP_COMBAT"
-    amount: 100
-requirements:
-  - type: "QUEST"
-    quest: "timber_for_the_barricades"
-  - type: "QUEST"
-    quest: "c1_stones_for_the_wall"
+  items:
+    iron_ingot: 8
+  money: 30
+  skill-xp:
+    COMBAT: 100

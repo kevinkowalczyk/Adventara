@@ -1,0 +1,32 @@
+# Named places that quests and encounters refer to by id:
+#
+#   area: north_road              # quest objective (ENTITY_KILL)
+#   spawn: { area: north_road }   # encounter
+#
+# Each entry is a horizontal circle; name is optional and shown to players.
+areas:
+  oakwood_village:
+    name: Oakwood Village
+    world: world
+    center:
+      x: 120
+      z: -340
+    radius: 20
+  village_gate:
+    world: world
+    center:
+      x: 0
+      z: 0
+    radius: 10
+  farmer_field:
+    world: world
+    center:
+      x: 122
+      z: -340
+    radius: 18
+  rescue_site:
+    world: world
+    center:
+      x: 10
+      z: 20
+    radius: 8

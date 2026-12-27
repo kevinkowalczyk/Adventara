@@ -42,6 +42,39 @@ class YamlDefinitionDirectoryTest {
     }
 
     @Test
+    void namesEveryFileOfAFormerFormatInOneException() throws IOException {
+        // Arrange
+        write("a.yml", "former");
+        write("b.yml", "valid");
+        write("c.yml", "former");
+        write("d.yml", "broken");
+        List<String> read = new ArrayList<>();
+
+        // Act
+        Throwable thrown = catchThrowable(() -> new YamlDefinitionDirectory(folder, "sample")
+                .loadAll(List.of("a.yml", "b.yml", "c.yml", "d.yml"), input -> {
+                    String content = read(input);
+                    read.add(content);
+                    if (content.equals("former")) {
+                        throw new FormerFormatException("uses the old sample format", new IllegalStateException());
+                    }
+                    if (content.equals("broken")) {
+                        throw new DefinitionParseException("broken file");
+                    }
+                    return content;
+                }));
+
+        // Assert
+        String path = folder.getFileName() + "/";
+        assertThat(read).containsExactly("former", "valid", "former", "broken");
+        assertThat(thrown).isInstanceOfSatisfying(InvalidDefinitionException.class, exception ->
+                assertThat(exception.problems()).containsExactly(
+                        path + "a.yml: uses the old sample format",
+                        path + "c.yml: uses the old sample format"));
+        assertThat(thrown).hasMessageStartingWith("Cannot load sample files of a former format");
+    }
+
+    @Test
     void skipsOnlyFilesThatCannotBeParsed() throws IOException {
         // Arrange
         write("a.yml", "broken");

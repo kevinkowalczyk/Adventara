@@ -13,41 +13,47 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.AreaConfig;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.NamespacedKeys;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.Area;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** Creates one validated, explicitly typed domain objective from raw YAML fields. */
 @Component
+@RequiredArgsConstructor
 public class ObjectiveFactory {
 
-    public Objective create(ObjectiveConfig config) {
+    private final AreaCatalog areas;
+
+    public Objective create(String key, ObjectiveConfig config) {
         return switch (config.getType()) {
-            case BLOCK_BREAK -> block(config);
-            case ENTITY_KILL -> new EntityKillObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
+            case BLOCK_BREAK -> block(key, config);
+            case ENTITY_KILL -> new EntityKillObjective(ObjectiveKey.of(key), config.getTitle(),
                     new EnemyKey(config.getTarget()), config.getAmount(),
                     Optional.ofNullable(config.getArea()).map(this::mapArea));
-            case DISCOVER_STRUCTURE -> new StructureObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
+            case DISCOVER_STRUCTURE -> new StructureObjective(ObjectiveKey.of(key), config.getTitle(),
                     StructureType.valueOf(config.getTarget()), config.getAmount());
-            case DELIVERY -> new DeliveryObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
-                    NpcId.of(config.getNpc()), config.getItem(), config.getAmount());
+            case DELIVERY -> new DeliveryObjective(ObjectiveKey.of(key), config.getTitle(),
+                    NpcId.of(config.getNpc()), NamespacedKeys.unqualified(config.getItem()), config.getAmount());
         };
     }
 
     /** Selects exact identity or tag membership after their mutually exclusive validation. */
-    private Objective block(ObjectiveConfig config) {
+    private Objective block(String key, ObjectiveConfig config) {
         if (config.getTag() != null) {
-            return new BlockTagObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
+            return new BlockTagObjective(ObjectiveKey.of(key), config.getTitle(),
                     new BlockTagKey(config.getTag()), config.getAmount());
         }
-        return new BlockObjective(ObjectiveKey.of(config.getKey()), config.getTitle(),
+        return new BlockObjective(ObjectiveKey.of(key), config.getTitle(),
                 new BlockKey(config.getTarget()), config.getAmount());
     }
 
-    /** Copies validated horizontal area data into an immutable domain restriction. */
-    private QuestArea mapArea(AreaConfig area) {
-        return new QuestArea(area.getWorld(), area.getCenter().getX(), area.getCenter().getZ(),
-                area.getRadius(), Optional.ofNullable(area.getDisplayName()));
+    /** Copies the referenced area into an immutable domain restriction. */
+    private QuestArea mapArea(String id) {
+        Area area = areas.get(id);
+        return new QuestArea(area.world(), area.centerX(), area.centerZ(), area.radius(), area.name());
     }
 }

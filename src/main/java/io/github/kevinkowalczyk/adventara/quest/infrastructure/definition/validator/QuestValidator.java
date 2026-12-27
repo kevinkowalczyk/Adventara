@@ -1,9 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RequirementConfig;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RequiresConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionDependencies;
@@ -28,9 +27,11 @@ public class QuestValidator {
     /**
      * @param quests the complete raw catalogue
      * @param rewardItemIds normalized ids of the items in {@code rewards.yml}
+     * @param areaIds ids of the areas in {@code areas.yml}
      * @return the problems of all quests
      */
-    public ConfigProblems validateAll(List<QuestConfig> quests, List<NpcDefinition> npcs, Set<String> rewardItemIds) {
+    public ConfigProblems validateAll(
+            List<QuestConfig> quests, List<NpcDefinition> npcs, Set<String> rewardItemIds, Set<String> areaIds) {
         Set<String> questIds = quests.stream()
                 .map(QuestConfig::getId)
                 .filter(Objects::nonNull)
@@ -42,7 +43,8 @@ public class QuestValidator {
 
         for (QuestConfig quest : quests) {
             ConfigProblems own = of(quest, problems);
-            var context = new QuestValidationContext(quest, quests, questIds, npcIds, rewardItemIds);
+            var context = new QuestValidationContext(
+                    quest, quests, questIds, npcIds, rewardItemIds, areaIds);
             rules.forEach(rule -> rule.validate(context, own));
         }
         validateRequirementsCanBeMet(quests, problems);
@@ -57,20 +59,17 @@ public class QuestValidator {
         Map<String, List<String>> required = new LinkedHashMap<>();
         questsById.forEach((id, quest) -> required.put(id, requiredQuests(quest)));
         for (String id : DefinitionDependencies.neverMet(required)) {
-            of(questsById.get(id), problems).add("requirements",
+            of(questsById.get(id), problems).add("requires.quests",
                     "can never be met because the required quests form a cycle");
         }
     }
 
     private static List<String> requiredQuests(QuestConfig quest) {
-        if (quest.getRequirements() == null) {
+        RequiresConfig requires = quest.getRequires();
+        if (requires == null || requires.getQuests() == null) {
             return List.of();
         }
-        return quest.getRequirements().stream()
-                .filter(Objects::nonNull)
-                .filter(requirement -> requirement.getType() == RequirementType.QUEST)
-                .map(RequirementConfig::getQuest)
-                .toList();
+        return requires.getQuests().stream().filter(Objects::nonNull).toList();
     }
 
     private static ConfigProblems of(QuestConfig quest, ConfigProblems problems) {

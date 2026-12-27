@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterCenter;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterSpawn;
+import io.github.kevinkowalczyk.adventara.testsupport.TestAreas;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -22,10 +25,11 @@ class EncounterMapperTest {
         var parser = new EncounterParserYamlImpl();
         var validator = new EncounterValidator(List.of(new EncounterFieldsRule(),
                 new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
-        var mapper = new EncounterMapper();
+        var areas = TestAreas.catalog();
+        var mapper = new EncounterMapper(areas);
         try (var input = getClass().getResourceAsStream("/encounter-parser-example.yml")) {
             var config = parser.parse(input);
-            assertThat(validator.validateAll(List.of(config)).lines()).isEmpty();
+            assertThat(validator.validateAll(List.of(config), areas.ids()).lines()).isEmpty();
 
             // Act
             var encounter = mapper.apply(config);
@@ -47,10 +51,36 @@ class EncounterMapperTest {
     }
 
     @Test
+    void takesWorldCenterAndAMissingRadiusFromTheArea() {
+        // Arrange
+        var config = EncounterConfigFixture.valid();
+        config.getSpawn().setRadius(null);
+        var mapper = new EncounterMapper(TestAreas.catalog());
+
+        // Act
+        var spawn = mapper.apply(config).spawn();
+
+        // Assert
+        assertThat(spawn).isEqualTo(new EncounterSpawn("world", new EncounterCenter(122, -340), 18));
+    }
+
+    @Test
+    void anOwnRadiusReplacesTheOneOfTheArea() {
+        // Arrange
+        var mapper = new EncounterMapper(TestAreas.catalog());
+
+        // Act
+        var spawn = mapper.apply(EncounterConfigFixture.valid()).spawn();
+
+        // Assert
+        assertThat(spawn).isEqualTo(new EncounterSpawn("world", new EncounterCenter(122, -340), 20));
+    }
+
+    @Test
     void detachesImmutableDomainCollectionsFromMutableConfigs() {
         // Arrange
         var config = EncounterConfigFixture.valid();
-        var mapper = new EncounterMapper();
+        var mapper = new EncounterMapper(TestAreas.catalog());
 
         // Act
         var encounter = mapper.apply(config);

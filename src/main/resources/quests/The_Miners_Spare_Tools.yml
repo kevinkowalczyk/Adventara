@@ -1,27 +1,28 @@
-id: "the_miners_spare_tools"
-name: "The Miner's Spare Tools"
-description: "The supports are sound again, but Bram has worn his last good pickaxe down to the handle. Fresh coal and iron will keep the next shift from waiting in the cold."
-method: "DEFAULT"
-questType: "FARMING"
-deprecated: false
+id: the_miners_spare_tools
+name: The Miner's Spare Tools
+description: The supports are sound again, but Bram has worn his last good pickaxe down to the handle. Fresh coal and iron will keep the next shift from waiting in the cold.
+
+start:
+  type: NPC
+  npc: miner
+
+requires:
+  quests: [miners_materials]
+
 objectives:
-  - key: "mine_coal"
-    title: "Mine Coal for Bram's Tools"
-    type: "BLOCK_BREAK"
-    tag: "minecraft:coal_ores"
+  mine_coal:
+    title: Mine Coal for Bram's Tools
+    type: BLOCK_BREAK
+    tag: minecraft:coal_ores
     amount: 10
-  - key: "mine_iron"
-    title: "Mine Iron for Bram's Tools"
-    type: "BLOCK_BREAK"
-    tag: "minecraft:iron_ores"
+  mine_iron:
+    title: Mine Iron for Bram's Tools
+    type: BLOCK_BREAK
+    tag: minecraft:iron_ores
     amount: 6
+
 rewards:
-  - name: "iron_ingot"
-    amount: 4
-  - name: "SKILL_XP_MINING"
-    amount: 45
-requirements:
-  - type: "QUEST"
-    quest: "miners_materials"
-  - type: "TALK_TO_NPC"
-    npc: "miner"
+  items:
+    iron_ingot: 4
+  skill-xp:
+    MINING: 45

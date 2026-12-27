@@ -1,39 +1,27 @@
-id: "scouts_on_the_road"
-name: "Scouts on the Road"
-description: "The Banner has withdrawn, but the north road is littered with restless dead. Rowan sends you beyond Ashwood to reopen the valley's oldest route."
-method: "DEFAULT"
-questType: "FIGHTING"
-deprecated: false
+id: scouts_on_the_road
+name: Scouts on the Road
+description: The Banner has withdrawn, but the north road is littered with restless dead. Rowan sends you beyond Ashwood to reopen the valley's oldest route.
+
+start:
+  type: NPC
+  npc: captain
+
 objectives:
-  - key: "goblin_kills"
-    title: "Clear Zombies from the North Road"
-    type: "ENTITY_KILL"
-    target: "minecraft:zombie"
-    area:
-      displayName: "North Road"
-      world: "world"
-      center:
-        x: 145
-        z: -405
-      radius: 48
+  goblin_kills:
+    title: Clear Zombies from the North Road
+    type: ENTITY_KILL
+    target: minecraft:zombie
+    area: north_road
     amount: 6
-  - key: "archer_kills"
-    title: "Clear Skeletons from the North Road"
-    type: "ENTITY_KILL"
-    target: "minecraft:skeleton"
-    area:
-      displayName: "North Road"
-      world: "world"
-      center:
-        x: 145
-        z: -405
-      radius: 48
+  archer_kills:
+    title: Clear Skeletons from the North Road
+    type: ENTITY_KILL
+    target: minecraft:skeleton
+    area: north_road
     amount: 4
+
 rewards:
-  - name: "emerald"
-    amount: 3
-  - name: "SKILL_XP_COMBAT"
-    amount: 70
-requirements:
-  - type: "TALK_TO_NPC"
-    npc: "captain"
+  items:
+    emerald: 3
+  skill-xp:
+    COMBAT: 70

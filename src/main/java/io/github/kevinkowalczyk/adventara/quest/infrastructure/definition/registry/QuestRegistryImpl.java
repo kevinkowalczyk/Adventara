@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
 import java.io.IOException;
 import java.util.List;
 
@@ -30,6 +31,7 @@ public class QuestRegistryImpl implements QuestRegistry {
     private final List<String> resourceNames;
     private final QuestMapper questMapper;
     private final RewardItemCatalogQuery rewardItems;
+    private final AreaCatalog areas;
 
     @Override
     public List<Quest> loadValidatedQuests() {
@@ -37,7 +39,8 @@ public class QuestRegistryImpl implements QuestRegistry {
         try {
             List<NpcDefinition> npcs = npcCatalog.all();
             List<QuestConfig> configs = loader.loadAll(resourceNames);
-            validator.validateAll(configs, npcs, rewardItems.ids()).throwIfAny("Quest validation failed");
+            validator.validateAll(configs, npcs, rewardItems.ids(), areas.ids())
+                    .throwIfAny("Quest validation failed");
 
             return configs.stream().map(questMapper::map).toList();
         } catch (IOException e) {

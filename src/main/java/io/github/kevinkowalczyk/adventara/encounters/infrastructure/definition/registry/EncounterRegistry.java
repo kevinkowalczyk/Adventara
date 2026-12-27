@@ -7,6 +7,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.loader.EncounterLoader;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -24,11 +25,12 @@ public class EncounterRegistry implements EncounterDefinitionSource {
             EncounterLoader loader,
             EncounterValidator validator,
             EncounterMapper mapper,
+            AreaCatalog areas,
             @Qualifier("encounterResourceNames") List<String> resourceNames
     ) {
         try {
             var configs = loader.loadAll(resourceNames);
-            validator.validateAll(configs).throwIfAny("Encounter validation failed");
+            validator.validateAll(configs, areas.ids()).throwIfAny("Encounter validation failed");
             encounters = configs.stream().map(mapper).collect(Collectors.toUnmodifiableMap(
                     Encounter::id, Function.identity()));
         } catch (IOException exception) {

@@ -1,6 +1,7 @@
 default-content:
   # Set to false to ignore the quests, campaigns, dialogues and encounters bundled with Adventara
-  # and to stop installing bundled files, including npcs.yml, rewards.yml and achievements.yml.
+  # and to stop installing bundled files, including npcs.yml, rewards.yml, areas.yml
+  # and achievements.yml.
   # Your own definitions are still loaded; files for content you do not use may be missing.
   enabled: true
 

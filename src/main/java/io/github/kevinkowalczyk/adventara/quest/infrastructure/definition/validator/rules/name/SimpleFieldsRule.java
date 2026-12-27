@@ -16,6 +16,5 @@ public class SimpleFieldsRule implements QuestValidationRule {
         problems.notBlank("id", quest.getId());
         problems.notBlank("name", quest.getName());
         problems.notBlank("description", quest.getDescription());
-        problems.check(quest.getQuestType() != null, "questType", "is required");
     }
 }

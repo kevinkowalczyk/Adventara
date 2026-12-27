@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator;
 
+import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
@@ -17,6 +18,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class EncounterValidatorTest {
+    private static final Set<String> AREAS = Set.of("farmer_field");
+
     private final EncounterValidator validator = new EncounterValidator(List.of(
             new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
 
@@ -24,28 +27,39 @@ class EncounterValidatorTest {
     class Accepts {
 
         @Test
-        void validSurfaceSpawnWithoutAWorldLookup() {
+        void anAreaWithoutItsOwnRadius() {
             // Arrange
             var config = EncounterConfigFixture.valid();
-            config.getSpawn().setWorld("not_loaded_yet");
+            config.getSpawn().setRadius(null);
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
             assertThat(errors).isEmpty();
         }
 
         @Test
-        void zeroCoordinatesAndAnExplicitZeroDelay() {
+        void anExplicitZeroDelay() {
             // Arrange
             var config = EncounterConfigFixture.valid();
-            config.getSpawn().getCenter().setX(0.0);
-            config.getSpawn().getCenter().setZ(0.0);
             config.getWaves().getFirst().setDelaySeconds(0);
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        @Test
+        void aTargetWithoutNamespace() {
+            // Arrange
+            var config = EncounterConfigFixture.valid();
+            config.getWaves().getFirst().getEnemies().getFirst().setTarget("zombie");
+
+            // Act
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
             assertThat(errors).isEmpty();
@@ -62,7 +76,7 @@ class EncounterValidatorTest {
             config.setId("broken");
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
             assertThat(errors).containsExactlyInAnyOrder(
@@ -77,7 +91,7 @@ class EncounterValidatorTest {
             var configs = List.of(EncounterConfigFixture.valid(), EncounterConfigFixture.valid());
 
             // Act
-            var errors = validator.validateAll(configs).lines();
+            var errors = validator.validateAll(configs, AREAS).lines();
 
             // Assert
             assertThat(errors).containsExactly("farmer_rescue: 'id' is used by more than one encounter");
@@ -92,7 +106,7 @@ class EncounterValidatorTest {
             config.getWaves().getFirst().getEnemies().getFirst().setTarget(target);
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
             assertThat(errors).extracting(EncounterValidatorTest::path)
@@ -100,37 +114,47 @@ class EncounterValidatorTest {
         }
 
         @Test
-        void nonFiniteAndMissingCoordinates() {
+        void nonFiniteSpawnRadius() {
             // Arrange
             var config = EncounterConfigFixture.valid();
-            config.getSpawn().getCenter().setX(Double.NaN);
-            config.getSpawn().getCenter().setZ(null);
             config.getSpawn().setRadius(Double.POSITIVE_INFINITY);
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
-            assertThat(errors).extracting(EncounterValidatorTest::path)
-                    .containsExactly("spawn.center.x", "spawn.center.z", "spawn.radius");
+            assertThat(errors).extracting(EncounterValidatorTest::path).containsExactly("spawn.radius");
         }
 
         @Test
-        void invalidCountsDurationsAndBlankWorld() {
+        void unknownArea() {
+            // Arrange
+            var config = EncounterConfigFixture.valid();
+            config.getSpawn().setArea("nowhere");
+
+            // Act
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
+
+            // Assert
+            assertThat(errors).containsExactly("farmer_rescue: 'spawn.area' does not exist: nowhere");
+        }
+
+        @Test
+        void invalidCountsDurationsAndBlankArea() {
             // Arrange
             var config = EncounterConfigFixture.valid();
             config.setTimeoutSeconds(0);
-            config.getSpawn().setWorld(" ");
+            config.getSpawn().setArea(" ");
             config.getSpawn().setRadius(0.0);
             config.getWaves().getFirst().setDelaySeconds(-1);
             config.getWaves().getFirst().getEnemies().getFirst().setAmount(0);
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
             assertThat(errors).extracting(EncounterValidatorTest::path).contains(
-                    "timeout-seconds", "spawn.world", "spawn.radius",
+                    "timeout-seconds", "spawn.area", "spawn.radius",
                     "waves[1].delay-seconds", "waves[1].enemies[1].amount");
         }
 
@@ -142,7 +166,7 @@ class EncounterValidatorTest {
             config.setWaves(Arrays.asList(config.getWaves().getFirst(), null));
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
             assertThat(errors).extracting(EncounterValidatorTest::path)
@@ -159,7 +183,7 @@ class EncounterValidatorTest {
             noEnemies.getWaves().getFirst().setEnemies(List.of());
 
             // Act
-            var errors = validator.validateAll(List.of(noWaves, noEnemies)).lines();
+            var errors = validator.validateAll(List.of(noWaves, noEnemies), AREAS).lines();
 
             // Assert
             assertThat(errors).extracting(EncounterValidatorTest::path)
@@ -167,19 +191,19 @@ class EncounterValidatorTest {
         }
 
         @Test
-        void missingIdentityCenterAndEnemyFieldsTogether() {
+        void missingIdentityAreaAndEnemyFieldsTogether() {
             // Arrange
             var config = EncounterConfigFixture.valid();
             config.setId(" ");
-            config.getSpawn().setCenter(null);
+            config.getSpawn().setArea(null);
             config.getWaves().getFirst().setEnemies(List.of(new EnemyConfig()));
 
             // Act
-            var errors = validator.validateAll(List.of(config)).lines();
+            var errors = validator.validateAll(List.of(config), AREAS).lines();
 
             // Assert
             assertThat(errors).extracting(EncounterValidatorTest::path).containsExactly(
-                    "id", "spawn.center", "waves[1].enemies[1].target", "waves[1].enemies[1].amount");
+                    "id", "spawn.area", "waves[1].enemies[1].target", "waves[1].enemies[1].amount");
         }
     }
 
