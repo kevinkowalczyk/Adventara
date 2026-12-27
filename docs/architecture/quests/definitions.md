@@ -72,7 +72,7 @@ objects. `ObjectiveFactory` resolves an `area` id through the shared `AreaCatalo
 into a `QuestArea`. `VISIT_LOCATION` requires `area` and uses `LocationVisitService` to keep an
 in-memory index of players with open visit objectives so movement checks stay O(1) without scanning
 the catalogue. `QuestLocationProgressListener` forwards block-changing movement, teleports,
-portals, world changes and respawns, while `LocationVisitEventListener` handles login, logout,
+world changes and respawns, while `LocationVisitEventListener` handles login, logout,
 quest activation, status transitions and progress updates using `PlayerPositionSource`.
 
 `QuestMapper` translates the rest of the file into the domain model:

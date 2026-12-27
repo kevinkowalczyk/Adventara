@@ -233,6 +233,55 @@ class ObjectivesUniqueTargetRuleTest {
         }
     }
 
+    @Nested
+    class VisitLocationObjectives {
+
+        @Test
+        void reportsDuplicateAreas() {
+            // Arrange
+            quest.setObjectives(numbered(
+                    visit("Scout once", "old_watchtower"),
+                    visit("Scout again", "old_watchtower")));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly(
+                    "'objectives.objective_1.area' is used by more than one objective: old_watchtower",
+                    "'objectives.objective_2.area' is used by more than one objective: old_watchtower");
+        }
+
+        @Test
+        void acceptsDistinctAreasAndRepeatedKillAreas() {
+            // Arrange
+            ObjectiveConfig killOne = objective("Kill north", "minecraft:zombie");
+            killOne.setArea("north_road");
+            ObjectiveConfig killTwo = objective("Kill north again", "minecraft:zombie");
+            killTwo.setArea("north_road");
+            quest.setObjectives(numbered(
+                    visit("Watchtower", "old_watchtower"),
+                    visit("Ruins", "ruins"),
+                    killOne,
+                    killTwo));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        private ObjectiveConfig visit(String title, String area) {
+            ObjectiveConfig objective = new ObjectiveConfig();
+            objective.setTitle(title);
+            objective.setType(ObjectiveType.VISIT_LOCATION);
+            objective.setArea(area);
+            objective.setAmount(1);
+            return objective;
+        }
+    }
+
     private static Map<String, ObjectiveConfig> numbered(ObjectiveConfig... objectives) {
         Map<String, ObjectiveConfig> numbered = new LinkedHashMap<>();
         for (ObjectiveConfig objective : objectives) {

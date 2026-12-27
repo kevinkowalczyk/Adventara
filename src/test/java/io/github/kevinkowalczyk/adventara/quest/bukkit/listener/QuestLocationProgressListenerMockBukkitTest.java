@@ -11,6 +11,9 @@ import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.testsupport.mockbukkit.MockBukkitTestBase;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
@@ -103,13 +106,39 @@ class QuestLocationProgressListenerMockBukkitTest extends MockBukkitTestBase {
             // Assert
             verify(visits, never()).recordArrival(any(), any());
         }
+
+        @Test
+        void ignoresMoveAndTeleportCancelledByHighestPriorityListener() {
+            // Arrange
+            server.getPluginManager().registerEvents(listener, plugin);
+            server.getPluginManager().registerEvents(new Listener() {
+                @EventHandler(priority = EventPriority.HIGHEST)
+                public void cancelMove(PlayerMoveEvent event) {
+                    event.setCancelled(true);
+                }
+
+                @EventHandler(priority = EventPriority.HIGHEST)
+                public void cancelTeleport(PlayerTeleportEvent event) {
+                    event.setCancelled(true);
+                }
+            }, plugin);
+
+            // Act
+            server.getPluginManager().callEvent(new PlayerMoveEvent(
+                    player, new Location(world, 0, 64, 0), new Location(world, 100, 64, -50)));
+            server.getPluginManager().callEvent(new PlayerTeleportEvent(
+                    player, new Location(world, 0, 64, 0), new Location(world, 100, 64, -50)));
+
+            // Assert
+            verify(visits, never()).recordArrival(any(), any());
+        }
     }
 
     @Nested
     class DiscontinuousTravel {
 
         @Test
-        void forwardsTeleportPortalWorldChangeAndRespawnThroughBukkitDispatch() {
+        void ignoresPortalEventAloneAndForwardsActualArrivalEvents() {
             // Arrange
             server.getPluginManager().registerEvents(listener, plugin);
             Location teleportTarget = new Location(world, 100, 64, -50);
@@ -117,17 +146,21 @@ class QuestLocationProgressListenerMockBukkitTest extends MockBukkitTestBase {
             Location respawnTarget = new Location(world, 105, 70, -48);
 
             // Act
-            server.getPluginManager().callEvent(new PlayerTeleportEvent(
-                    player, player.getLocation(), teleportTarget));
             server.getPluginManager().callEvent(new PlayerPortalEvent(
                     player, player.getLocation(), portalTarget, PlayerTeleportEvent.TeleportCause.NETHER_PORTAL));
+
+            // Assert
+            verify(visits, never()).recordArrival(any(), any());
+
+            // Act
+            server.getPluginManager().callEvent(new PlayerTeleportEvent(
+                    player, player.getLocation(), teleportTarget));
             player.setLocation(new Location(nether, 20, 64, -10));
             server.getPluginManager().callEvent(new PlayerChangedWorldEvent(player, world));
             server.getPluginManager().callEvent(new PlayerRespawnEvent(player, respawnTarget, false, false));
 
             // Assert
             verify(visits).recordArrival(player.getUniqueId(), new WorldPosition("world", 100, -50));
-            verify(visits).recordArrival(player.getUniqueId(), new WorldPosition("world_nether", 12, -6));
             verify(visits).recordArrival(player.getUniqueId(), new WorldPosition("world_nether", 20, -10));
             verify(visits).recordArrival(player.getUniqueId(), new WorldPosition("world", 105, -48));
         }
