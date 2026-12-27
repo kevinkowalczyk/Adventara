@@ -12,6 +12,7 @@ der ausdrücklich angegebene `type` des einzelnen Objectives.
 | `COMPLETE_ENCOUNTER` | `encounter` mit einer Encounter-ID | `morwens_end` |
 | `DISCOVER_STRUCTURE` | `target` mit einem unterstützten Strukturtyp | `VILLAGE` |
 | `DELIVERY` | `npc` und `item` | `miner` und `oak_log` |
+| `CRAFT_ITEM` | `item` mit einem Gegenstandsschlüssel | `minecraft:iron_pickaxe` |
 
 Minecraft-Schlüssel und Tags sind kleingeschrieben; `minecraft:` darfst du weglassen. Es gibt
 keine zusätzliche Liste von Adventara-Aliasnamen für Blöcke oder Gegner.

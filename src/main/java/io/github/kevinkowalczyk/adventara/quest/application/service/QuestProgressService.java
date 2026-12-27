@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.QuestL
 import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
@@ -91,6 +92,15 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     public void onEncounterCompleted(UUID player, EncounterId encounterId) {
         Objects.requireNonNull(encounterId, "encounterId");
         recordOnActiveQuests(player, (log, quests) -> log.recordEncounterCompletion(encounterId, quests));
+    }
+
+    @Override
+    public void onItemCraft(UUID player, ItemKey item, int amount) {
+        Objects.requireNonNull(item, "item");
+        if (amount <= 0) {
+            return;
+        }
+        recordOnActiveQuests(player, (log, quests) -> log.recordItemCraft(item, amount, quests));
     }
 
     /** Hands the definitions of the log's active quests to one recording call, then commits it. */

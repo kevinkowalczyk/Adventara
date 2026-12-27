@@ -43,6 +43,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valida
 import io.github.kevinkowalczyk.adventara.testsupport.FakeAchievementSources;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestRewardItemTypeCatalog;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +65,8 @@ class DefaultQuestContentTest {
             // Arrange
             var quests = new QuestValidator(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
                     new ObjectivesRule(), new AreaReferenceRule(),
-                    new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
+                    new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla(),
+                            TestRewardItemTypeCatalog.vanilla()),
                     new ObjectivesUniqueTargetRule(), new DeliveryNpcRule(),
                     new EncounterObjectiveRule(() -> content.encounters.stream()
                             .map(encounter -> EncounterId.of(encounter.getId()))

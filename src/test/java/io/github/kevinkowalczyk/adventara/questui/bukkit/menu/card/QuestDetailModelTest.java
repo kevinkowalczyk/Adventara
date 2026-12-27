@@ -27,6 +27,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
@@ -196,6 +197,8 @@ class QuestDetailModelTest {
             var delivery = QuestDetailModel.objective(view, new DeliveryObjective(ObjectiveKey.of("d"), "Bring logs", NpcId.of("farmer"), "oak_log", 12));
             var encounter = QuestDetailModel.objective(view,
                     new EncounterObjective(ObjectiveKey.of("e"), "Win the battle", EncounterId.of("morwens_end")));
+            var craft = QuestDetailModel.objective(view, new CraftItemObjective(
+                    ObjectiveKey.of("r"), "Forge tools", new ItemKey("minecraft:iron_pickaxe"), 3));
 
             // Assert
             assertThat(block)
@@ -215,6 +218,10 @@ class QuestDetailModelTest {
                     .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::fallbackIconKey, ObjectiveEntry::details)
                     .containsExactly("minecraft:iron_sword", "minecraft:iron_sword",
                             List.of("Encounter: Morwens End"));
+            assertThat(craft)
+                    .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::fallbackIconKey, ObjectiveEntry::details)
+                    .containsExactly("minecraft:iron_pickaxe", "minecraft:crafting_table",
+                            List.of("Craft: 3 Iron Pickaxe"));
         }
 
         @Test

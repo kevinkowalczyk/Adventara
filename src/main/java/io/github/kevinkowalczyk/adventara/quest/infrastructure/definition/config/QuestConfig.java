@@ -41,7 +41,7 @@ public class QuestConfig extends FileDefinitionConfig {
         return switch (type) {
             case ENTITY_KILL, COMPLETE_ENCOUNTER -> QuestType.FIGHTING;
             case DISCOVER_STRUCTURE -> QuestType.EXPLORATION;
-            case BLOCK_BREAK, DELIVERY -> QuestType.FARMING;
+            case BLOCK_BREAK, DELIVERY, CRAFT_ITEM -> QuestType.FARMING;
         };
     }
 }

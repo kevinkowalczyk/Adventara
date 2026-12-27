@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.listener;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.EntityKillEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.ItemCraftedEvent;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventSubscriptions;
 import jakarta.annotation.PostConstruct;
@@ -34,6 +35,11 @@ public class QuestProgressListener {
     @Subscribe
     public void onBlockBrokeEvent(BlockBrokenEvent event) {
         progressRecorder.onBlockBreak(event.getPlayer(), event.getSource());
+    }
+
+    @Subscribe
+    public void onItemCraftedEvent(ItemCraftedEvent event) {
+        progressRecorder.onItemCraft(event.getPlayer(), event.getItem(), event.getAmount());
     }
 
     @PreDestroy

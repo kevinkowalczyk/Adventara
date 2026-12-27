@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.UUID;
 
@@ -47,4 +48,13 @@ public interface QuestProgressRecorder {
      * @param amount positive increment; non-positive amounts are ignored
      */
     void addDeliveryProgress(UUID player, QuestId questId, ObjectiveKey objectiveKey, int amount);
+
+    /**
+     * Adds crafted items to matching objectives of active quests, capped at their required amounts.
+     *
+     * @param player player who crafted the items
+     * @param item crafted item key
+     * @param amount positive quantity taken; non-positive amounts are ignored
+     */
+    void onItemCraft(UUID player, ItemKey item, int amount);
 }

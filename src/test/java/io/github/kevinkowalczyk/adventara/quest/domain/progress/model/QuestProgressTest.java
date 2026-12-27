@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
@@ -61,6 +63,48 @@ class QuestProgressTest {
             assertThat(matched).isTrue();
             assertThat(repeated).isFalse();
             assertThat(progress.getProgress(ObjectiveKey.of("win"))).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    class RegisterItemCraft {
+
+        private final ItemKey pickaxe = new ItemKey("minecraft:iron_pickaxe");
+        private final CraftItemObjective craft =
+                new CraftItemObjective(ObjectiveKey.of("craft"), "Craft pickaxes", pickaxe, 3);
+
+        @Test
+        void accumulatesPartialBatchesAndCapsAtRequiredAmount() {
+            // Arrange
+            var progress = new QuestProgress(new HashMap<>(), new HashMap<>());
+
+            // Act
+            boolean partial = progress.registerItemCraft(pickaxe, 2, List.of(craft));
+            boolean overflow = progress.registerItemCraft(pickaxe, 4, List.of(craft));
+            boolean alreadyDone = progress.registerItemCraft(pickaxe, 1, List.of(craft));
+
+            // Assert
+            assertThat(partial).isTrue();
+            assertThat(overflow).isTrue();
+            assertThat(alreadyDone).isFalse();
+            assertThat(progress.getProgress(ObjectiveKey.of("craft"))).isEqualTo(3);
+        }
+
+        @Test
+        void ignoresUnrelatedItemsAndNonPositiveAmounts() {
+            // Arrange
+            var progress = new QuestProgress(new HashMap<>(), new HashMap<>());
+
+            // Act
+            boolean unrelated = progress.registerItemCraft(new ItemKey("minecraft:oak_planks"), 4, List.of(craft));
+            boolean zero = progress.registerItemCraft(pickaxe, 0, List.of(craft));
+            boolean negative = progress.registerItemCraft(pickaxe, -1, List.of(craft));
+
+            // Assert
+            assertThat(unrelated).isFalse();
+            assertThat(zero).isFalse();
+            assertThat(negative).isFalse();
+            assertThat(progress.getProgress(ObjectiveKey.of("craft"))).isZero();
         }
     }
 

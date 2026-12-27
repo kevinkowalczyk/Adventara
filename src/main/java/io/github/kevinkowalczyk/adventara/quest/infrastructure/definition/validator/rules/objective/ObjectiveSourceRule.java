@@ -7,8 +7,11 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -21,7 +24,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ObjectiveSourceRule implements QuestValidationRule {
 
+    private static final Pattern CANONICAL_KEY = Pattern.compile("[a-z0-9._-]+:[a-z0-9/._-]+");
+
     private final GameplaySourceCatalog sourceCatalog;
+    private final RewardItemTypeCatalog itemCatalog;
 
     @Override
     public void validate(QuestValidationContext context, ConfigProblems problems) {
@@ -44,6 +50,7 @@ public class ObjectiveSourceRule implements QuestValidationRule {
                         problems.constant(path + ".target", StructureType.class, target);
                     }
                 }
+                case CRAFT_ITEM -> checkItem(path + ".item", objective.getItem(), problems);
                 case DELIVERY -> {
                     // The item of a delivery is no gameplay source.
                 }
@@ -52,6 +59,18 @@ public class ObjectiveSourceRule implements QuestValidationRule {
                 }
             }
         });
+    }
+
+    private void checkItem(String path, String item, ConfigProblems problems) {
+        if (StringUtils.isBlank(item)) {
+            return;
+        }
+        if (!CANONICAL_KEY.matcher(item).matches()) {
+            problems.add(path, "is no canonical key such as minecraft:iron_pickaxe: " + item);
+            return;
+        }
+        problems.check(itemCatalog.supportsItem(new ItemKey(item)), path,
+                "is unknown or no supported item: " + item);
     }
 
     /** The key constructors reject bad syntax; the platform catalog checks existence and kind. */

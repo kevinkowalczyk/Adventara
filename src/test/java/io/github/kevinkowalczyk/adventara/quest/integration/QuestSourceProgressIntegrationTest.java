@@ -17,13 +17,16 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCa
 import io.github.kevinkowalczyk.adventara.quest.application.service.QuestProgressService;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.EntityKillEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.ItemCraftedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.progress.ProgressUpdatedEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestReadyEvent;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
@@ -176,6 +179,31 @@ public class QuestSourceProgressIntegrationTest {
             assertThat(progressService.progressOf(player, QUEST_ID))
                     .containsEntry(ObjectiveKey.of("exact"), 1).containsEntry(ObjectiveKey.of("wood"), 1).containsEntry(ObjectiveKey.of("goblin"), 1);
             assertThat(events.updates).hasSize(2);
+        }
+
+        @Test
+        void recordsCraftedItemsAcrossPartialBatchesWithoutAwardingSkillXp() {
+            // Arrange
+            ItemKey pickaxe = new ItemKey("minecraft:iron_pickaxe");
+            prepareQuest(List.of(new CraftItemObjective(
+                    ObjectiveKey.of("pickaxes"), "Craft pickaxes", pickaxe, 3)));
+
+            // Act
+            gameplay.recordItemCraft(player, new ItemKey("minecraft:oak_planks"), 4);
+            gameplay.recordItemCraft(player, pickaxe, 2);
+
+            // Assert
+            assertThat(progressService.progressOf(player, QUEST_ID))
+                    .containsEntry(ObjectiveKey.of("pickaxes"), 2);
+
+            // Act
+            eventBus.post(new ItemCraftedEvent(player, pickaxe, 2));
+
+            // Assert
+            assertThat(cache.of(player).snapshot().statusOf(QUEST_ID)).contains(QuestStatus.READY);
+            assertThat(events.updates).hasSize(2);
+            assertThat(events.ready).hasSize(1);
+            verifyNoInteractions(skills);
         }
     }
 

@@ -5,9 +5,11 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
@@ -86,6 +88,21 @@ public class QuestProgress {
         Objects.requireNonNull(encounterId, "encounterId");
         return advanceMatching(objectives, objective -> objective instanceof EncounterObjective encounter
                 && encounter.encounterId().equals(encounterId));
+    }
+
+    /** Adds crafted items to each matching objective, capped at its required amount. */
+    public synchronized boolean registerItemCraft(ItemKey item, int amount, List<Objective> objectives) {
+        Objects.requireNonNull(item, "item");
+        if (amount <= 0) {
+            return false;
+        }
+        boolean changed = false;
+        for (Objective objective : objectives) {
+            if (objective instanceof CraftItemObjective craft && craft.item().equals(item)) {
+                changed |= increaseProgress(objective, amount);
+            }
+        }
+        return changed;
     }
 
     /** Visits each objective once and caps matching progress at the required amount. */

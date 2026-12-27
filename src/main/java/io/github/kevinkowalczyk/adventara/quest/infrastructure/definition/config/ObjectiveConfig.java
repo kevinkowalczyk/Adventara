@@ -7,7 +7,7 @@ import lombok.Setter;
 
 /**
  * Raw objective fields read from YAML; invalid combinations are validated before mapping. Its key is the key of
- * the {@code objectives} map. The getters of {@code target} and {@code tag} add an omitted namespace.
+ * the {@code objectives} map. The getters of {@code target}, {@code tag} and {@code item} add an omitted namespace.
  */
 @Getter @Setter
 public class ObjectiveConfig {
@@ -28,6 +28,10 @@ public class ObjectiveConfig {
 
     public String getTag() {
         return NamespacedKeys.qualified(tag);
+    }
+
+    public String getItem() {
+        return NamespacedKeys.qualified(item);
     }
 
     /** An empty value keeps the default of one. */

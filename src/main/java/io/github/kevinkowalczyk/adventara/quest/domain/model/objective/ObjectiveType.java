@@ -6,5 +6,6 @@ public enum ObjectiveType {
     ENTITY_KILL,
     COMPLETE_ENCOUNTER,
     DISCOVER_STRUCTURE,
-    DELIVERY
+    DELIVERY,
+    CRAFT_ITEM
 }

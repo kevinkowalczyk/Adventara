@@ -14,6 +14,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.events.status.QuestUnlock
 import io.github.kevinkowalczyk.adventara.quest.domain.lifecycle.AcceptanceResult;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
@@ -349,6 +350,20 @@ public final class QuestLog {
         Objects.requireNonNull(encounterId, "encounterId");
         return advanceActive(quests, (quest, tracker) ->
                 tracker.registerEncounterCompletion(encounterId, quest.objectives()));
+    }
+
+    /**
+     * Counts crafted items for every given quest that is active in this log, capped at each matching
+     * objective's required amount. Non-positive amounts are ignored.
+     *
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean recordItemCraft(ItemKey item, int amount, Collection<Quest> quests) {
+        Objects.requireNonNull(item, "item");
+        if (amount <= 0) {
+            return false;
+        }
+        return advanceActive(quests, (quest, tracker) -> tracker.registerItemCraft(item, amount, quest.objectives()));
     }
 
     /**
