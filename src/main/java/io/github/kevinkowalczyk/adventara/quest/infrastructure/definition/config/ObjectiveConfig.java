@@ -17,6 +17,7 @@ public class ObjectiveConfig {
     private String tag;
     private String npc;
     private String item;
+    private String encounter;
     private String area;
     private Integer amount = 1;
 

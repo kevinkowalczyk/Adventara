@@ -24,6 +24,8 @@ class CategoryRuleTest {
     @ParameterizedTest
     @CsvSource({
             "ENTITY_KILL, ENTITY_KILL, FIGHTING",
+            "ENTITY_KILL, COMPLETE_ENCOUNTER, FIGHTING",
+            "COMPLETE_ENCOUNTER, COMPLETE_ENCOUNTER, FIGHTING",
             "DISCOVER_STRUCTURE, DISCOVER_STRUCTURE, EXPLORATION",
             "BLOCK_BREAK, DELIVERY, FARMING"
     })

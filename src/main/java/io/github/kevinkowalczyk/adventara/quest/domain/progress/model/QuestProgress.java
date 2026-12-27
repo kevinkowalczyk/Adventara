@@ -1,9 +1,11 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.progress.model;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
@@ -75,6 +77,15 @@ public class QuestProgress {
         Objects.requireNonNull(structure, "structure");
         return advanceMatching(objectives, objective -> objective instanceof StructureObjective discovery
                 && discovery.target() == structure);
+    }
+
+    /** Advances each objective waiting for the completed encounter. */
+    public synchronized boolean registerEncounterCompletion(
+            EncounterId encounterId, List<Objective> objectives
+    ) {
+        Objects.requireNonNull(encounterId, "encounterId");
+        return advanceMatching(objectives, objective -> objective instanceof EncounterObjective encounter
+                && encounter.encounterId().equals(encounterId));
     }
 
     /** Visits each objective once and caps matching progress at the required amount. */

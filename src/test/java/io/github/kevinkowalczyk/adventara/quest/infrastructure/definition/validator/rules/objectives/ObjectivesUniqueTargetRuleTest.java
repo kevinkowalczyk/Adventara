@@ -190,6 +190,49 @@ class ObjectivesUniqueTargetRuleTest {
         }
     }
 
+    @Nested
+    class EncounterObjectives {
+
+        @Test
+        void reportsDuplicateEncounterIds() {
+            // Arrange
+            ObjectiveConfig first = encounter("Win first", "morwens_end");
+            ObjectiveConfig second = encounter("Win again", "morwens_end");
+            quest.setObjectives(numbered(first, second));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly(
+                    "'objectives.objective_1.encounter' is used by more than one objective: morwens_end",
+                    "'objectives.objective_2.encounter' is used by more than one objective: morwens_end");
+        }
+
+        @Test
+        void acceptsDistinctEncounterIds() {
+            // Arrange
+            quest.setObjectives(numbered(
+                    encounter("Win first", "morwens_end"),
+                    encounter("Win second", "farmer_rescue")));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        private ObjectiveConfig encounter(String title, String encounterId) {
+            ObjectiveConfig objective = new ObjectiveConfig();
+            objective.setTitle(title);
+            objective.setType(ObjectiveType.COMPLETE_ENCOUNTER);
+            objective.setEncounter(encounterId);
+            objective.setAmount(1);
+            return objective;
+        }
+    }
+
     private static Map<String, ObjectiveConfig> numbered(ObjectiveConfig... objectives) {
         Map<String, ObjectiveConfig> numbered = new LinkedHashMap<>();
         for (ObjectiveConfig objective : objectives) {

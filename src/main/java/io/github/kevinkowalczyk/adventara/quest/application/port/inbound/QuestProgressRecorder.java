@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -33,6 +34,12 @@ public interface QuestProgressRecorder {
      * @param structure discovered platform-independent structure type
      */
     void onStructureDiscovery(UUID player, StructureType structure);
+
+    /**
+     * @param player player who completed the encounter
+     * @param encounterId identifier of the encounter that finished with {@code COMPLETED}
+     */
+    void onEncounterCompleted(UUID player, EncounterId encounterId);
 
     /**
      * Adds handed-in items to one objective, capped at its required amount.

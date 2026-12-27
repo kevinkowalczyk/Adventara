@@ -16,6 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
@@ -34,6 +35,7 @@ public final class QuestDetailModel {
     static final String LOGS_TAG = "minecraft:logs";
     static final String DELIVERY_ICON = "minecraft:chest";
     static final String STRUCTURE_ICON = "minecraft:filled_map";
+    static final String ENCOUNTER_ICON = "minecraft:iron_sword";
     static final String KILL_FALLBACK_ICON = "minecraft:iron_sword";
     static final String BLOCK_FALLBACK_ICON = "minecraft:grass_block";
     static final String XP_ICON = "minecraft:experience_bottle";
@@ -132,9 +134,10 @@ public final class QuestDetailModel {
                 details.add("Deliver: " + delivery.getAmount() + " " + QuestMenuTexts.keyLabel(delivery.item()));
                 details.add("To: " + view.npcDisplayNames().getOrDefault(delivery.npcId(), delivery.npcId().value()));
             }
-            default -> {
-                icon = BLOCK_FALLBACK_ICON;
-                fallback = BLOCK_FALLBACK_ICON;
+            case EncounterObjective encounter -> {
+                icon = ENCOUNTER_ICON;
+                fallback = ENCOUNTER_ICON;
+                details.add("Encounter: " + QuestMenuTexts.keyLabel(encounter.encounterId().value()));
             }
         }
         return new ObjectiveEntry(icon, fallback, objective.getTitle(), details, current, objective.getAmount());

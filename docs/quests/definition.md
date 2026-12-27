@@ -78,11 +78,11 @@ Eine Schritt-für-Schritt-Anleitung steht unter
 
 `category` ist eine grobe Einordnung für die Anzeige. Meist kannst du sie weglassen:
 
-| Ziele der Quest                        | abgeleitete Kategorie |
-|----------------------------------------|-----------------------|
-| nur `ENTITY_KILL`                      | `FIGHTING`            |
-| nur `DISCOVER_STRUCTURE`               | `EXPLORATION`         |
-| nur `BLOCK_BREAK` und/oder `DELIVERY`  | `FARMING`             |
+| Ziele der Quest                              | abgeleitete Kategorie |
+|----------------------------------------------|-----------------------|
+| nur `ENTITY_KILL` und/oder `COMPLETE_ENCOUNTER` | `FIGHTING`         |
+| nur `DISCOVER_STRUCTURE`                     | `EXPLORATION`         |
+| nur `BLOCK_BREAK` und/oder `DELIVERY`        | `FARMING`             |
 
 Passen die Ziele zu verschiedenen Kategorien, etwa Abbauen und Kämpfen, musst du
 `category` angeben. Ein angegebener Wert gilt immer.

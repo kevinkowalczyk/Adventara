@@ -33,6 +33,15 @@ calls `QuestProgressRecorder.onStructureDiscovery` with its `StructureType`. Sup
 match `StructureObjective`; no mapper to a second target enum is needed. Discovery
 continues to deduplicate specific structures before publishing events.
 
+### Encounters
+
+`EncounterQuestProgressListener` consumes `EncounterFinishedEvent` rather than the
+persistent encounter status, which may come from an earlier victory. It ignores
+`FAILED` results and guards `QuestProgressRecorder.onEncounterCompleted` with
+`PlayerLoadCoordinator.applyIfSameSession` using the event's login generation, so
+results from an earlier login cannot credit a newly loaded session. Repeat wins
+finished while a quest is active still complete matching `EncounterObjective` entries.
+
 ## Published events
 
 ### `ProgressUpdatedEvent`

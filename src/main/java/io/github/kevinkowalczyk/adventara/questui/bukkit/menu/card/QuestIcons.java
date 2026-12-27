@@ -5,6 +5,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
 
@@ -25,7 +26,7 @@ final class QuestIcons {
             case BlockObjective block -> block.target().namespacedKey();
             case EntityKillObjective kill -> kill.target().namespacedKey() + "_spawn_egg";
             case DeliveryObjective delivery -> "minecraft:" + delivery.item();
-            default -> fallbackKey(quest.questType());
+            case EncounterObjective ignored -> QuestDetailModel.ENCOUNTER_ICON;
         };
     }
 

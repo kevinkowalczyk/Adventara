@@ -4,6 +4,7 @@ package io.github.kevinkowalczyk.adventara.quest.domain.model.objective;
 public enum ObjectiveType {
     BLOCK_BREAK,
     ENTITY_KILL,
+    COMPLETE_ENCOUNTER,
     DISCOVER_STRUCTURE,
     DELIVERY
 }

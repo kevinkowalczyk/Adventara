@@ -47,6 +47,9 @@ public class ObjectiveSourceRule implements QuestValidationRule {
                 case DELIVERY -> {
                     // The item of a delivery is no gameplay source.
                 }
+                case COMPLETE_ENCOUNTER -> {
+                    // Encounter references are validated by EncounterObjectiveRule.
+                }
             }
         });
     }
