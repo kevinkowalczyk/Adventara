@@ -64,6 +64,8 @@ nodes:
 
 Der Wert bei `quest` muss einer vorhandenen Quest-ID entsprechen. Verwende die ID aus der Questdatei, nicht den angezeigten Namen.
 
+Hat die Quest [Voraussetzungen](../quests/requirements.md), erscheint die Antwort erst, wenn der Spieler sie erfüllt. Du musst sie im Dialog nicht wiederholen. Gib dem Gesprächspunkt eine weitere Antwort, etwa mit `CLOSE`, damit auch andere Spieler antworten können.
+
 ### Quest über Dialog oder regulär anbieten {#quest-method}
 
 In der Questdatei legst du mit `start` fest, wie Spieler die Quest erhalten:
@@ -253,7 +255,7 @@ vollständigen Spawnen der ersten Welle verändern den Status nicht.
 | YAML-Feld                                    | Wirkung                                                                   |
 |----------------------------------------------|---------------------------------------------------------------------------|
 | `next: node_id`                              | Zeigt den angegebenen Gesprächspunkt.                                     |
-| `action: ACCEPT_QUEST` mit `quest: quest_id` | Nimmt die Quest an und aktiviert sie.                                     |
+| `action: ACCEPT_QUEST` mit `quest: quest_id` | Nimmt die Quest an und aktiviert sie; sichtbar, sobald ihre Voraussetzungen erfüllt sind. |
 | `action: START_ENCOUNTER` mit `encounter: encounter_id` | Fordert nach Zustimmung den Start des Encounters an. |
 | `action: OPEN_QUESTS`                        | Öffnet das Quest-Menü des NPCs.                                           |
 | `action: CLOSE`                              | Beendet das Gespräch.                                                     |

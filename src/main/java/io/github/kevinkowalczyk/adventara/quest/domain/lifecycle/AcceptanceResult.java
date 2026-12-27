@@ -7,5 +7,7 @@ public enum AcceptanceResult {
     ALREADY_ACTIVE,
     ALREADY_READY,
     ALREADY_COMPLETED,
+    /** The quest is locked and the player does not meet its requirements. */
+    REQUIREMENTS_NOT_MET,
     QUEST_NOT_FOUND
 }

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,7 +30,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class DialogueParserTest {
 
-    private final DialogueMapper mapper = new DialogueMapper();
+    private final DialogueMapper mapper = new DialogueMapper(InMemoryQuestDefinitions.catalogOf(List.of()));
     private final DialogueParser parser = new DialogueParserYamlImpl();
 
     @Nested

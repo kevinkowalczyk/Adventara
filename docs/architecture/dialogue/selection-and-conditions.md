@@ -76,13 +76,13 @@ dialogue action at runtime; the query does not open it or bypass quest requireme
 
 ## Quest lifecycle and menus
 
-`ACCEPT_QUEST` delegates to `QuestInteractionUseCase.acceptFromDialogue`. For a `LOCKED` quest, that service unlocks and activates it; an `UNLOCKED` quest is activated. Active, ready and completed quests return an `AcceptanceResult` without repeating the transition. The session closes and releases the player before invoking the action. It currently does not display the result of the acceptance call.
+`ACCEPT_QUEST` delegates to `QuestInteractionUseCase.acceptFromDialogue`. For a `LOCKED` quest whose required quests and skills are met, that service unlocks and activates it, otherwise it returns `REQUIREMENTS_NOT_MET`; an `UNLOCKED` quest is activated. Active, ready and completed quests return an `AcceptanceResult` without repeating the transition. The session closes and releases the player before invoking the action. It currently does not display the result of the acceptance call.
 
 `OPEN_QUESTS` delegates to `NpcQuestMenuPort` (implemented by `NpcQuestMenuAdapter` over the NPC menu controller) after closing the session. This keeps item delivery and other NPC quest-menu actions in the existing quest and delivery subsystems rather than duplicating them in dialogue code.
 
 Quest definitions without `start` map to `Availability.DEFAULT`. `start.type: DIALOGUE` removes a locked dialogue quest from the ordinary global unlock path. The quest GUI and NPC quest GUI hide dialogue quests until their status is `ACTIVE`, `READY`, or `COMPLETED`; `PlayerQuestScopeQuery` provides that started-quest set. This lets a conversation introduce a quest while the existing menus continue to show its progress and delivery actions afterward.
 
-Dialogue conditions and quest requirements are distinct. A dialogue condition controls presentation, and `ACCEPT_QUEST` delegates status transitions to the quest lifecycle. In the current implementation, accepting a `LOCKED` quest through dialogue does not re-evaluate that quest's requirements; content authors must place the intended prerequisites on the dialogue or choice.
+Dialogue conditions and quest requirements are distinct. A dialogue condition controls presentation, and `ACCEPT_QUEST` delegates status transitions to the quest lifecycle. `DialogueMapper` adds the required quests and skills of a quest to the conditions of every choice that accepts it, so conversations, quest offers and menu routes hide the choice until the player meets them. `QuestLifecycleService` checks them again on acceptance. The NPC of a `start.type: NPC` quest is not checked, because the conversation itself replaces that talk. Authors only add conditions that belong to the story.
 
 
 ## Read-only quest offers

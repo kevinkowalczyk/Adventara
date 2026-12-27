@@ -134,7 +134,7 @@ record DefinitionStartup(
                 new DialogueLoaderYamlImpl(new DialogueParserYamlImpl(), dataFolder),
                 new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                         new DialogueConditionsRule(), new DialogueEncountersRule())),
-                new DialogueMapper(), app.dialogueResourceNames(dataFolder, defaults), questCatalog,
+                new DialogueMapper(questCatalog), app.dialogueResourceNames(dataFolder, defaults), questCatalog,
                 new EncounterCatalogQueryService(encounters)) {
             @Override
             public List<Dialogue> loadValidatedDialogues() {

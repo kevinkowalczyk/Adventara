@@ -70,8 +70,7 @@ keine Gegenstände entnommen; dafür dient ein Ziel vom Typ
 
 Eine Quest mit `DIALOGUE` bleibt aus den Quest-Menüs ausgeblendet, solange sie nicht
 angenommen wurde. Nach der Annahme ist sie dort für Fortschritt und Abgabe sichtbar.
-`requires` wird bei der Annahme im Dialog nicht geprüft; sichere die Antwort mit
-Bedingungen im Dialog ab.
+Die Antwort mit `ACCEPT_QUEST` erscheint erst, wenn alles unter `requires` erfüllt ist.
 Eine Schritt-für-Schritt-Anleitung steht unter
 [Dialoge für NPCs](../dialogues/overview.md#quest-method).
 

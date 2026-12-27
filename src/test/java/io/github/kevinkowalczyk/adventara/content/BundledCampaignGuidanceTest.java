@@ -103,8 +103,8 @@ class BundledCampaignGuidanceTest {
             new ObjectiveFactory(BundledContent.bundledAreas()));
     private final YamlCampaignParserImpl campaignParser = new YamlCampaignParserImpl();
     private final DialogueParserYamlImpl dialogueParser = new DialogueParserYamlImpl();
-    private final DialogueMapper dialogueMapper = new DialogueMapper();
     private final NpcParserImpl npcParser = new NpcParserImpl();
+    private DialogueMapper dialogueMapper;
     private CampaignRepository campaigns;
     private List<Campaign> campaignDefinitions;
     private List<NpcDefinition> npcDefinitions;
@@ -144,6 +144,7 @@ class BundledCampaignGuidanceTest {
             }
         }
         var questCatalog = new QuestCatalogService(() -> quests);
+        dialogueMapper = new DialogueMapper(questCatalog);
         campaignDefinitions = loadCampaigns();
         campaigns = new InMemoryCampaignRepository(campaignDefinitions, java.util.Set.of());
         campaignState = new CampaignStateQueryService(campaignCache);
