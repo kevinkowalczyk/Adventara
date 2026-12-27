@@ -230,14 +230,17 @@ Gezählt wird die tatsächlich entnommene Menge eines Spielers aus dem
 Ergebnisfeld der Werkbank oder des eigenen Crafting-Felds:
 
 - Normale Klicks, Hotbar-Tasten (auf ein leeres Zielslot), Offhand-Tausch
-  (bei leerer Zweithand) und Wegwerfen aus dem Ergebnisfeld (`Q` / `Strg+Q`
-  bei leerer Hand) zählen eine Rezeptausgabe.
+  (bei leerer Zweithand) und `Q` auf dem Ergebnisfeld (bei leerer Hand)
+  zählen eine Rezeptausgabe. `Strg+Q` bei leerer Hand stellt in einer Schleife
+  alle laut Zutaten möglichen Durchgänge her und zählt sie unabhängig vom
+  freien Inventarplatz.
 - Rezepte mit mehreren Ergebnissen zählen alle erzeugten Einheiten der
   entnommenen Ausgabe (z. B. vier Bretter pro Stamm).
-- Shift-Klicks zählen ganze Rezeptdurchgänge, begrenzt durch den kleinsten
+- Shift-Klicks zählen alle Rezeptdurchgänge, begrenzt durch den kleinsten
   Zutatenstapel im Crafting-Feld und den freien Platz im Spielerinventar.
-  Fällt der freie Platz auf einen Teilrest eines Mehrfachrezepts, zählt nur
-  die Anzahl vollständiger Durchgänge, die in das Inventar passen.
+  Passt der letzte Durchgang nur teilweise ins Inventar, stellt Minecraft ihn
+  trotzdem her und wirft den Rest aus – er zählt daher mit. Ist das Inventar
+  komplett voll, zählt nichts.
 - Vorschauen (`PrepareItemCraftEvent`), abgebrochene Events, volle Hände am
   Cursor, belegte Zielslots und automatische Crafter-Blöcke zählen nicht.
   Inventaränderungen werden nicht zusätzlich gezählt.
