@@ -14,7 +14,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.l
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterDefinitionRegistrar;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterRegistry;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
@@ -110,7 +110,7 @@ public final class EncounterTestFixture {
 
     /** Builds the definition catalogue from the given loader, validated with the production rules. */
     public static EncounterRegistry registry(EncounterLoader loader, List<String> resourceNames) {
-        var validator = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
+        var validator = new EncounterValidator(List.of(new EncounterFieldsRule(),
                 new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
         return new EncounterRegistry(loader, validator, new EncounterMapper(), resourceNames);
     }

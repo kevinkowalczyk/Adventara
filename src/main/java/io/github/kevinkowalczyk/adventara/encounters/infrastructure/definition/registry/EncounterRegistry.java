@@ -28,13 +28,7 @@ public class EncounterRegistry implements EncounterDefinitionSource {
     ) {
         try {
             var configs = loader.loadAll(resourceNames);
-            var errors = validator.validateAll(configs);
-            if (!errors.isEmpty()) {
-                String details = errors.stream().map(Object::toString)
-                        .collect(Collectors.joining(System.lineSeparator()));
-                throw new EncounterException("Encounter validation failed:"
-                        + System.lineSeparator() + details);
-            }
+            validator.validateAll(configs).throwIfAny("Encounter validation failed");
             encounters = configs.stream().map(mapper).collect(Collectors.toUnmodifiableMap(
                     Encounter::id, Function.identity()));
         } catch (IOException exception) {

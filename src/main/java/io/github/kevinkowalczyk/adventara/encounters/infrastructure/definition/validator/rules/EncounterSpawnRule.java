@@ -1,40 +1,26 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules;
 
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidationResult;
-import java.util.ArrayList;
-import java.util.List;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import org.springframework.stereotype.Component;
 
 @Component
 public class EncounterSpawnRule implements EncounterValidationRule {
+
     @Override
-    public List<EncounterValidationResult> validate(EncounterValidationContext context) {
+    public void validate(EncounterValidationContext context, ConfigProblems problems) {
         var spawn = context.encounter().getSpawn();
         if (spawn == null) {
-            return List.of(context.error("spawn", "is required"));
+            problems.add("spawn", "is required");
+            return;
         }
-        List<EncounterValidationResult> errors = new ArrayList<>();
-        if (spawn.getWorld() == null || spawn.getWorld().isBlank()) {
-            errors.add(context.error("spawn.world", "must not be blank"));
-        }
+        problems.notBlank("spawn.world", spawn.getWorld());
         var center = spawn.getCenter();
         if (center == null) {
-            errors.add(context.error("spawn.center", "is required"));
+            problems.add("spawn.center", "is required");
         } else {
-            validateCoordinate(center.getX(), "spawn.center.x", context, errors);
-            validateCoordinate(center.getZ(), "spawn.center.z", context, errors);
+            problems.required("spawn.center.x", center.getX(), "must be finite", x -> true);
+            problems.required("spawn.center.z", center.getZ(), "must be finite", z -> true);
         }
-        Double radius = spawn.getRadius();
-        if (radius == null || !Double.isFinite(radius) || radius <= 0) {
-            errors.add(context.error("spawn.radius", "must be finite and positive"));
-        }
-        return errors;
-    }
-
-    private static void validateCoordinate(Double value, String field,
-            EncounterValidationContext context, List<EncounterValidationResult> errors) {
-        if (value == null || !Double.isFinite(value)) {
-            errors.add(context.error(field, "must be a finite coordinate"));
-        }
+        problems.required("spawn.radius", spawn.getRadius(), "must be finite and positive", radius -> radius > 0);
     }
 }

@@ -16,7 +16,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.val
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueIdentityRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueNodesRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
@@ -64,7 +64,7 @@ class DefaultQuestContentTest {
                     new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(),
                     new RequirementTypeRule(), new RequirementValidationRule(),
                     new UniqueNpcRequirementRule(), new RewardsRule()));
-            var encounters = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
+            var encounters = new EncounterValidator(List.of(new EncounterFieldsRule(),
                     new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
             var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                     new DialogueConditionsRule(), new DialogueEncountersRule()));
@@ -77,7 +77,7 @@ class DefaultQuestContentTest {
             // Act
             var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds);
             boolean noCycles = new CyclicDependencyValidatorImpl().validateNoCyclicDependencies(content.questConfigs);
-            var encounterErrors = encounters.validateAll(content.encounters);
+            var encounterErrors = encounters.validateAll(content.encounters).lines();
             var dialogueErrors = dialogues.validateAll(content.dialogueConfigs,
                     content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
                     content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()));

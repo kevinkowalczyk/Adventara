@@ -33,7 +33,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.l
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.parser.EncounterParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterRegistry;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
@@ -120,7 +120,7 @@ record DefinitionStartup(
                 new YamlCampaignLoaderImpl(new YamlCampaignParserImpl(), dataFolder), new CampaignValidator(),
                 new CampaignMapper(), questCatalog, app.campaignResourceNames(dataFolder, defaults));
         var encounters = new EncounterRegistry(new EncounterLoaderYamlImpl(new EncounterParserYamlImpl(), dataFolder),
-                new EncounterValidatorImpl(List.of(new EncounterFieldsRule(), new EncounterSpawnRule(),
+                new EncounterValidator(List.of(new EncounterFieldsRule(), new EncounterSpawnRule(),
                         new EncounterWavesRule(sources))),
                 new EncounterMapper(), app.encounterResourceNames(dataFolder, defaults));
         List<Dialogue> dialogues = new ArrayList<>();

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
@@ -10,7 +11,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.encounters.domain.exception.EncounterException;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.loader.EncounterLoader;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
@@ -24,7 +25,7 @@ class EncounterRegistryTest {
     private static final List<String> RESOURCE_NAMES = List.of("rescue.yml");
     private final EncounterLoader loader = mock(EncounterLoader.class);
     private final EncounterMapper mapper = new EncounterMapper();
-    private final EncounterValidatorImpl validator = new EncounterValidatorImpl(List.of(
+    private final EncounterValidator validator = new EncounterValidator(List.of(
             new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
 
     @Nested
@@ -58,7 +59,7 @@ class EncounterRegistryTest {
                     new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
 
             // Assert
-            assertThat(thrown).isInstanceOf(EncounterException.class)
+            assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
                     .hasMessageContaining("Encounter validation failed")
                     .hasMessageContaining("amount");
         }
@@ -74,7 +75,7 @@ class EncounterRegistryTest {
                     new EncounterRegistry(loader, validator, mapper, RESOURCE_NAMES));
 
             // Assert
-            assertThat(thrown).isInstanceOf(EncounterException.class)
+            assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
                     .hasMessageContaining("Encounter validation failed");
         }
 
