@@ -11,6 +11,7 @@ Mit dem Pflichtfeld `type` legst du fest, welche Aktion zählt:
 | `COMPLETE_ENCOUNTER` | einen konfigurierten Encounter erfolgreich abschließen |
 | `DISCOVER_STRUCTURE` | eine unterstützte Struktur entdecken |
 | `DELIVERY` | Gegenstände bei einem NPC abgeben |
+| `CRAFT_ITEM` | Gegenstände selbst herstellen |
 
 Jedes Ziel steht unter `objectives` unter seinem eigenen Key. Dieser Key ist der
 dauerhafte Schlüssel des Ziels innerhalb der Quest; die Reihenfolge im Journal ist die
@@ -209,13 +210,77 @@ Teilabgaben bleiben gespeichert: Nach vier abgegebenen Stämmen steht das Ziel
 auf `4/16`, und beim nächsten Besuch fehlen noch zwölf. Überzählige Gegenstände
 werden nicht abgezogen. Siehe auch die [Delivery-Anleitung](../guides/delivery-quest.md).
 
+## Gegenstände herstellen
+
+```yaml
+objectives:
+  craft_pickaxes:
+    title: Craft Three Iron Pickaxes for Bram
+    type: CRAFT_ITEM
+    item: minecraft:iron_pickaxe
+    amount: 3
+```
+
+`item` benennt einen auf dem Server vorhandenen Gegenstand in Kleinbuchstaben;
+`minecraft:` darfst du weglassen. `minecraft:air` und unbekannte Schlüssel
+werden beim Laden abgelehnt. `amount` muss positiv sein (Standard ist `1`).
+Crafting-Ziele erlauben weder `target`, `tag`, `npc` noch `area`.
+
+Gezählt wird die tatsächlich entnommene Menge eines Spielers aus dem
+Ergebnisfeld der Werkbank oder des eigenen Crafting-Felds:
+
+- Normale Klicks, Hotbar-Tasten (auf ein leeres Zielslot), Offhand-Tausch
+  (bei leerer Zweithand) und `Q` auf dem Ergebnisfeld (bei leerer Hand)
+  zählen eine Rezeptausgabe. `Strg+Q` bei leerer Hand stellt in einer Schleife
+  alle laut Zutaten möglichen Durchgänge her und zählt sie unabhängig vom
+  freien Inventarplatz.
+- Rezepte mit mehreren Ergebnissen zählen alle erzeugten Einheiten der
+  entnommenen Ausgabe (z. B. vier Bretter pro Stamm).
+- Shift-Klicks zählen alle Rezeptdurchgänge, begrenzt durch den kleinsten
+  Zutatenstapel im Crafting-Feld und den freien Platz im Spielerinventar.
+  Passt der letzte Durchgang nur teilweise ins Inventar, stellt Minecraft ihn
+  trotzdem her und wirft den Rest aus – er zählt daher mit. Ist das Inventar
+  komplett voll, zählt nichts.
+- Vorschauen (`PrepareItemCraftEvent`), abgebrochene Events, volle Hände am
+  Cursor, belegte Zielslots und automatische Crafter-Blöcke zählen nicht.
+  Inventaränderungen werden nicht zusätzlich gezählt.
+- Hat ein konfiguriertes Item nach dem Serverstart kein Crafting-Rezept
+  (Rezepte aus Öfen, Schmelzöfen, Räucheröfen, Lagerfeuern, Steinsägen oder
+  Schmiedetischen lösen kein Crafting-Event aus), gibt Adventara eine Warnung
+  in der Konsole aus und startet trotzdem.
+
+### Beispiel: Werkzeugauftrag für Bram
+
+Dieses vollständige Beispiel kannst du als `quests/brams_pickaxes.yml` speichern:
+
+```yaml
+id: brams_pickaxes
+name: Tools for Bram
+description: Craft three iron pickaxes for Bram.
+
+objectives:
+  craft_pickaxes:
+    title: Craft Three Iron Pickaxes for Bram
+    type: CRAFT_ITEM
+    item: minecraft:iron_pickaxe
+    amount: 3
+
+rewards:
+  items:
+    bread: 3
+```
+
+Ohne explizites `category` wird für `CRAFT_ITEM` automatisch `FARMING`
+abgeleitet. Nach zwei hergestellten Spitzhacken steht das Ziel auf `2/3`;
+die dritte Spitzhacke setzt die Quest auf `READY`.
+
 ## Mehrere Ziele und gültige Konfigurationen
 
-Alle fünf Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
+Alle sechs Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
 wird erst fertig, wenn alle ihre erforderliche Anzahl erreicht haben.
 Jeder Key darf innerhalb der Quest nur einmal vorkommen. Ohne Gebiet darf dieselbe
-Kombination aus Aktion und Ziel beziehungsweise Tag sowie derselbe Encounter nicht
-doppelt vorkommen.
+Kombination aus Aktion und Ziel, Tag, Encounter beziehungsweise hergestelltem
+Gegenstand nicht doppelt vorkommen.
 
 Mehrere Kill-Ziele mit eigenen Gebieten sind erlaubt. Liegt ein Gegner in zwei
 passenden Gebieten, zählt seine Tötung für beide Ziele jeweils einmal. Ein

@@ -40,6 +40,11 @@ public class ObjectivesRule implements QuestValidationRule {
                 mustBeUnset(path + ".target", target, type, problems);
                 mustBeUnset(path + ".tag", tag, type, problems);
             }
+            case CRAFT_ITEM -> {
+                problems.notBlank(path + ".item", objective.getItem());
+                mustBeUnset(path + ".target", target, type, problems);
+                mustBeUnset(path + ".tag", tag, type, problems);
+            }
             case BLOCK_BREAK -> {
                 problems.check((target == null) != (tag == null), path, "needs exactly one of target or tag");
                 if (target != null) {
@@ -63,6 +68,8 @@ public class ObjectivesRule implements QuestValidationRule {
         }
         if (type != ObjectiveType.DELIVERY) {
             mustBeUnset(path + ".npc", objective.getNpc(), type, problems);
+        }
+        if (type != ObjectiveType.DELIVERY && type != ObjectiveType.CRAFT_ITEM) {
             mustBeUnset(path + ".item", objective.getItem(), type, problems);
         }
         if (type != ObjectiveType.COMPLETE_ENCOUNTER) {

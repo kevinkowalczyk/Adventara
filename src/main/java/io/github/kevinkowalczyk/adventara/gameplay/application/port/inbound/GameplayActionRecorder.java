@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.gameplay.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.UUID;
 
@@ -29,4 +30,13 @@ public interface GameplayActionRecorder {
      * @param position the killed enemy's position at death, not the player's position
      */
     void recordEntityKill(UUID player, EnemyKey source, WorldPosition position);
+
+    /**
+     * Records a completed player crafting action with the output quantity actually taken.
+     *
+     * @param player the player who took the crafted result
+     * @param item the crafted item key
+     * @param amount positive quantity actually taken
+     */
+    void recordItemCraft(UUID player, ItemKey item, int amount);
 }

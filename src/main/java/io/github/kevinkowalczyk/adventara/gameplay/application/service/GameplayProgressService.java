@@ -4,9 +4,11 @@ import io.github.kevinkowalczyk.adventara.gameplay.application.port.inbound.Game
 import io.github.kevinkowalczyk.adventara.gameplay.application.port.outbound.ActionExperiencePort;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.EntityKillEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.ItemCraftedEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,11 @@ public class GameplayProgressService implements GameplayActionRecorder {
     public void recordEntityKill(UUID player, EnemyKey source, WorldPosition position) {
         events.publish(new EntityKillEvent(player, source, position));
         awardExperience(player, source, () -> experience.awardForEntityKill(player, source));
+    }
+
+    @Override
+    public void recordItemCraft(UUID player, ItemKey item, int amount) {
+        events.publish(new ItemCraftedEvent(player, item, amount));
     }
 
     /** A failed award is logged, so it does not prevent the block break or kill that caused it. */

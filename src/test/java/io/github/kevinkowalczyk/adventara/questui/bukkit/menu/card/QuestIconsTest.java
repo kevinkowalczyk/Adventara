@@ -9,11 +9,13 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -74,6 +76,19 @@ class QuestIconsTest {
 
             // Assert
             assertThat(iconKey).isEqualTo("minecraft:iron_sword");
+        }
+
+        @Test
+        void representsACraftedItemWithItsItemKey() {
+            // Arrange
+            Quest quest = questWithObjectives(new CraftItemObjective(
+                    ObjectiveKey.of("pickaxes"), "Pickaxes", new ItemKey("minecraft:iron_pickaxe"), 3));
+
+            // Act
+            String iconKey = QuestIcons.iconKey(quest);
+
+            // Assert
+            assertThat(iconKey).isEqualTo("minecraft:iron_pickaxe");
         }
 
         @Test

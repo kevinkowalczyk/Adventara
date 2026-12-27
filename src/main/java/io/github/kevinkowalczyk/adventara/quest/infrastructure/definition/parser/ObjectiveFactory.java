@@ -8,6 +8,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
@@ -15,6 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.NamespacedKeys;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.Area;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
@@ -42,6 +44,8 @@ public class ObjectiveFactory {
                     NpcId.of(config.getNpc()), NamespacedKeys.unqualified(config.getItem()), config.getAmount());
             case COMPLETE_ENCOUNTER -> new EncounterObjective(ObjectiveKey.of(key), config.getTitle(),
                     EncounterId.of(config.getEncounter()), config.getAmount());
+            case CRAFT_ITEM -> new CraftItemObjective(ObjectiveKey.of(key), config.getTitle(),
+                    new ItemKey(config.getItem()), config.getAmount());
         };
     }
 

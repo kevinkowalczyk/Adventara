@@ -120,7 +120,9 @@ record DefinitionStartup(
                 new EncounterMapper(areas), areas, app.encounterResourceNames(dataFolder, defaults));
         var encounterCatalog = new EncounterCatalogQueryService(encounters);
         var questRules = List.of(new SimpleFieldsRule(), new UniqueNameRule(), new ObjectivesRule(),
-                new AreaReferenceRule(), new ObjectiveSourceRule(sources), new ObjectivesUniqueTargetRule(),
+                new AreaReferenceRule(),
+                new ObjectiveSourceRule(sources, TestRewardItemTypeCatalog.vanilla()),
+                new ObjectivesUniqueTargetRule(),
                 new DeliveryNpcRule(), new EncounterObjectiveRule(encounterCatalog), new CategoryRule(),
                 new StartRule(), new RequiresRule(), new RewardsRule());
         var loadedQuests = new QuestRegistryImpl(npcs, new YamlQuestLoaderImpl(new YamlQuestParserImpl(), dataFolder),

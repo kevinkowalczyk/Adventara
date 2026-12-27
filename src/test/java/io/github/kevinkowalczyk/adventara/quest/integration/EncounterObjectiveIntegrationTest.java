@@ -42,6 +42,7 @@ import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
 import io.github.kevinkowalczyk.adventara.testsupport.PlayerLogins;
 import io.github.kevinkowalczyk.adventara.testsupport.TestAreas;
 import io.github.kevinkowalczyk.adventara.testsupport.TestGameplaySourceCatalog;
+import io.github.kevinkowalczyk.adventara.testsupport.TestRewardItemTypeCatalog;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -223,7 +224,7 @@ class EncounterObjectiveIntegrationTest {
                 .parse(new ByteArrayInputStream(QUEST_YAML.getBytes(StandardCharsets.UTF_8)));
         QuestValidator validator = new QuestValidator(List.of(
                 new ObjectivesRule(),
-                new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
+                new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla(), TestRewardItemTypeCatalog.vanilla()),
                 new ObjectivesUniqueTargetRule(),
                 new EncounterObjectiveRule(() -> Set.of(TARGET_ENCOUNTER)),
                 new CategoryRule()));

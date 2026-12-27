@@ -39,7 +39,7 @@ final class StoryTimeEstimate {
 
     private static int minutes(ObjectiveConfig objective) {
         return switch (objective.getType()) {
-            case BLOCK_BREAK -> 4;
+            case BLOCK_BREAK, CRAFT_ITEM -> 4;
             case ENTITY_KILL -> 6;
             case COMPLETE_ENCOUNTER -> 6;
             case DELIVERY -> 3;

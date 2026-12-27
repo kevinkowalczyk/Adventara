@@ -3,8 +3,12 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parse
 import java.util.Optional;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.RewardItemTypeCatalog;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.testsupport.TestAreas;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
@@ -61,6 +65,22 @@ class ConcreteObjectiveDefinitionTest {
         @Override
         public boolean supportsBlockTag(BlockTagKey key) {
             return key.equals(new BlockTagKey("minecraft:logs"));
+        }
+    }, new RewardItemTypeCatalog() {
+        @Override
+        public boolean supportsItem(ItemKey item) {
+            return item.equals(new ItemKey("minecraft:iron_pickaxe"))
+                    || item.equals(new ItemKey("minecraft:oak_planks"));
+        }
+
+        @Override
+        public boolean supportsEnchantment(String enchantment) {
+            return false;
+        }
+
+        @Override
+        public boolean canEnchant(ItemKey item, String enchantment) {
+            return false;
         }
     });
 
@@ -145,6 +165,34 @@ class ConcreteObjectiveDefinitionTest {
             assertThat(objective).isEqualTo(new StructureObjective(
                     ObjectiveKey.of("village"), "Find a village", StructureType.VILLAGE, 1));
         }
+
+        @Test
+        void mapsCraftItemObjectiveAndDerivesFarmingCategory() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      craft_pickaxes:
+                        title: Craft Three Iron Pickaxes for Bram
+                        type: CRAFT_ITEM
+                        item: minecraft:iron_pickaxe
+                        amount: 3
+                    """);
+
+            // Act
+            var fieldErrors = validate(objectivesRule, config);
+            var sourceErrors = validate(sourceRule, config);
+            var objective = create(config, "craft_pickaxes");
+
+            // Assert
+            assertThat(fieldErrors).isEmpty();
+            assertThat(sourceErrors).isEmpty();
+            assertThat(config.objectiveCategories()).containsExactly(QuestType.FARMING);
+            assertThat(objective).isEqualTo(new CraftItemObjective(
+                    ObjectiveKey.of("craft_pickaxes"),
+                    "Craft Three Iron Pickaxes for Bram",
+                    new ItemKey("minecraft:iron_pickaxe"),
+                    3));
+        }
     }
 
     @Nested
@@ -211,6 +259,25 @@ class ConcreteObjectiveDefinitionTest {
 
             // Assert
             assertThat(objective.item()).isEqualTo("oak_log");
+        }
+
+        @ParameterizedTest
+        @CsvSource({"minecraft:iron_pickaxe", "iron_pickaxe"})
+        void isOptionalForCraftedItems(String item) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      pickaxe: {title: Craft pickaxe, type: CRAFT_ITEM, item: '%s'}
+                    """.formatted(item));
+
+            // Act
+            var sourceErrors = validate(sourceRule, config);
+            var objective = (CraftItemObjective) create(config, "pickaxe");
+
+            // Assert
+            assertThat(sourceErrors).isEmpty();
+            assertThat(objective.item()).isEqualTo(new ItemKey("minecraft:iron_pickaxe"));
+            assertThat(objective.amount()).isEqualTo(1);
         }
     }
 
@@ -313,6 +380,31 @@ class ConcreteObjectiveDefinitionTest {
             // Assert
             assertThat(sourceErrors).isEmpty();
             assertThat(requiredFieldErrors).hasSize(1);
+        }
+
+        @ParameterizedTest
+        @CsvSource({
+                "minecraft:missing, no supported item",
+                "minecraft:air, no supported item",
+                "Iron_Pickaxe, no canonical key",
+                "'#iron_pickaxe', no canonical key"
+        })
+        void rejectsUnknownAirAndMalformedCraftItems(String item, String message) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      craft:
+                        title: Craft
+                        type: CRAFT_ITEM
+                        item: '%s'
+                    """.formatted(item));
+
+            // Act
+            var errors = validate(sourceRule, config);
+
+            // Assert
+            assertThat(errors).singleElement().asString()
+                    .startsWith("'objectives.craft.item' is ").contains(item, message);
         }
     }
 
@@ -433,6 +525,46 @@ class ConcreteObjectiveDefinitionTest {
         }
 
         @Test
+        void validatesCraftItemFieldsAndPositiveQuantities() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      missing_item:
+                        title: Craft nothing
+                        type: CRAFT_ITEM
+                      bad_amount:
+                        title: Craft zero
+                        type: CRAFT_ITEM
+                        item: iron_pickaxe
+                        amount: 0
+                      negative_amount:
+                        title: Craft negative
+                        type: CRAFT_ITEM
+                        item: iron_pickaxe
+                        amount: -2
+                      extra_fields:
+                        title: Craft invalid
+                        type: CRAFT_ITEM
+                        item: iron_pickaxe
+                        target: stone
+                        tag: logs
+                        npc: miner
+                    """);
+
+            // Act
+            var errors = validate(objectivesRule, config);
+
+            // Assert
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'objectives.missing_item.item' must not be blank",
+                    "'objectives.bad_amount.amount' must be positive, was 0",
+                    "'objectives.negative_amount.amount' must be positive, was -2",
+                    "'objectives.extra_fields.target' must not be set for CRAFT_ITEM",
+                    "'objectives.extra_fields.tag' must not be set for CRAFT_ITEM",
+                    "'objectives.extra_fields.npc' must not be set for CRAFT_ITEM");
+        }
+
+        @Test
         void reportsAnEmptyEntryTheSameWayInEveryRule() {
             // Arrange
             QuestConfig config = new QuestConfig();
@@ -471,6 +603,24 @@ class ConcreteObjectiveDefinitionTest {
 
             // Assert
             assertThat(errors).containsExactly("'objectives.stone.area' is only supported for ENTITY_KILL");
+        }
+
+        @Test
+        void rejectsAnAreaForCraftItemObjectives() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      pickaxes:
+                        type: CRAFT_ITEM
+                        item: minecraft:iron_pickaxe
+                        area: village_gate
+                    """);
+
+            // Act
+            var errors = validate(areaRule, config);
+
+            // Assert
+            assertThat(errors).containsExactly("'objectives.pickaxes.area' is only supported for ENTITY_KILL");
         }
     }
 
@@ -525,6 +675,34 @@ class ConcreteObjectiveDefinitionTest {
             // Assert
             assertThat(errors).containsExactly("'objectives.first.tag' is used by more than one objective: minecraft:logs",
                             "'objectives.second.tag' is used by more than one objective: minecraft:logs");
+        }
+
+        @Test
+        void detectsDuplicateCraftItemsAfterNamespaceQualification() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      first:
+                        title: First craft
+                        type: CRAFT_ITEM
+                        item: iron_pickaxe
+                      second:
+                        title: Second craft
+                        type: CRAFT_ITEM
+                        item: minecraft:iron_pickaxe
+                      break_same:
+                        title: Break same key
+                        type: BLOCK_BREAK
+                        target: minecraft:iron_pickaxe
+                    """);
+
+            // Act
+            var errors = validate(uniqueRule, config);
+
+            // Assert
+            assertThat(errors).containsExactly(
+                    "'objectives.first.item' is used by more than one objective: minecraft:iron_pickaxe",
+                    "'objectives.second.item' is used by more than one objective: minecraft:iron_pickaxe");
         }
     }
 

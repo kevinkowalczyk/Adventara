@@ -19,7 +19,8 @@ Objectives require an explicit action type:
   `BlockTagObjective` with a `BlockTagKey`;
 - `ENTITY_KILL`: `EntityKillObjective` with `EnemyKey` and an optional area;
 - `DISCOVER_STRUCTURE`: `StructureObjective` with the supported `StructureType`;
-- `DELIVERY`: the existing NPC/item delivery request.
+- `DELIVERY`: the existing NPC/item delivery request;
+- `CRAFT_ITEM`: `CraftItemObjective` with an `ItemKey` validated against `RewardItemTypeCatalog`.
 
 The raw YAML target/tag strings are validated before mapping. There is no
 `QuestTargetType`, `PROGRESS` default, semantic alias registry or quest
@@ -86,6 +87,12 @@ Crop maturity, placement checks, event priorities and attribution remain at thei
 existing entry points. Tree Feller excludes its triggering block, and additional
 blocks use the shared publisher. Super Breaker uses the same path. Publication
 still precedes `breakNaturally`; eligibility and ability behavior are unchanged.
+
+`CraftItemListener` listens exclusively to `CraftItemEvent` (not `PrepareItemCraftEvent`,
+`CrafterCraftEvent` or inventory change events) and computes the taken output quantity once per click.
+`GameplayProgressService.recordItemCraft` publishes `ItemCraftedEvent` without awarding skill XP;
+`QuestProgressListener` forwards it to `QuestProgressRecorder.onItemCraft`, which accumulates partial
+batches through `QuestProgress.increaseProgress` and caps progress at the required amount.
 
 Native greenrobot `POSTING` dispatch runs on the publishing thread. This change introduces no worker or scheduler
 transfer. Pre-existing Folia concerns remain: Tree Feller accesses neighboring

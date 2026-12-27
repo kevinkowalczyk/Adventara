@@ -7,9 +7,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.kevinkowalczyk.adventara.gameplay.application.port.outbound.ActionExperiencePort;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.BlockBrokenEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.events.EntityKillEvent;
+import io.github.kevinkowalczyk.adventara.gameplay.domain.events.ItemCraftedEvent;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +24,7 @@ class GameplayProgressServiceTest {
     private static final UUID PLAYER = UUID.fromString("cfb9424d-1154-4523-b506-325b85af1271");
     private static final BlockSource BLOCK = new BlockSource(BlockKey.minecraft("oak_log"), true, false);
     private static final EnemyKey ENEMY = EnemyKey.minecraft("zombie");
+    private static final ItemKey PICKAXE = new ItemKey("minecraft:iron_pickaxe");
     private static final WorldPosition DEATH = new WorldPosition("death_world", 13.5, -27.25);
 
     /** Published events and awards in the order they happened. */
@@ -63,6 +66,41 @@ class GameplayProgressServiceTest {
                 assertThat(event.getPosition()).isSameAs(DEATH);
             });
             assertThat(outcomes.getLast()).isEqualTo(new Award(PLAYER, ENEMY));
+        }
+    }
+
+    @Nested
+    class RecordItemCraft {
+
+        @Test
+        void publishesTheCraftWithoutAwardingExperience() {
+            // Act
+            service.recordItemCraft(PLAYER, PICKAXE, 3);
+
+            // Assert
+            assertThat(outcomes).singleElement().isInstanceOfSatisfying(ItemCraftedEvent.class, event -> {
+                assertThat(event.getPlayer()).isEqualTo(PLAYER);
+                assertThat(event.getItem()).isEqualTo(PICKAXE);
+                assertThat(event.getAmount()).isEqualTo(3);
+            });
+            assertThat(experience.attempts).isZero();
+        }
+
+        @Test
+        void rejectsMissingIdentityOrNonPositiveAmountBeforePublication() {
+            // Act & Assert
+            assertThatThrownBy(() -> service.recordItemCraft(null, PICKAXE, 1))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> service.recordItemCraft(PLAYER, null, 1))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> service.recordItemCraft(PLAYER, PICKAXE, 0))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> service.recordItemCraft(PLAYER, PICKAXE, -2))
+                    .isInstanceOf(IllegalArgumentException.class);
+
+            // Assert
+            assertThat(outcomes).isEmpty();
+            assertThat(experience.attempts).isZero();
         }
     }
 

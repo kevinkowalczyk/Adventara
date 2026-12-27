@@ -15,7 +15,7 @@ QuestConfig / StartConfig / RequiresConfig / ObjectiveConfig / RewardsConfig
 QuestMapper ── availability, category and requirements
    └── ObjectiveFactory ──► BlockObjective / BlockTagObjective /
                             EntityKillObjective / EncounterObjective /
-                            StructureObjective / DeliveryObjective
+                            StructureObjective / DeliveryObjective / CraftItemObjective
    ▼
 Quest domain objects
 ```
@@ -30,7 +30,7 @@ file with keys of the former format (`questType`, `method`, `requirements`) is r
 such, with a pointer to the migration section of the user guide, and
 [stops the start](../definition-loading.md#failure-policy).
 
-The getters of `target` and `tag` add an omitted `minecraft:` namespace through
+The getters of `target`, `tag` and `item` add an omitted `minecraft:` namespace through
 `NamespacedKeys`, so validation and mapping see the same value.
 
 The parser applies the [shared parsing rules](../definition-loading.md) and is responsible for syntax
@@ -59,16 +59,17 @@ valid domain quest.
 ## Factories and runtime types
 
 `ObjectiveFactory` maps explicit `BLOCK_BREAK`, `ENTITY_KILL`,
-`COMPLETE_ENCOUNTER`, `DISCOVER_STRUCTURE` and `DELIVERY` actions to their typed
-records. A block action requires exactly one of raw `target` or `tag`; other
-action types reject tags. `EncounterObjectiveRule` validates `encounter`
+`COMPLETE_ENCOUNTER`, `DISCOVER_STRUCTURE`, `DELIVERY` and `CRAFT_ITEM` actions
+to their typed records. A block action requires exactly one of raw `target` or `tag`;
+other action types reject tags. `EncounterObjectiveRule` validates `encounter`
 references through `EncounterCatalogQuery`, and `ObjectivesRule` restricts
 `COMPLETE_ENCOUNTER` to `amount: 1`. There is no default action or legacy progress
 model. `ObjectiveSourceRule` checks canonical keys and registered block tags
-through the application-owned `GameplaySourceCatalog`; discovery validates the
-supported `StructureType`. Only validated values become `BlockKey`, `EnemyKey` or
-`BlockTagKey` objects. `ObjectiveFactory` resolves an `area` id through the
-shared `AreaCatalog` into a `QuestArea`.
+through the application-owned `GameplaySourceCatalog`, and checks crafted item keys
+against `RewardItemTypeCatalog`; discovery validates the supported `StructureType`.
+Only validated values become `BlockKey`, `EnemyKey`, `BlockTagKey` or `ItemKey`
+objects. `ObjectiveFactory` resolves an `area` id through the shared `AreaCatalog`
+into a `QuestArea`.
 
 `QuestMapper` translates the rest of the file into the domain model:
 

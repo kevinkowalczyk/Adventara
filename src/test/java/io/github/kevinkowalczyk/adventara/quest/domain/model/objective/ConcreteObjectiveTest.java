@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import java.util.Optional;
 import org.junit.jupiter.api.Nested;
@@ -17,6 +18,7 @@ class ConcreteObjectiveTest {
 
     private final BlockKey stone = BlockKey.minecraft("stone");
     private final EnemyKey zombie = EnemyKey.minecraft("zombie");
+    private final ItemKey pickaxe = new ItemKey("minecraft:iron_pickaxe");
     private final QuestArea area = new QuestArea("world", 10, 20, 5);
 
     @Nested
@@ -27,6 +29,7 @@ class ConcreteObjectiveTest {
             // Arrange
             Objective block = new BlockObjective(ObjectiveKey.of("stone"), "Mine stone", stone, 8);
             Objective enemy = new EntityKillObjective(ObjectiveKey.of("zombies"), "Defeat zombies", zombie, 3);
+            Objective craft = new CraftItemObjective(ObjectiveKey.of("pickaxes"), "Craft pickaxes", pickaxe, 3);
 
             // Assert
             assertThat(block.getKey()).isEqualTo(ObjectiveKey.of("stone"));
@@ -35,6 +38,9 @@ class ConcreteObjectiveTest {
             assertThat(enemy.getKey()).isEqualTo(ObjectiveKey.of("zombies"));
             assertThat(enemy.getTitle()).isEqualTo("Defeat zombies");
             assertThat(enemy.getAmount()).isEqualTo(3);
+            assertThat(craft.getKey()).isEqualTo(ObjectiveKey.of("pickaxes"));
+            assertThat(craft.getTitle()).isEqualTo("Craft pickaxes");
+            assertThat(craft.getAmount()).isEqualTo(3);
         }
     }
 
@@ -48,6 +54,8 @@ class ConcreteObjectiveTest {
             assertThatThrownBy(() -> new BlockObjective(ObjectiveKey.of("key"), "title", stone, amount))
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> new EntityKillObjective(ObjectiveKey.of("key"), "title", zombie, amount))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> new CraftItemObjective(ObjectiveKey.of("key"), "title", pickaxe, amount))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
@@ -67,6 +75,12 @@ class ConcreteObjectiveTest {
             assertThatThrownBy(() -> new EntityKillObjective(ObjectiveKey.of("key"), "title", null, 1))
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> new EntityKillObjective(ObjectiveKey.of("key"), "title", zombie, 1, null))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new CraftItemObjective(null, "title", pickaxe, 1))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new CraftItemObjective(ObjectiveKey.of("key"), null, pickaxe, 1))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new CraftItemObjective(ObjectiveKey.of("key"), "title", null, 1))
                     .isInstanceOf(NullPointerException.class);
         }
     }
