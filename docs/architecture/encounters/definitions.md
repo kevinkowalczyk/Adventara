@@ -60,7 +60,7 @@ closes the input stream. An empty document defines no encounter and is left out 
 
 ## Semantic validation
 
-`EncounterValidatorImpl` evaluates every loaded definition against the injected
+`EncounterValidator` evaluates every loaded definition against the injected
 `EncounterValidationRule` implementations. Rules collect errors rather than
 stopping at the first invalid field. The validation context carries both the
 current raw definition and the complete catalogue.
@@ -76,7 +76,7 @@ Targets are canonical namespaced enemy keys. The application-owned
 enemy on the active platform. Invalid syntax, unknown keys, players and nonliving
 entities produce field-specific validation errors without domain platform types.
 
-`EncounterValidationResult` identifies the encounter, YAML field path and reason.
+Each [problem](../definition-loading.md#validation) names the file, the encounter, the YAML field path and the reason.
 Paths use one-based wave and enemy positions, such as
 `waves[2].enemies[1].amount`. Definitions with missing IDs use `<unknown>` in errors.
 
@@ -86,7 +86,7 @@ Paths use one-based wave and enemy positions, such as
 
 1. load the discovered raw definitions;
 2. validate the complete loaded catalogue;
-3. aggregate semantic failures into one `EncounterException`;
+3. fail with one `InvalidDefinitionException` that lists every problem;
 4. map accepted definitions with `EncounterMapper`;
 5. publish an unmodifiable map indexed by `EncounterId`.
 

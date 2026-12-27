@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
@@ -30,34 +31,29 @@ public class InMemoryDialogueDefinitionSource implements DialogueDefinitionSourc
         dialoguesById = Map.copyOf(byId);
 
         Map<NpcId, List<Dialogue>> byNpcId = new LinkedHashMap<>();
+        ConfigProblems problems = new ConfigProblems();
         for (NpcDefinition npc : npcCatalog.all()) {
-            List<String> dialogueIds = npc.dialogueIds();
+            byNpcId.put(npc.id(), dialoguesOf(npc, problems.in("npcs.yml", npc.id().value())));
+        }
+        problems.throwIfAny("NPC validation failed");
+        dialoguesByNpcId = Map.copyOf(byNpcId);
+    }
 
-            if (dialogueIds == null) {
-                continue;
+    /** NpcDefinition keeps raw strings, because npc.domain cannot depend on dialogue.domain; convert here. */
+    private List<Dialogue> dialoguesOf(NpcDefinition npc, ConfigProblems problems) {
+        List<Dialogue> dialogues = new ArrayList<>();
+        problems.each("dialogues", npc.dialogueIds(), (path, id) -> {
+            if (!problems.notBlank(path, id)) {
+                return;
             }
-
-            List<Dialogue> dialogues = new ArrayList<>();
-
-            // NpcDefinition keeps raw strings (npc.domain cannot depend on dialogue.domain); convert here.
-            for (String rawDialogueId : dialogueIds) {
-                if (rawDialogueId == null || rawDialogueId.isBlank()) {
-                    throw new DialogueException("npcs.yml: NPC " + npc.id() + " references a blank dialogue id");
-                }
-
-                Dialogue dialogue = dialoguesById.get(DialogueId.of(rawDialogueId));
-
-                if (dialogue == null) {
-                    throw new DialogueException("npcs.yml: NPC " + npc.id()
-                            + " references unknown dialogue " + rawDialogueId);
-                }
-
+            Dialogue dialogue = dialoguesById.get(DialogueId.of(id));
+            if (dialogue == null) {
+                problems.add(path, "does not exist: " + id);
+            } else {
                 dialogues.add(dialogue);
             }
-
-            byNpcId.put(npc.id(), dialogues);
-        }
-        dialoguesByNpcId = Map.copyOf(byNpcId);
+        });
+        return dialogues;
     }
 
     @Override

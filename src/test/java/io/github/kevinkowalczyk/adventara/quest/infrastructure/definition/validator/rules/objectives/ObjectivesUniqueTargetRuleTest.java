@@ -1,13 +1,12 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveValidationMessages;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,11 +40,10 @@ class ObjectivesUniqueTargetRuleTest {
             quest.setObjectives(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -54,11 +52,10 @@ class ObjectivesUniqueTargetRuleTest {
             quest.setObjectives(List.of());
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -74,11 +71,10 @@ class ObjectivesUniqueTargetRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -90,26 +86,12 @@ class ObjectivesUniqueTargetRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(2)
-                    .extracting(ValidationResult::message)
-                    .containsExactly(
-                            ObjectiveValidationMessages
-                                    .objectiveHasNoUniqueTarget("Kill Spiders"),
-                            ObjectiveValidationMessages
-                                    .objectiveHasNoUniqueTarget(
-                                            "Kill More Spiders"
-                                    )
-                    );
-
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo(QUEST_NAME)
-                    );
+            assertThat(errors).containsExactly(
+                    "'objectives[1].target' is used by more than one objective: minecraft:spider",
+                    "'objectives[2].target' is used by more than one objective: minecraft:spider");
         }
 
         @Test
@@ -123,22 +105,14 @@ class ObjectivesUniqueTargetRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(4)
-                    .extracting(ValidationResult::message)
-                    .containsExactlyInAnyOrder(
-                            ObjectiveValidationMessages
-                                    .objectiveHasNoUniqueTarget("Spider 1"),
-                            ObjectiveValidationMessages
-                                    .objectiveHasNoUniqueTarget("Spider 2"),
-                            ObjectiveValidationMessages
-                                    .objectiveHasNoUniqueTarget("Goblin 1"),
-                            ObjectiveValidationMessages
-                                    .objectiveHasNoUniqueTarget("Goblin 2")
-                    );
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'objectives[1].target' is used by more than one objective: minecraft:spider",
+                    "'objectives[2].target' is used by more than one objective: minecraft:spider",
+                    "'objectives[3].target' is used by more than one objective: minecraft:zombie",
+                    "'objectives[4].target' is used by more than one objective: minecraft:zombie");
         }
     }
 
@@ -154,11 +128,10 @@ class ObjectivesUniqueTargetRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -170,11 +143,10 @@ class ObjectivesUniqueTargetRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -189,7 +161,7 @@ class ObjectivesUniqueTargetRuleTest {
             quest.setObjectives(List.of(delivery, objective("Kill", "minecraft:zombie")));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
             assertThat(errors).isEmpty();
@@ -208,8 +180,10 @@ class ObjectivesUniqueTargetRuleTest {
         return objective;
     }
 
-    private List<ValidationResult> validate() {
-        return rule.validate(createContext());
+    private List<String> validate() {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(createContext(), problems);
+        return problems.lines();
     }
 
     private QuestValidationContext createContext() {

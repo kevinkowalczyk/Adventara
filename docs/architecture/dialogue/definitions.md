@@ -51,7 +51,7 @@ Syntax or binding failures become `DefinitionParseException`. The loader logs an
 ## Validation before mapping
 
 `DialogueRegistry` obtains known quest IDs from `QuestCatalogQuery` and encounter IDs
-from `EncounterCatalogQuery` (as raw strings for the validator), then validates all loaded configs before invoking `DialogueMapper`. `DialogueValidatorImpl` gathers results from four rules:
+from `EncounterCatalogQuery` (as raw strings for the validator), then validates all loaded configs before invoking `DialogueMapper`. `DialogueValidator` runs four rules:
 
 | Rule                     | Checks                                                                                                                                               |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -60,13 +60,13 @@ from `EncounterCatalogQuery` (as raw strings for the validator), then validates 
 | `DialogueConditionsRule` | Nonempty condition blocks, known quest and encounter IDs, valid status and skill names, exactly one of a quest's `status` and a nonempty `statuses` list, positive levels, and no duplicate quest, skill or encounter entries within one block. |
 | `DialogueEncountersRule` | Known encounter action references and association with `START_ENCOUNTER`. |
 
-Validation covers both dialogue-level and choice-level conditions. The registry aggregates semantic errors and throws `DialogueException` instead of publishing partially mapped definitions. It does not validate whether two eligible dialogues for the same NPC share a priority.
+Validation covers both dialogue-level and choice-level conditions. All problems are [collected](../definition-loading.md#validation), and the registry throws one `InvalidDefinitionException` instead of publishing partially mapped definitions. It does not validate whether two eligible dialogues for the same NPC share a priority.
 
 ## Mapping and indexes
 
 `DialogueMapper` implements `Function<DialogueConfig, Dialogue>`. It converts action strings to `DialogueAction`, status strings to `QuestStatus` or `EncounterStatus`, and skill strings to `SkillType`. Encounter IDs of `START_ENCOUNTER` choices and of encounter conditions become `EncounterId` values after validation. It also turns condition entries into `QuestCondition`, `SkillCondition` and `EncounterCondition` objects. The runtime records copy node, choice, and condition collections so a conversation does not depend on mutable SnakeYAML beans.
 
-`InMemoryDialogueDefinitionSource` (the adapter of `DialogueDefinitionSource`) builds two startup indexes: `DialogueId` to `Dialogue`, and `NpcId` to the NPC's candidate dialogue list. It rejects duplicate dialogue IDs, blank NPC dialogue references and NPC references to missing dialogue IDs.
+`InMemoryDialogueDefinitionSource` (the adapter of `DialogueDefinitionSource`) builds two startup indexes: `DialogueId` to `Dialogue`, and `NpcId` to the NPC's candidate dialogue list. It rejects duplicate dialogue IDs and reports all blank or unknown dialogue references of the NPCs together.
 
 `Dialogue.id` is a `DialogueId`; `DialogueMapper` converts the raw id after validation. `NpcDefinition.dialogueIds` keeps the raw strings from `npcs.yml`, because `dialogue.domain` already depends on `npc.domain` (`DialogueSession` holds an `NpcId`) and the domain-cycle rule forbids the reverse direction. The dialogue source converts each reference with `DialogueId.of` when it builds the NPC index. These indexes avoid reparsing YAML on an NPC click. File changes require restarting or rebuilding this catalogue.
 

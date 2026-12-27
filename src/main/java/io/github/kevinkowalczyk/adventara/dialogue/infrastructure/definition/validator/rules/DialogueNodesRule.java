@@ -1,115 +1,58 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueAction;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.*;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidationResult;
-import org.apache.commons.lang3.EnumUtils;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueChoiceConfig;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueNodeConfig;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
+import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 @Component
 public class DialogueNodesRule implements DialogueValidationRule {
 
     @Override
-    public List<DialogueValidationResult> validate(DialogueValidationContext context) {
-        DialogueConfig dialogue = context.dialogue();
-        List<DialogueValidationResult> errors = new ArrayList<>();
-
-        if (dialogue.getNodes() == null) {
-            return errors;
-        }
-
-        for (Map.Entry<String, DialogueNodeConfig> entry : dialogue.getNodes().entrySet()) {
-            String nodeKey = entry.getKey();
-            DialogueNodeConfig node = entry.getValue();
-
-            if (StringUtils.isBlank(nodeKey)) {
-                errors.add(error(dialogue, "node key must not be blank"));
-            }
-            if (node == null) {
-                errors.add(error(dialogue, "node " + nodeKey + ": definition must not be null"));
-                continue;
-            }
-            if (StringUtils.isBlank(node.getText())) {
-                errors.add(error(dialogue, "node " + nodeKey + ": text must not be blank"));
-            }
-            if (node.getChoices() == null) {
-                errors.add(error(dialogue, "node " + nodeKey + ": choices must not be null"));
-                continue;
-            }
-            for (int index = 0; index < node.getChoices().size(); index++) {
-                validateChoice(dialogue, nodeKey, index + 1, node.getChoices().get(index), errors, context.quests());
-            }
-        }
-
-        return errors;
-    }
-
-    private void validateChoice(
-            DialogueConfig dialogue,
-            String nodeKey,
-            int index,
-            DialogueChoiceConfig choice,
-            List<DialogueValidationResult> errors,
-            Set<String> quests
-    ) {
-        String location = "node " + nodeKey + ", choice " + index + ": ";
-
-        if (choice == null) {
-            errors.add(error(dialogue, location + "definition must not be null"));
+    public void validate(DialogueValidationContext context, ConfigProblems problems) {
+        Map<String, DialogueNodeConfig> nodes = context.dialogue().getNodes();
+        if (nodes == null) {
             return;
         }
-
-        if (StringUtils.isBlank(choice.getText())) {
-            errors.add(error(dialogue, location + "text must not be blank"));
-        }
-
-        boolean hasNext = choice.getNext() != null;
-        boolean hasAction = choice.getAction() != null;
-        boolean hasQuest = choice.getQuest() != null;
-
-        if (hasNext && StringUtils.isBlank(choice.getNext())) {
-            errors.add(error(dialogue, location + "next must not be blank"));
-        }
-
-        if (hasNext == hasAction) {
-            errors.add(error(dialogue, location + "exactly one of next or action is required"));
-        }
-
-        if (hasAction && StringUtils.isBlank(choice.getAction())) {
-            errors.add(error(dialogue, location + "action must not be blank"));
-        } else if (hasAction && !EnumUtils.isValidEnum(DialogueAction.class, choice.getAction())) {
-            errors.add(error(dialogue, location + "unknown action: " + choice.getAction()));
-        }
-
-        if (hasNext && StringUtils.isNotBlank(choice.getNext())
-                && !dialogue.getNodes().containsKey(choice.getNext())) {
-            errors.add(error(dialogue, location + "next node does not exist: " + choice.getNext()));
-        }
-
-        if (hasQuest && StringUtils.isBlank(choice.getQuest())) {
-            errors.add(error(dialogue, location + "quest must not be blank"));
-        }
-
-        if (hasQuest && StringUtils.isNotBlank(choice.getQuest()) && !quests.contains(choice.getQuest())) {
-            errors.add(error(dialogue, location + "quest does not exist: " + choice.getQuest()));
-        }
-
-        if (DialogueAction.ACCEPT_QUEST.name().equals(choice.getAction()) && !hasQuest) {
-            errors.add(error(dialogue, location + "quest is required for ACCEPT_QUEST"));
-        }
-
-        if (hasQuest && !DialogueAction.ACCEPT_QUEST.name().equals(choice.getAction())) {
-            errors.add(error(dialogue, location + "quest is only allowed for ACCEPT_QUEST"));
-        }
+        nodes.forEach((key, node) -> {
+            String path = "nodes." + key;
+            problems.check(StringUtils.isNotBlank(key), "nodes", "must not have a blank key");
+            if (node == null) {
+                problems.add(path, "must not be empty");
+                return;
+            }
+            problems.notBlank(path + ".text", node.getText());
+            problems.check(node.getChoices() != null, path + ".choices", "must be a list");
+        });
+        context.eachChoice(problems, (path, choice) -> validateChoice(path, choice, context, problems));
     }
 
-    private DialogueValidationResult error(DialogueConfig dialogue, String message) {
-        return new DialogueValidationResult(dialogue.getId(), message);
+    private static void validateChoice(
+            String path, DialogueChoiceConfig choice, DialogueValidationContext context, ConfigProblems problems) {
+        problems.notBlank(path + ".text", choice.getText());
+
+        String next = choice.getNext();
+        problems.check((next == null) != (choice.getAction() == null), path, "needs exactly one of next or action");
+        if (next != null && problems.notBlank(path + ".next", next)) {
+            problems.check(context.dialogue().getNodes().containsKey(next), path + ".next",
+                    "is no node of this dialogue: " + next);
+        }
+        if (choice.getAction() != null) {
+            problems.constant(path + ".action", DialogueAction.class, choice.getAction());
+        }
+
+        String quest = choice.getQuest();
+        boolean acceptsQuest = DialogueAction.ACCEPT_QUEST.name().equals(choice.getAction());
+        if (quest == null) {
+            problems.check(!acceptsQuest, path + ".quest", "is required for ACCEPT_QUEST");
+            return;
+        }
+        if (problems.notBlank(path + ".quest", quest)) {
+            problems.check(context.quests().contains(quest), path + ".quest", "does not exist: " + quest);
+        }
+        problems.check(acceptsQuest, path + ".quest", "is only allowed for ACCEPT_QUEST");
     }
 }

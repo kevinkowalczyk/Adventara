@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.application.service.NpcCatalogQueryService;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
@@ -15,8 +16,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry.QuestRegistryImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidatorImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
@@ -106,7 +106,7 @@ public final class QuestDefinitionFixtures {
         return new QuestRegistryImpl(
                 npcs,
                 new YamlQuestLoaderImpl(new YamlQuestParserImpl(), DATA_FOLDER),
-                new QuestValidatorImpl(List.of(
+                new QuestValidator(List.of(
                         new SimpleFieldsRule(),
                         new UniqueNameRule(),
                         new ObjectivesRule(),
@@ -119,12 +119,12 @@ public final class QuestDefinitionFixtures {
                         new UniqueNpcRequirementRule(),
                         new RewardsRule())),
                 resourceNames,
-                new CyclicDependencyValidatorImpl(),
                 mapper,
                 rewardItems);
     }
 
     private static List<NpcDefinition> npcDefinitions() {
-        return new NpcLoaderImpl(DATA_FOLDER, new NpcParserImpl(), new NpcDefinitionMapper()).loadAllNpcs();
+        return new NpcLoaderImpl(DATA_FOLDER, new NpcParserImpl(), new NpcValidator(), new NpcDefinitionMapper())
+                .loadAllNpcs();
     }
 }

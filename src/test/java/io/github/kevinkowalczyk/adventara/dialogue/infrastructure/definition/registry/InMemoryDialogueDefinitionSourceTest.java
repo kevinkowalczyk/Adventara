@@ -1,7 +1,7 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
-import io.github.kevinkowalczyk.adventara.dialogue.domain.exception.DialogueException;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
@@ -96,9 +96,8 @@ class InMemoryDialogueDefinitionSourceTest {
 
             // Assert
             assertThat(thrown).as("broken NPC dialogue references should fail at startup")
-                    .isInstanceOf(DialogueException.class)
-                    .hasMessageContaining("farmer")
-                    .hasMessageContaining("missing");
+                    .isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("npcs.yml (farmer): 'dialogues[1]' does not exist: missing");
         }
 
         @Test
@@ -111,10 +110,9 @@ class InMemoryDialogueDefinitionSourceTest {
             Throwable thrown = catchThrowable(() -> new InMemoryDialogueDefinitionSource(registry, npcRepository));
 
             // Assert
-            assertThat(thrown).as("blank NPC dialogue references should be reported as dialogue config errors")
-                    .isInstanceOf(DialogueException.class)
-                    .isNotInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("blank dialogue id");
+            assertThat(thrown).as("blank NPC dialogue references should be reported like any other problem")
+                    .isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("npcs.yml (farmer): 'dialogues[1]' must not be blank");
         }
     }
 

@@ -1,15 +1,32 @@
 package io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator;
 
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterValidationContext;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterValidationRule;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-public interface EncounterValidator {
+/** Runs all encounter rules before any definition is mapped. They consult no live worlds and spawn nothing. */
+@Component
+@RequiredArgsConstructor
+public class EncounterValidator {
+
+    /** Every rule bean in the context, injected by Spring. */
+    private final List<EncounterValidationRule> rules;
+
     /**
-     * Collects semantic errors before any configurations are mapped into domain definitions.
-     * Checks catalogue-wide ID uniqueness without consulting live worlds or spawning entities.
-     *
-     * @param encounters raw catalogue, including null entries representing empty YAML documents
-     * @return immutable validation errors; empty when all definitions are valid
+     * @param encounters the complete raw catalogue
+     * @return the problems of all encounters
      */
-    List<EncounterValidationResult> validateAll(List<EncounterConfig> encounters);
+    public ConfigProblems validateAll(List<EncounterConfig> encounters) {
+        ConfigProblems problems = new ConfigProblems();
+        for (EncounterConfig encounter : encounters) {
+            ConfigProblems own = problems.in(encounter.sourceFile(), encounter.getId());
+            var context = new EncounterValidationContext(encounter, encounters);
+            rules.forEach(rule -> rule.validate(context, own));
+        }
+        return problems;
+    }
 }

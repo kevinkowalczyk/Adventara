@@ -35,18 +35,18 @@ behavior types.
 
 ## Validation before mapping
 
-`QuestRegistryImpl` loads the complete catalogue and passes the configs to the
-quest validator. Rules check required fields, valid type-specific fields,
+`QuestRegistryImpl` loads the complete catalogue and passes the configs to
+`QuestValidator`, which [collects all problems](../definition-loading.md#validation). Rules check required fields, valid type-specific fields,
 positive amounts, known NPC and quest IDs, unique objective keys, and other
-cross-definition constraints. The cyclic dependency validator then rejects
-cycles in quest requirements.
+cross-definition constraints. The validator also names every quest that can
+never unlock because the required quests form a cycle.
 
 Validation works on the raw config strings. Only after it passes does the
 mapper convert identifiers into `QuestId`, `NpcId` and `ObjectiveKey`, so a
 blank or whitespace-only id or objective key is reported as a configuration
 error instead of failing in a value object's constructor.
 
-Only after both validation stages pass does the registry invoke `QuestMapper`.
+Only after validation passes does the registry invoke `QuestMapper`.
 This prevents malformed configuration from leaking into services that expect a
 valid domain quest.
 

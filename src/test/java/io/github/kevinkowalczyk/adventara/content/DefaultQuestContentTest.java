@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
 import io.github.kevinkowalczyk.adventara.dialogue.domain.model.DialogueId;
@@ -10,20 +13,19 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.mapper.CampaignMapper;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.validator.CampaignValidator;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.repository.YamlCampaignRepositoryImpl;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidatorImpl;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidator;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueConditionsRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueEncountersRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueIdentityRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueNodesRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.config.EncounterConfig;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementType;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidatorImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
@@ -58,15 +60,15 @@ class DefaultQuestContentTest {
         @Test
         void passesProductionValidation() {
             // Arrange
-            var quests = new QuestValidatorImpl(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
+            var quests = new QuestValidator(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
                     new ObjectivesRule(), new ObjectiveAreaRule(),
                     new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
                     new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(),
                     new RequirementTypeRule(), new RequirementValidationRule(),
                     new UniqueNpcRequirementRule(), new RewardsRule()));
-            var encounters = new EncounterValidatorImpl(List.of(new EncounterFieldsRule(),
+            var encounters = new EncounterValidator(List.of(new EncounterFieldsRule(),
                     new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
-            var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
+            var dialogues = new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                     new DialogueConditionsRule(), new DialogueEncountersRule()));
             var catalogue = InMemoryQuestDefinitions.catalogOf(content.quests.values());
             var campaigns = new YamlCampaignRepositoryImpl(files -> content.campaignConfigs,
@@ -75,20 +77,25 @@ class DefaultQuestContentTest {
                     TestGameplaySourceCatalog.vanilla());
 
             // Act
-            var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds);
-            boolean noCycles = new CyclicDependencyValidatorImpl().validateNoCyclicDependencies(content.questConfigs);
-            var encounterErrors = encounters.validateAll(content.encounters);
+            var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds).lines();
+            var encounterErrors = encounters.validateAll(content.encounters).lines();
             var dialogueErrors = dialogues.validateAll(content.dialogueConfigs,
                     content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
-                    content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()));
+                    content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet())).lines();
+            var achievementProblems = new ConfigProblems();
             achievements.validate(BundledContent.read("achievements.yml",
-                    input -> new YamlAchievementParserImpl().parse(input)));
+                    input -> new YamlAchievementParserImpl().parse(input)), achievementProblems);
+
+            var npcProblems = new ConfigProblems();
+            new NpcValidator().validate(BundledContent.read("npcs.yml",
+                    input -> new NpcParserImpl().parse(input)), npcProblems);
 
             // Assert
             assertThat(questErrors).isEmpty();
-            assertThat(noCycles).isTrue();
             assertThat(encounterErrors).isEmpty();
             assertThat(dialogueErrors).isEmpty();
+            assertThat(npcProblems.lines()).isEmpty();
+            assertThat(achievementProblems.lines()).isEmpty();
         }
     }
 

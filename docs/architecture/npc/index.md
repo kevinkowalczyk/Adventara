@@ -16,7 +16,7 @@ visibility and client-side NPCs remain separate features.
 | `npc.application.model.NpcPresentation` | Immutable identity, display name and position snapshot |
 | `npc.application.port.outbound.NpcPresentationPort` | Ensure/remove contract with actual asynchronous outcomes, plus `stopAccepting` for shutdown |
 | `npc.application.service.NpcPresentationService` | Chunk-level definition selection, per-ID request ordering and the shutdown order (`NpcPresentationUseCase`) |
-| `npc.infrastructure.definition` | `npcs.yml` loading: raw `NpcEntryConfig`/`NpcFileConfig`, parser, `NpcDefinitionMapper` validation, loader |
+| `npc.infrastructure.definition` | `npcs.yml` loading: raw `NpcEntryConfig`/`NpcFileConfig`, parser, `NpcValidator`, `NpcDefinitionMapper`, loader |
 | `npc.bukkit.adapter.BukkitNpcPresentationAdapter` | Live entity association and owner-context operations |
 | `npc.bukkit.listener.NpcSpawner` | Startup and incoming chunk lifecycle binding |
 
@@ -27,8 +27,9 @@ talking to this NPC is unlocked and accepted with one click. `NpcBoundaryRulesTe
 
 ### Loading and validation
 
-`NpcDefinitionMapper` turns the raw file into definitions and fails startup with a file-named
-`NpcException` for an entry without id or world, or a duplicate id. A missing or empty file means
+`NpcValidator` reports every entry without id or world, every duplicate id and every blank dialogue id
+[together](../definition-loading.md#validation), and startup fails. `NpcDefinitionMapper` then turns the
+valid file into definitions. A missing or empty file means
 [no NPCs](../definition-loading.md#optional-sources). These
 checks run on the raw `NpcEntryConfig` strings; only valid ids are converted with `NpcId.of`, so a
 blank id is reported as a configuration error instead of an `IllegalArgumentException`. The loader

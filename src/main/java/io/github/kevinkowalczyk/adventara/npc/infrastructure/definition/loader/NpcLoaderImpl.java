@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.loader;
 
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.DefinitionParseException;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.config.NpcFileConfig;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.exception.NpcException;
@@ -19,6 +22,7 @@ public class NpcLoaderImpl implements NpcLoader {
 
     private final Path dataFolderPath;
     private final NpcParser parser;
+    private final NpcValidator validator;
     private final NpcDefinitionMapper mapper;
 
     @Override
@@ -26,14 +30,18 @@ public class NpcLoaderImpl implements NpcLoader {
         try {
             return new YamlDefinitionFile(dataFolderPath.resolve(FILE_NAME), "NPC")
                     .load(parser::parse, NpcLoaderImpl::isEmpty)
-                    .map(config -> mapper.map(FILE_NAME, config))
+                    .map(this::validateAndMap)
                     .orElseGet(List::of);
-        } catch (IOException | RuntimeException e) {
-            if (e instanceof NpcException npcException) {
-                throw npcException;
-            }
+        } catch (IOException | DefinitionParseException e) {
             throw new NpcException("Could not load " + FILE_NAME, e);
         }
+    }
+
+    private List<NpcDefinition> validateAndMap(NpcFileConfig config) {
+        ConfigProblems problems = new ConfigProblems();
+        validator.validate(config, problems.in(FILE_NAME));
+        problems.throwIfAny("NPC validation failed");
+        return mapper.map(config);
     }
 
     private static boolean isEmpty(NpcFileConfig config) {

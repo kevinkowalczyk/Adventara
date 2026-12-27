@@ -1,11 +1,11 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,20 +40,10 @@ class SimpleFieldsRuleTest {
             quest.setName("");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo("");
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages.questNameIsEmpty()
-                                );
-                    });
+            assertThat(errors).containsExactly("'name' must not be blank");
         }
 
         @Test
@@ -62,20 +52,10 @@ class SimpleFieldsRuleTest {
             quest.setName(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isNull();
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages.questNameIsEmpty()
-                                );
-                    });
+            assertThat(errors).containsExactly("'name' must not be blank");
         }
     }
 
@@ -88,20 +68,10 @@ class SimpleFieldsRuleTest {
             quest.setDescription("");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages.questDescriptionIsEmpty()
-                                );
-                    });
+            assertThat(errors).containsExactly("'description' must not be blank");
         }
 
         @Test
@@ -110,20 +80,10 @@ class SimpleFieldsRuleTest {
             quest.setDescription(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages.questDescriptionIsEmpty()
-                                );
-                    });
+            assertThat(errors).containsExactly("'description' must not be blank");
         }
     }
 
@@ -136,20 +96,10 @@ class SimpleFieldsRuleTest {
             quest.setQuestType(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        QuestValidationMessages.questHasNoType()
-                                );
-                    });
+            assertThat(errors).containsExactly("'questType' is required");
         }
     }
 
@@ -159,11 +109,10 @@ class SimpleFieldsRuleTest {
         @Test
         void returnsNoErrorsForAValidQuest() {
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -173,22 +122,12 @@ class SimpleFieldsRuleTest {
             quest.setQuestType(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(2)
-                    .extracting(ValidationResult::message)
-                    .containsExactlyInAnyOrder(
-                            QuestValidationMessages.questDescriptionIsEmpty(),
-                            QuestValidationMessages.questHasNoType()
-                    );
-
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo(QUEST_NAME)
-                    );
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'description' must not be blank",
+                    "'questType' is required");
         }
 
         @Test
@@ -199,28 +138,20 @@ class SimpleFieldsRuleTest {
             quest.setQuestType(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(3)
-                    .extracting(ValidationResult::message)
-                    .containsExactlyInAnyOrder(
-                            QuestValidationMessages.questNameIsEmpty(),
-                            QuestValidationMessages.questDescriptionIsEmpty(),
-                            QuestValidationMessages.questHasNoType()
-                    );
-
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo("")
-                    );
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'name' must not be blank",
+                    "'description' must not be blank",
+                    "'questType' is required");
         }
     }
 
-    private List<ValidationResult> validate() {
-        return rule.validate(createContext());
+    private List<String> validate() {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(createContext(), problems);
+        return problems.lines();
     }
 
     private QuestValidationContext createContext() {

@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
@@ -7,8 +8,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveValidationMessages;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
 import java.util.List;
 import java.util.Set;
@@ -50,11 +49,10 @@ class ObjectivesRuleTest {
         @Test
         void returnsNoErrorsForAValidObjective() {
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -73,11 +71,10 @@ class ObjectivesRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -96,17 +93,13 @@ class ObjectivesRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(3);
-
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo(QUEST_NAME)
-                    );
+            assertThat(errors).containsExactly(
+                    "'objectives[2].title' must not be blank",
+                    "'objectives[2].amount' must be positive, was 0",
+                    "'objectives[2].target' must not be blank");
         }
     }
 
@@ -122,7 +115,7 @@ class ObjectivesRuleTest {
             testObjective.setItem("oak_log");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
             assertThat(errors).isEmpty();
@@ -136,12 +129,11 @@ class ObjectivesRuleTest {
             testObjective.setItem("oak_log");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .extracting(ValidationResult::message)
-                    .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
+            assertThat(errors).containsExactly(
+                    "'objectives[1].npc' must not be blank");
         }
 
         @Test
@@ -153,12 +145,11 @@ class ObjectivesRuleTest {
             testObjective.setItem("oak_log");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .extracting(ValidationResult::message)
-                    .containsExactly(ObjectiveValidationMessages.deliveryHasNoNpc(testObjective.getKey()));
+            assertThat(errors).containsExactly(
+                    "'objectives[1].npc' must not be blank");
         }
 
         @Test
@@ -169,12 +160,11 @@ class ObjectivesRuleTest {
             testObjective.setNpc("watchman");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .extracting(ValidationResult::message)
-                    .containsExactly(ObjectiveValidationMessages.deliveryHasNoItem(testObjective.getKey()));
+            assertThat(errors).containsExactly(
+                    "'objectives[1].item' must not be blank");
         }
     }
 
@@ -185,18 +175,15 @@ class ObjectivesRuleTest {
         void whitespaceOnlyKeyReportsTheSameErrorAsEmptyKey() {
             // Arrange
             testObjective.setKey("");
-            List<ValidationResult> emptyKeyErrors = validate();
+            List<String> emptyKeyErrors = validate();
 
             testObjective.setKey("   ");
 
             // Act
-            List<ValidationResult> blankKeyErrors = validate();
+            List<String> blankKeyErrors = validate();
 
             // Assert
-            assertThat(emptyKeyErrors)
-                    .singleElement()
-                    .extracting(ValidationResult::message)
-                    .isEqualTo(ObjectiveValidationMessages.objectiveHasNoKey());
+            assertThat(emptyKeyErrors).containsExactly("'objectives[1].key' must not be blank");
             assertThat(blankKeyErrors)
                     .as("a whitespace-only key is no key and must be rejected like an empty one")
                     .isEqualTo(emptyKeyErrors);
@@ -208,17 +195,10 @@ class ObjectivesRuleTest {
             testObjective.setTitle("");
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-                        assertThat(error.message())
-                                .isEqualTo(ObjectiveValidationMessages.objectiveHasNoTitle());
-                    });
+            assertThat(errors).containsExactly("'objectives[1].title' must not be blank");
         }
 
         @Test
@@ -227,17 +207,10 @@ class ObjectivesRuleTest {
             testObjective.setTitle(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-                        assertThat(error.message())
-                                .isEqualTo("Objective \"\" has no title");
-                    });
+            assertThat(errors).containsExactly("'objectives[1].title' must not be blank");
         }
 
         @Test
@@ -246,19 +219,10 @@ class ObjectivesRuleTest {
             testObjective.setTarget(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        "Objective \"" + testObjective.getKey() + "\" has no target"
-                                );
-                    });
+            assertThat(errors).containsExactly("'objectives[1].target' must not be blank");
         }
     }
 
@@ -271,20 +235,10 @@ class ObjectivesRuleTest {
             testObjective.setAmount(0);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        "Objective \"" + testObjective.getKey()
-                                                + "\" has amount < 1"
-                                );
-                    });
+            assertThat(errors).containsExactly("'objectives[1].amount' must be positive, was 0");
         }
 
         @Test
@@ -293,20 +247,10 @@ class ObjectivesRuleTest {
             testObjective.setAmount(-1);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-                        assertThat(error.message())
-                                .isEqualTo(
-                                        "Objective \"" + testObjective.getKey()
-                                                + "\" has amount < 1"
-                                );
-                    });
+            assertThat(errors).containsExactly("'objectives[1].amount' must be positive, was -1");
         }
 
         @Test
@@ -315,11 +259,10 @@ class ObjectivesRuleTest {
             testObjective.setAmount(1);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -328,11 +271,10 @@ class ObjectivesRuleTest {
             testObjective.setAmount(Integer.MAX_VALUE);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -345,17 +287,10 @@ class ObjectivesRuleTest {
             quest.setObjectives(List.of());
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-                        assertThat(error.message())
-                                .isEqualTo("Quest has no objectives!");
-                    });
+            assertThat(errors).containsExactly("'objectives' must not be empty");
         }
 
         @Test
@@ -364,22 +299,17 @@ class ObjectivesRuleTest {
             quest.setObjectives(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_NAME);
-                        assertThat(error.message())
-                                .isEqualTo("Quest has no objectives!");
-                    });
+            assertThat(errors).containsExactly("'objectives' must not be empty");
         }
     }
 
-    private List<ValidationResult> validate() {
-        return rule.validate(createContext());
+    private List<String> validate() {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(createContext(), problems);
+        return problems.lines();
     }
 
     private QuestValidationContext createContext() {

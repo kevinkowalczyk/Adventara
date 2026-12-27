@@ -1,12 +1,12 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RequirementConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.ValidationResult;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
 import java.util.List;
 import java.util.Objects;
@@ -53,11 +53,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(null);
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -66,11 +65,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of());
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -87,11 +85,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -104,18 +101,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.questRequirementHasNoQuestName());
-                    });
+            assertThat(errors).containsExactly("'requirements[1].quest' must not be blank");
         }
 
         @Test
@@ -128,18 +117,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.questRequirementHasNoQuestName());
-                    });
+            assertThat(errors).containsExactly("'requirements[1].quest' must not be blank");
         }
 
         @Test
@@ -152,18 +133,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.requiredQuestDoesNotExist(UNKNOWN_QUEST));
-                    });
+            assertThat(errors).containsExactly("'requirements[1].quest' does not exist: UnknownQuest");
         }
     }
 
@@ -181,11 +154,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -198,18 +170,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.skillRequirementHasNoSkill());
-                    });
+            assertThat(errors).containsExactly("'requirements[1].skill' is required");
         }
 
         @Test
@@ -223,18 +187,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.requiredSkillLevelMustBeGreaterThanZero());
-                    });
+            assertThat(errors).containsExactly("'requirements[1].level' must be positive, was 0");
         }
 
         @Test
@@ -248,18 +204,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.requiredSkillLevelMustBeGreaterThanZero());
-                    });
+            assertThat(errors).containsExactly("'requirements[1].level' must be positive, was -1");
         }
 
         @Test
@@ -273,11 +221,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
     }
 
@@ -294,11 +241,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate(Set.of(KNOWN_NPC));
+            List<String> errors = validate(Set.of(KNOWN_NPC));
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -311,18 +257,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.npcRequirementHasNoNpc());
-                    });
+            assertThat(errors).containsExactly("'requirements[1].npc' must not be blank");
         }
 
         @Test
@@ -335,18 +273,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.npcRequirementHasNoNpc());
-                    });
+            assertThat(errors).containsExactly("'requirements[1].npc' must not be blank");
         }
 
         @Test
@@ -359,13 +289,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate(Set.of(KNOWN_NPC));
+            List<String> errors = validate(Set.of(KNOWN_NPC));
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> assertThat(error.message())
-                            .isEqualTo(RequirementValidationMessages.requiredNpcDoesNotExist("   ")));
+            assertThat(errors).containsExactly("'requirements[1].npc' must not be blank");
         }
 
         @Test
@@ -378,18 +305,10 @@ class RequirementValidationRuleTest {
             questA.setRequirements(List.of(requirement));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.requiredNpcDoesNotExist(UNKNOWN_NPC));
-                    });
+            assertThat(errors).containsExactly("'requirements[1].npc' does not exist: UnknownNpc");
         }
     }
 
@@ -419,11 +338,10 @@ class RequirementValidationRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate(Set.of(KNOWN_NPC));
+            List<String> errors = validate(Set.of(KNOWN_NPC));
 
             // Assert
-            assertThat(errors)
-                    .isEmpty();
+            assertThat(errors).isEmpty();
         }
 
         @Test
@@ -449,23 +367,13 @@ class RequirementValidationRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .hasSize(3)
-                    .extracting(ValidationResult::message)
-                    .containsExactlyInAnyOrder(
-                            RequirementValidationMessages.requiredQuestDoesNotExist(UNKNOWN_QUEST),
-                            RequirementValidationMessages.requiredSkillLevelMustBeGreaterThanZero(),
-                            RequirementValidationMessages.requiredNpcDoesNotExist(UNKNOWN_NPC)
-                    );
-
-            assertThat(errors)
-                    .allSatisfy(error ->
-                            assertThat(error.questId())
-                                    .isEqualTo(QUEST_A)
-                    );
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'requirements[1].quest' does not exist: UnknownQuest",
+                    "'requirements[2].level' must be positive, was 0",
+                    "'requirements[3].npc' does not exist: UnknownNpc");
         }
 
         @Test
@@ -486,27 +394,21 @@ class RequirementValidationRuleTest {
             ));
 
             // Act
-            List<ValidationResult> errors = validate();
+            List<String> errors = validate();
 
             // Assert
-            assertThat(errors)
-                    .singleElement()
-                    .satisfies(error -> {
-                        assertThat(error.questId())
-                                .isEqualTo(QUEST_A);
-
-                        assertThat(error.message())
-                                .isEqualTo(RequirementValidationMessages.requiredSkillLevelMustBeGreaterThanZero());
-                    });
+            assertThat(errors).containsExactly("'requirements[2].level' must be positive, was 0");
         }
     }
 
-    private List<ValidationResult> validate() {
+    private List<String> validate() {
         return validate(Set.of());
     }
 
-    private List<ValidationResult> validate(final Set<String> npcIds) {
-        return rule.validate(createContext(npcIds));
+    private List<String> validate(final Set<String> npcIds) {
+        ConfigProblems problems = new ConfigProblems();
+        rule.validate(createContext(npcIds), problems);
+        return problems.lines();
     }
 
     private QuestValidationContext createContext(final Set<String> npcIds) {

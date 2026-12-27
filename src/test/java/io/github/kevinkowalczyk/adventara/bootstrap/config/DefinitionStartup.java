@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bootstrap.config;
 
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -23,7 +24,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.map
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.InMemoryDialogueDefinitionSource;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidatorImpl;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidator;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueConditionsRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueEncountersRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueIdentityRule;
@@ -33,7 +34,7 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.l
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.parser.EncounterParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.registry.EncounterRegistry;
-import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidatorImpl;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.EncounterValidator;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterFieldsRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
@@ -48,8 +49,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry.QuestRegistryImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidatorImpl;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.cyclic.CyclicDependencyValidatorImpl;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
@@ -103,7 +103,8 @@ record DefinitionStartup(
         var sources = TestGameplaySourceCatalog.vanilla();
 
         var npcs = new NpcCatalogQueryService(new InMemoryNpcDefinitionSource(new NpcDefinitionConfig().getNpcs(
-                dataFolder, defaults, new NpcLoaderImpl(dataFolder, new NpcParserImpl(), new NpcDefinitionMapper()))));
+                dataFolder, defaults,
+                new NpcLoaderImpl(dataFolder, new NpcParserImpl(), new NpcValidator(), new NpcDefinitionMapper()))));
         var rewards = new RewardItemCatalogQueryService(new InMemoryRewardItemDefinitionSource(
                 new RewardsLoaderYamlImpl(new RewardsParserYamlImpl(), app.rewardsFile(dataFolder, defaults)),
                 new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper()));
@@ -112,21 +113,21 @@ record DefinitionStartup(
                 new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(), new RequirementTypeRule(),
                 new RequirementValidationRule(), new UniqueNpcRequirementRule(), new RewardsRule());
         var loadedQuests = new QuestRegistryImpl(npcs, new YamlQuestLoaderImpl(new YamlQuestParserImpl(), dataFolder),
-                new QuestValidatorImpl(questRules), app.questResourceNames(dataFolder, defaults),
-                new CyclicDependencyValidatorImpl(), new QuestMapper(new ObjectiveFactory(), new RequirementFactory()),
+                new QuestValidator(questRules), app.questResourceNames(dataFolder, defaults),
+                new QuestMapper(new ObjectiveFactory(), new RequirementFactory()),
                 rewards).loadValidatedQuests();
         var questCatalog = InMemoryQuestDefinitions.catalogOf(loadedQuests);
         var campaigns = new YamlCampaignRepositoryImpl(
                 new YamlCampaignLoaderImpl(new YamlCampaignParserImpl(), dataFolder), new CampaignValidator(),
                 new CampaignMapper(), questCatalog, app.campaignResourceNames(dataFolder, defaults));
         var encounters = new EncounterRegistry(new EncounterLoaderYamlImpl(new EncounterParserYamlImpl(), dataFolder),
-                new EncounterValidatorImpl(List.of(new EncounterFieldsRule(), new EncounterSpawnRule(),
+                new EncounterValidator(List.of(new EncounterFieldsRule(), new EncounterSpawnRule(),
                         new EncounterWavesRule(sources))),
                 new EncounterMapper(), app.encounterResourceNames(dataFolder, defaults));
         List<Dialogue> dialogues = new ArrayList<>();
         var dialogueRegistry = new DialogueRegistry(
                 new DialogueLoaderYamlImpl(new DialogueParserYamlImpl(), dataFolder),
-                new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
+                new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                         new DialogueConditionsRule(), new DialogueEncountersRule())),
                 new DialogueMapper(), app.dialogueResourceNames(dataFolder, defaults), questCatalog,
                 new EncounterCatalogQueryService(encounters)) {

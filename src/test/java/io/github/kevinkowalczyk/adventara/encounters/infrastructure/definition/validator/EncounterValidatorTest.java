@@ -17,7 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class EncounterValidatorTest {
-    private final EncounterValidatorImpl validator = new EncounterValidatorImpl(List.of(
+    private final EncounterValidator validator = new EncounterValidator(List.of(
             new EncounterFieldsRule(), new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
 
     @Nested
@@ -30,7 +30,7 @@ class EncounterValidatorTest {
             config.getSpawn().setWorld("not_loaded_yet");
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
             assertThat(errors).isEmpty();
@@ -45,7 +45,7 @@ class EncounterValidatorTest {
             config.getWaves().getFirst().setDelaySeconds(0);
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
             assertThat(errors).isEmpty();
@@ -62,26 +62,25 @@ class EncounterValidatorTest {
             config.setId("broken");
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.encounterId()).containsOnly("broken");
-            assertThat(errors).extracting(error -> error.field())
-                    .contains("spawn", "waves", "timeout-seconds");
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "broken: 'spawn' is required",
+                    "broken: 'waves' must not be empty",
+                    "broken: 'timeout-seconds' is required");
         }
 
         @Test
-        void duplicateIdsAndNullDefinitions() {
+        void duplicateIds() {
             // Arrange
-            var configs = Arrays.asList(EncounterConfigFixture.valid(),
-                    EncounterConfigFixture.valid(), null);
+            var configs = List.of(EncounterConfigFixture.valid(), EncounterConfigFixture.valid());
 
             // Act
-            var errors = validator.validateAll(configs);
+            var errors = validator.validateAll(configs).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.message())
-                    .contains("duplicate encounter id: farmer_rescue", "definition must not be null");
+            assertThat(errors).containsExactly("farmer_rescue: 'id' is used by more than one encounter");
         }
 
         @ParameterizedTest
@@ -93,10 +92,10 @@ class EncounterValidatorTest {
             config.getWaves().getFirst().getEnemies().getFirst().setTarget(target);
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.field())
+            assertThat(errors).extracting(EncounterValidatorTest::path)
                     .containsExactly("waves[1].enemies[1].target");
         }
 
@@ -109,10 +108,10 @@ class EncounterValidatorTest {
             config.getSpawn().setRadius(Double.POSITIVE_INFINITY);
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.field())
+            assertThat(errors).extracting(EncounterValidatorTest::path)
                     .containsExactly("spawn.center.x", "spawn.center.z", "spawn.radius");
         }
 
@@ -127,10 +126,10 @@ class EncounterValidatorTest {
             config.getWaves().getFirst().getEnemies().getFirst().setAmount(0);
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.field()).contains(
+            assertThat(errors).extracting(EncounterValidatorTest::path).contains(
                     "timeout-seconds", "spawn.world", "spawn.radius",
                     "waves[1].delay-seconds", "waves[1].enemies[1].amount");
         }
@@ -143,10 +142,10 @@ class EncounterValidatorTest {
             config.setWaves(Arrays.asList(config.getWaves().getFirst(), null));
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.field())
+            assertThat(errors).extracting(EncounterValidatorTest::path)
                     .containsExactly("waves[1].enemies[1]", "waves[2]");
         }
 
@@ -160,10 +159,10 @@ class EncounterValidatorTest {
             noEnemies.getWaves().getFirst().setEnemies(List.of());
 
             // Act
-            var errors = validator.validateAll(List.of(noWaves, noEnemies));
+            var errors = validator.validateAll(List.of(noWaves, noEnemies)).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.field())
+            assertThat(errors).extracting(EncounterValidatorTest::path)
                     .containsExactly("waves", "waves[1].enemies");
         }
 
@@ -176,11 +175,16 @@ class EncounterValidatorTest {
             config.getWaves().getFirst().setEnemies(List.of(new EnemyConfig()));
 
             // Act
-            var errors = validator.validateAll(List.of(config));
+            var errors = validator.validateAll(List.of(config)).lines();
 
             // Assert
-            assertThat(errors).extracting(error -> error.field()).containsExactly(
+            assertThat(errors).extracting(EncounterValidatorTest::path).containsExactly(
                     "id", "spawn.center", "waves[1].enemies[1].target", "waves[1].enemies[1].amount");
         }
+    }
+
+    /** The quoted path of a problem line. */
+    private static String path(String problem) {
+        return problem.substring(problem.indexOf('\'') + 1, problem.lastIndexOf('\''));
     }
 }

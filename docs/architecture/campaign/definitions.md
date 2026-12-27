@@ -59,8 +59,8 @@ The currently supported requirement type is `CAMPAIGN_COMPLETED`.
 | `requirements`           | Known type, existing campaign, and no cycle, because its campaigns could never unlock        |
 | `next-campaigns`         | Every campaign exists; cycles are allowed because the list is metadata                      |
 
-All errors are collected. If there is one, `YamlCampaignRepositoryImpl` throws a `CampaignException` with the
-complete list and the plugin does not start. The checks use all loaded quests, including deprecated ones.
+All problems are [collected](../definition-loading.md#validation). If there is one, `YamlCampaignRepositoryImpl`
+throws an `InvalidDefinitionException` with the complete list and the plugin does not start. The checks use all loaded quests, including deprecated ones.
 
 `CampaignMapper` converts validated beans into the immutable records `Campaign`, `CampaignRequirement` and
 `Completion`. Lists in `Campaign` are never null, a missing description becomes empty text, and the id stands

@@ -154,7 +154,7 @@ class BundledCampaignGuidanceTest {
         NpcCatalogQuery npcs;
 
         try (InputStream input = resource("npcs.yml")) {
-            npcDefinitions = new NpcDefinitionMapper().map("npcs.yml", npcParser.parse(input));
+            npcDefinitions = new NpcDefinitionMapper().map(npcParser.parse(input));
         }
         npcs = new NpcCatalogQueryService(new InMemoryNpcDefinitionSource(npcDefinitions));
         Map<DialogueId, Dialogue> dialogueDefinitions = loadDialogues();

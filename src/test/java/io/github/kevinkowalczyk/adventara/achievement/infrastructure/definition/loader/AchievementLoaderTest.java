@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.loader;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -14,7 +15,6 @@ import io.github.kevinkowalczyk.adventara.achievement.domain.model.definition.Ac
 import io.github.kevinkowalczyk.adventara.achievement.domain.model.requirement.QuestRequirements;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.config.AchievementFileConfig;
-import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.exception.AchievementValidationException;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.loader.exceptions.AchievementException;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.mapper.AchievementConfigMapper;
 import io.github.kevinkowalczyk.adventara.achievement.infrastructure.definition.parser.AchievementParser;
@@ -139,8 +139,8 @@ public class AchievementLoaderTest {
 
             // Act & Assert
             assertThatThrownBy(invalidLoader::loadAllAchievements)
-                    .isInstanceOf(AchievementValidationException.class)
-                    .hasMessageContaining("broken.title")
+                    .isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("achievements.yml: ").hasMessageContaining("broken.title")
                     .hasMessageContaining("broken.requirement");
             verifyNoInteractions(mapper);
         }

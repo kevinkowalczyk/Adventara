@@ -51,7 +51,7 @@ public final class BundledContent {
     final List<EncounterConfig> encounters = DefaultDefinitionConfig.ENCOUNTER_FILES.stream()
             .map(file -> read("encounters/" + file, input -> new EncounterParserYamlImpl().parse(input))).toList();
     final List<NpcDefinition> npcs = read("npcs.yml", input ->
-            new NpcDefinitionMapper().map("npcs.yml", new NpcParserImpl().parse(input)));
+            new NpcDefinitionMapper().map(new NpcParserImpl().parse(input)));
     /** Normalized ids of the bundled {@code rewards.yml}, validated like on the server. */
     final java.util.Set<String> rewardItemIds = read(DefaultDefinitionConfig.REWARD_FILE, input ->
             new InMemoryRewardItemDefinitionSource(() -> new RewardsParserYamlImpl().parse(input),

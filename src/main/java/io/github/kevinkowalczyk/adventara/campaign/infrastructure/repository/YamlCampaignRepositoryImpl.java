@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.campaign.infrastructure.repository;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.campaign.domain.CampaignRepository;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
@@ -8,7 +9,6 @@ import io.github.kevinkowalczyk.adventara.campaign.infrastructure.exceptions.Cam
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.config.CampaignConfig;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.loader.CampaignLoader;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.mapper.CampaignMapper;
-import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.validator.CampaignValidationResult;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.validator.CampaignValidator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -31,8 +31,8 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     private final Set<QuestId> standaloneQuestIds;
 
     /**
-     * @throws CampaignException if a definition file cannot be read or any definition is invalid; the message
-     *         contains every validation error
+     * @throws CampaignException if a definition file cannot be read
+     * @throws InvalidDefinitionException with every problem, if any definition is invalid
      */
     public YamlCampaignRepositoryImpl(
             CampaignLoader campaignLoader,
@@ -90,12 +90,7 @@ public class YamlCampaignRepositoryImpl implements CampaignRepository {
     ) {
         try {
             List<CampaignConfig> configs = campaignLoader.loadAll(resourceNames);
-            List<CampaignValidationResult> errors =
-                    validator.validateAll(configs, questCatalog.allQuests().keySet());
-            if (!errors.isEmpty()) {
-                throw new CampaignException("Campaign validation failed:" + System.lineSeparator()
-                        + errors.stream().map(Object::toString).collect(Collectors.joining(System.lineSeparator())));
-            }
+            validator.validateAll(configs, questCatalog.allQuests().keySet()).throwIfAny("Campaign validation failed");
             return configs.stream().map(mapper::map).toList();
         } catch (IOException exception) {
             throw new CampaignException("Campaigns couldn't be loaded", exception);

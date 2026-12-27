@@ -1,214 +1,94 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules;
 
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueChoiceConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConditionConfig;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueNodeConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.EncounterStatusDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.QuestStatusDefinitionConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.SkillStatusDefinitionConfig;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidationResult;
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterStatus;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.skills.domain.model.SkillType;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import org.apache.commons.lang3.EnumUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
+/** Validates the conditions of a dialogue and of its choices. */
 @Component
 public class DialogueConditionsRule implements DialogueValidationRule {
 
     @Override
-    public List<DialogueValidationResult> validate(DialogueValidationContext context) {
-        DialogueConfig dialogue = context.dialogue();
-        List<DialogueValidationResult> errors = new ArrayList<>();
-        validateCondition(dialogue, "condition", dialogue.getCondition(), context, errors);
-
-        if (dialogue.getNodes() != null) {
-            for (Map.Entry<String, DialogueNodeConfig> entry : dialogue.getNodes().entrySet()) {
-                DialogueNodeConfig node = entry.getValue();
-                if (node == null || node.getChoices() == null) {
-                    continue;
-                }
-                for (int index = 0; index < node.getChoices().size(); index++) {
-                    DialogueChoiceConfig choice = node.getChoices().get(index);
-                    if (choice != null) {
-                        String location = "node " + entry.getKey() + ", choice " + (index + 1) + ", condition";
-                        validateCondition(dialogue, location, choice.getCondition(), context, errors);
-                    }
-                }
-            }
-        }
-
-        return errors;
+    public void validate(DialogueValidationContext context, ConfigProblems problems) {
+        validateCondition("condition", context.dialogue().getCondition(), context, problems);
+        context.eachChoice(problems, (path, choice) ->
+                validateCondition(path + ".condition", choice.getCondition(), context, problems));
     }
 
-    private void validateCondition(
-            DialogueConfig dialogue,
-            String location,
-            DialogueConditionConfig condition,
-            DialogueValidationContext context,
-            List<DialogueValidationResult> errors
-    ) {
+    private static void validateCondition(String path, DialogueConditionConfig condition,
+            DialogueValidationContext context, ConfigProblems problems) {
         if (condition == null) {
             return;
         }
-
-        List<QuestStatusDefinitionConfig> quests = condition.getQuests();
-        List<SkillStatusDefinitionConfig> skills = condition.getSkills();
-        List<EncounterStatusDefinitionConfig> encounters = condition.getEncounters();
-        if ((quests == null || quests.isEmpty()) && (skills == null || skills.isEmpty())
-                && (encounters == null || encounters.isEmpty())) {
-            errors.add(error(dialogue, location + ": at least one quest, skill or encounter is required"));
+        if (isEmpty(condition.getQuests()) && isEmpty(condition.getSkills()) && isEmpty(condition.getEncounters())) {
+            problems.add(path, "needs at least one quest, skill or encounter");
             return;
         }
-
-        validateQuests(dialogue, location, quests, context.quests(), errors);
-        validateSkills(dialogue, location, skills, errors);
-        validateEncounters(dialogue, location, encounters, context.encounters(), errors);
+        validateQuests(path + ".quests", condition.getQuests(), context.quests(), problems);
+        validateSkills(path + ".skills", condition.getSkills(), problems);
+        validateEncounters(path + ".encounters", condition.getEncounters(), context.encounters(), problems);
     }
 
-    private void validateQuests(
-            DialogueConfig dialogue,
-            String location,
-            List<QuestStatusDefinitionConfig> quests,
-            Set<String> questIds,
-            List<DialogueValidationResult> errors
-    ) {
-        if (quests == null) {
-            return;
-        }
-
-        Set<String> seenIds = new HashSet<>();
-        for (int index = 0; index < quests.size(); index++) {
-            String path = location + ".quests[" + (index + 1) + "]";
-            QuestStatusDefinitionConfig quest = quests.get(index);
-            if (quest == null) {
-                errors.add(error(dialogue, path + ": definition must not be null"));
-                continue;
-            }
-            if (StringUtils.isBlank(quest.getId())) {
-                errors.add(error(dialogue, path + ".id must not be blank"));
-            } else {
-                if (!questIds.contains(quest.getId())) {
-                    errors.add(error(dialogue, path + ".id does not exist: " + quest.getId()));
-                }
-                if (!seenIds.add(quest.getId())) {
-                    errors.add(error(dialogue, path + ".id is duplicated: " + quest.getId()));
-                }
-            }
-            validateQuestStatuses(dialogue, path, quest, errors);
-        }
+    private static void validateQuests(String path, List<QuestStatusDefinitionConfig> quests,
+            Set<String> knownQuests, ConfigProblems problems) {
+        Set<String> seen = new HashSet<>();
+        problems.each(path, quests, (where, quest) -> {
+            validateId(where + ".id", quest.getId(), knownQuests, seen, problems);
+            validateQuestStatuses(where, quest, problems);
+        });
     }
 
     /** Requires exactly one of {@code status} and a non-empty {@code statuses} list. */
-    private void validateQuestStatuses(
-            DialogueConfig dialogue,
-            String path,
-            QuestStatusDefinitionConfig quest,
-            List<DialogueValidationResult> errors
-    ) {
-        if (quest.getStatuses() != null) {
-            if (quest.getStatus() != null) {
-                errors.add(error(dialogue, path + ": use either status or statuses, not both"));
-                return;
-            }
-            if (quest.getStatuses().isEmpty()) {
-                errors.add(error(dialogue, path + ".statuses must not be empty"));
-                return;
-            }
-            for (String status : quest.getStatuses()) {
-                if (StringUtils.isBlank(status) || !EnumUtils.isValidEnum(QuestStatus.class, status)) {
-                    errors.add(error(dialogue, path + ".statuses contains an unknown status: " + status));
-                }
-            }
-            return;
-        }
-        if (StringUtils.isBlank(quest.getStatus())) {
-            errors.add(error(dialogue, path + ".status must not be blank"));
-        } else if (!EnumUtils.isValidEnum(QuestStatus.class, quest.getStatus())) {
-            errors.add(error(dialogue, path + ".status is unknown: " + quest.getStatus()));
+    private static void validateQuestStatuses(String path, QuestStatusDefinitionConfig quest, ConfigProblems problems) {
+        if (quest.getStatuses() == null) {
+            problems.constant(path + ".status", QuestStatus.class, quest.getStatus());
+        } else if (quest.getStatus() != null) {
+            problems.add(path, "must not have both status and statuses");
+        } else {
+            problems.eachRequired(path + ".statuses", quest.getStatuses(), (where, status) ->
+                    problems.constant(where, QuestStatus.class, status));
         }
     }
 
-    /** Checks encounter references and result names before typed conditions are mapped. */
-    private void validateEncounters(
-            DialogueConfig dialogue,
-            String location,
-            List<EncounterStatusDefinitionConfig> encounters,
-            Set<String> encounterIds,
-            List<DialogueValidationResult> errors
-    ) {
-        if (encounters == null) {
-            return;
-        }
+    private static void validateSkills(
+            String path, List<SkillStatusDefinitionConfig> skills, ConfigProblems problems) {
+        Set<String> seen = new HashSet<>();
+        problems.each(path, skills, (where, skill) -> {
+            if (problems.constant(where + ".type", SkillType.class, skill.getType()) != null) {
+                problems.check(seen.add(skill.getType()), where + ".type",
+                        "is used more than once: " + skill.getType());
+            }
+            problems.required(where + ".level", skill.getLevel(), "must be positive", level -> level > 0);
+        });
+    }
 
-        Set<String> seenIds = new HashSet<>();
-        for (int index = 0; index < encounters.size(); index++) {
-            String path = location + ".encounters[" + (index + 1) + "]";
-            EncounterStatusDefinitionConfig encounter = encounters.get(index);
-            if (encounter == null) {
-                errors.add(error(dialogue, path + ": definition must not be null"));
-                continue;
-            }
-            if (StringUtils.isBlank(encounter.getId())) {
-                errors.add(error(dialogue, path + ".id must not be blank"));
-            } else {
-                if (!encounterIds.contains(encounter.getId())) {
-                    errors.add(error(dialogue, path + ".id does not exist: " + encounter.getId()));
-                }
-                if (!seenIds.add(encounter.getId())) {
-                    errors.add(error(dialogue, path + ".id is duplicated: " + encounter.getId()));
-                }
-            }
-            if (StringUtils.isBlank(encounter.getStatus())) {
-                errors.add(error(dialogue, path + ".status must not be blank"));
-            } else if (!EnumUtils.isValidEnum(EncounterStatus.class, encounter.getStatus())) {
-                errors.add(error(dialogue, path + ".status is unknown: " + encounter.getStatus()));
-            }
+    private static void validateEncounters(String path, List<EncounterStatusDefinitionConfig> encounters,
+            Set<String> knownEncounters, ConfigProblems problems) {
+        Set<String> seen = new HashSet<>();
+        problems.each(path, encounters, (where, encounter) -> {
+            validateId(where + ".id", encounter.getId(), knownEncounters, seen, problems);
+            problems.constant(where + ".status", EncounterStatus.class, encounter.getStatus());
+        });
+    }
+
+    private static void validateId(
+            String path, String id, Set<String> known, Set<String> seen, ConfigProblems problems) {
+        if (problems.notBlank(path, id)) {
+            problems.check(known.contains(id), path, "does not exist: " + id);
+            problems.check(seen.add(id), path, "is used more than once: " + id);
         }
     }
 
-    private void validateSkills(
-            DialogueConfig dialogue,
-            String location,
-            List<SkillStatusDefinitionConfig> skills,
-            List<DialogueValidationResult> errors
-    ) {
-        if (skills == null) {
-            return;
-        }
-
-        Set<String> seenTypes = new HashSet<>();
-        for (int index = 0; index < skills.size(); index++) {
-            String path = location + ".skills[" + (index + 1) + "]";
-            SkillStatusDefinitionConfig skill = skills.get(index);
-            if (skill == null) {
-                errors.add(error(dialogue, path + ": definition must not be null"));
-                continue;
-            }
-            if (StringUtils.isBlank(skill.getType())) {
-                errors.add(error(dialogue, path + ".type must not be blank"));
-            } else {
-                if (!EnumUtils.isValidEnum(SkillType.class, skill.getType())) {
-                    errors.add(error(dialogue, path + ".type is unknown: " + skill.getType()));
-                }
-                if (!seenTypes.add(skill.getType())) {
-                    errors.add(error(dialogue, path + ".type is duplicated: " + skill.getType()));
-                }
-            }
-            if (skill.getLevel() <= 0) {
-                errors.add(error(dialogue, path + ".level must be positive"));
-            }
-        }
-    }
-
-    private DialogueValidationResult error(DialogueConfig dialogue, String message) {
-        return new DialogueValidationResult(dialogue.getId(), message);
+    private static boolean isEmpty(List<?> values) {
+        return values == null || values.isEmpty();
     }
 }
