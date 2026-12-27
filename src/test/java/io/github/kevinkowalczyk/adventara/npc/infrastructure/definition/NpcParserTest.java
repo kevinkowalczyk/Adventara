@@ -1,12 +1,10 @@
 package io.github.kevinkowalczyk.adventara.npc.infrastructure.definition;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.config.NpcFileConfig;
-import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.exception.NpcException;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.mapper.NpcDefinitionMapper;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.NpcParser;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
@@ -23,7 +21,7 @@ class NpcParserTest {
 
     private List<NpcDefinition> load(String yaml) {
         NpcFileConfig config = parser.parse(stream(yaml));
-        return mapper.map("npcs.yml", config);
+        return mapper.map(config);
     }
 
     @Nested
@@ -73,46 +71,6 @@ class NpcParserTest {
 
             // Assert
             assertThat(definitions.getFirst().dialogueIds()).isEmpty();
-        }
-    }
-
-    @Nested
-    class RejectInvalidFiles {
-
-        @Test
-        void reportsBlankIdsAsConfigurationErrorsNotIllegalArguments() {
-            // Act & Assert
-            assertThatThrownBy(() -> load("npcs:\n  - id: \" \"\n    world: world\n"))
-                    .isInstanceOf(NpcException.class).hasMessageContaining("without an id")
-                    .isNotInstanceOf(IllegalArgumentException.class);
-        }
-
-        @Test
-        void rejectsAMissingNpcsList() {
-            // Act & Assert
-            assertThatThrownBy(() -> load("npcs:\n"))
-                    .isInstanceOf(NpcException.class).hasMessageContaining("npcs.yml");
-        }
-
-        @Test
-        void rejectsEntriesWithoutIdOrWorld() {
-            // Act & Assert
-            assertThatThrownBy(() -> load("npcs:\n  - world: world\n"))
-                    .isInstanceOf(NpcException.class).hasMessageContaining("without an id");
-            assertThatThrownBy(() -> load("npcs:\n  - id: a\n"))
-                    .isInstanceOf(NpcException.class).hasMessageContaining("no world");
-        }
-
-        @Test
-        void rejectsDuplicateIds() {
-            // Act & Assert
-            assertThatThrownBy(() -> load("""
-                    npcs:
-                      - id: a
-                        world: world
-                      - id: a
-                        world: world
-                    """)).isInstanceOf(NpcException.class).hasMessageContaining("duplicate NPC id a");
         }
     }
 

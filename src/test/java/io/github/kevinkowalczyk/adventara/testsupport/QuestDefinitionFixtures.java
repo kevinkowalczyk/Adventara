@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.application.service.NpcCatalogQueryService;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
@@ -125,6 +126,7 @@ public final class QuestDefinitionFixtures {
     }
 
     private static List<NpcDefinition> npcDefinitions() {
-        return new NpcLoaderImpl(DATA_FOLDER, new NpcParserImpl(), new NpcDefinitionMapper()).loadAllNpcs();
+        return new NpcLoaderImpl(DATA_FOLDER, new NpcParserImpl(), new NpcValidator(), new NpcDefinitionMapper())
+                .loadAllNpcs();
     }
 }

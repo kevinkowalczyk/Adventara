@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.loader;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -83,12 +85,13 @@ class NpcLoaderImplTest {
             Throwable thrown = catchThrowable(() -> loader().loadAllNpcs());
 
             // Assert
-            assertThat(thrown).isInstanceOf(NpcException.class).hasMessageContaining("miner has no world");
+            assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("npcs.yml: 'npcs[1].world' must not be blank");
         }
     }
 
     private NpcLoader loader() {
-        return new NpcLoaderImpl(dataFolder, new NpcParserImpl(), new NpcDefinitionMapper());
+        return new NpcLoaderImpl(dataFolder, new NpcParserImpl(), new NpcValidator(), new NpcDefinitionMapper());
     }
 
     private void write(String content) throws IOException {

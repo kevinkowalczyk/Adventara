@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.bootstrap.config;
 
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -103,7 +104,8 @@ record DefinitionStartup(
         var sources = TestGameplaySourceCatalog.vanilla();
 
         var npcs = new NpcCatalogQueryService(new InMemoryNpcDefinitionSource(new NpcDefinitionConfig().getNpcs(
-                dataFolder, defaults, new NpcLoaderImpl(dataFolder, new NpcParserImpl(), new NpcDefinitionMapper()))));
+                dataFolder, defaults,
+                new NpcLoaderImpl(dataFolder, new NpcParserImpl(), new NpcValidator(), new NpcDefinitionMapper()))));
         var rewards = new RewardItemCatalogQueryService(new InMemoryRewardItemDefinitionSource(
                 new RewardsLoaderYamlImpl(new RewardsParserYamlImpl(), app.rewardsFile(dataFolder, defaults)),
                 new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper()));

@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
+import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.campaign.domain.model.CampaignId;
 
@@ -86,11 +88,16 @@ class DefaultQuestContentTest {
             achievements.validate(BundledContent.read("achievements.yml",
                     input -> new YamlAchievementParserImpl().parse(input)), achievementProblems);
 
+            var npcProblems = new ConfigProblems();
+            new NpcValidator().validate(BundledContent.read("npcs.yml",
+                    input -> new NpcParserImpl().parse(input)), npcProblems);
+
             // Assert
             assertThat(questErrors).isEmpty();
             assertThat(noCycles).isTrue();
             assertThat(encounterErrors).isEmpty();
             assertThat(dialogueErrors).isEmpty();
+            assertThat(npcProblems.lines()).isEmpty();
             assertThat(achievementProblems.lines()).isEmpty();
         }
     }
