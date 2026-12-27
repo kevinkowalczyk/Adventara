@@ -25,7 +25,6 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.playerdata.lifecycle.PlayerLoadCoordinator;
 import io.github.kevinkowalczyk.adventara.shared.application.async.Futures;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
-import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -47,7 +46,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 public class EncounterSessionService implements EncounterStartUseCase, EncounterSessionControl,
-        EncounterSessionQuery, EncounterSessionTermination {
+        EncounterSessionQuery, EncounterSessionTermination, AutoCloseable {
 
     private final ConcurrentMap<EncounterId, EncounterSessionRuntime> sessions =
             new ConcurrentHashMap<>();
@@ -86,9 +85,12 @@ public class EncounterSessionService implements EncounterStartUseCase, Encounter
         this.feedback = Objects.requireNonNull(feedback, "feedback");
     }
 
-    /** Starts nonblocking fallback cleanup; explicit shutdown persistence awaits results first. */
-    @PreDestroy
-    public void shutdown() {
+    /**
+     * Starts nonblocking fallback cleanup; explicit shutdown persistence awaits results first. Spring closes
+     * every {@link AutoCloseable} bean.
+     */
+    @Override
+    public void close() {
         shutdownSessions().whenComplete((ignored, failure) -> {
             if (failure != null) {
                 log.error("Cannot apply encounter outcomes during shutdown", failure);

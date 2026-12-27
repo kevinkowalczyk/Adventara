@@ -20,7 +20,6 @@ import io.github.kevinkowalczyk.adventara.playerdata.application.port.inbound.Pl
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadiness;
 import io.github.kevinkowalczyk.adventara.playerdata.domain.model.PlayerDataReadinessState;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
-import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,7 +37,7 @@ import org.springframework.stereotype.Service;
 /** Coalesces transition facts and prepares one current guidance hint after lifecycle processing. */
 @Service
 @Slf4j
-public class CampaignTransitionNotificationService implements CampaignTransitionRecorder {
+public class CampaignTransitionNotificationService implements CampaignTransitionRecorder, AutoCloseable {
 
     private static final String FALLBACK_GUIDANCE =
             "Open Campaigns or your Quest Journal to see what you can do next.";
@@ -120,8 +119,9 @@ public class CampaignTransitionNotificationService implements CampaignTransition
         }
     }
 
-    @PreDestroy
-    public void stop() {
+    /** Rejects further transitions and cancels the pending ones. Spring closes every {@link AutoCloseable} bean. */
+    @Override
+    public void close() {
         stopped = true;
         sessions.keySet().forEach(this::logout);
     }

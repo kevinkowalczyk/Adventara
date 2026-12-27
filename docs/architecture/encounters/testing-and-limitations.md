@@ -82,7 +82,7 @@ administration or retry command in this package.
 | Player exclusivity  | A player can own multiple different encounter IDs                                                                                  |
 | Rewards and story   | Terminal outcome events exist; no encounter completion rewards or additional persistent story flags                                |
 | Cleanup retry       | A later explicit `stop` retries failures; no automatic retry policy exists                                                         |
-| Disable handling    | `@PreDestroy` stops all reservations and rejects new starts; removal in other Folia regions requires an available entity scheduler |
+| Disable handling    | `close()` stops all reservations and rejects new starts; removal in other Folia regions requires an available entity scheduler |
 | Configuration scale | No catalogue-level cap on wave count or total configured enemies                                                                   |
 
 Entities are marked nonpersistent, which prevents saving them as durable world
