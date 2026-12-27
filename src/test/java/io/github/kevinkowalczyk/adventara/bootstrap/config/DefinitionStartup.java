@@ -23,7 +23,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.map
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.DialogueRegistry;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry.InMemoryDialogueDefinitionSource;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidatorImpl;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidator;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueConditionsRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueEncountersRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueIdentityRule;
@@ -126,7 +126,7 @@ record DefinitionStartup(
         List<Dialogue> dialogues = new ArrayList<>();
         var dialogueRegistry = new DialogueRegistry(
                 new DialogueLoaderYamlImpl(new DialogueParserYamlImpl(), dataFolder),
-                new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
+                new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                         new DialogueConditionsRule(), new DialogueEncountersRule())),
                 new DialogueMapper(), app.dialogueResourceNames(dataFolder, defaults), questCatalog,
                 new EncounterCatalogQueryService(encounters)) {

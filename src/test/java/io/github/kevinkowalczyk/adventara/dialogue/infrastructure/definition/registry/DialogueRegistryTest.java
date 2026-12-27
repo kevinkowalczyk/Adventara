@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.registry;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import static io.github.kevinkowalczyk.adventara.dialogue.DialogueConfigBuilder.dialogue;
 import static io.github.kevinkowalczyk.adventara.dialogue.DialogueConfigBuilder.startEncounterChoice;
 import static io.github.kevinkowalczyk.adventara.dialogue.DialogueConfigBuilder.validDialogue;
@@ -19,7 +20,7 @@ import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.con
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.loader.DialogueLoader;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.mapper.DialogueMapper;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.parser.DialogueParserYamlImpl;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidatorImpl;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidator;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueConditionsRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueEncountersRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueIdentityRule;
@@ -48,7 +49,7 @@ class DialogueRegistryTest {
 
     private final DialogueRegistry registry = new DialogueRegistry(
             loader,
-            new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
+            new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                     new DialogueConditionsRule(), new DialogueEncountersRule())),
             new DialogueMapper(),
             RESOURCE_NAMES,
@@ -88,8 +89,8 @@ class DialogueRegistryTest {
             Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
 
             // Assert
-            assertThat(thrown).isInstanceOf(DialogueException.class)
-                    .hasMessageContaining("node greeting, choice 1: encounter does not exist: missing_encounter");
+            assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("'nodes.greeting.choices[1].encounter' does not exist: missing_encounter");
         }
 
         @Test
@@ -151,10 +152,10 @@ class DialogueRegistryTest {
             Throwable thrown = catchThrowable(registry::loadValidatedDialogues);
 
             // Assert
-            assertThat(thrown).isInstanceOf(DialogueException.class)
-                    .hasMessageContaining("condition.encounters[1].id does not exist: missing");
+            assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("'condition.encounters[1].id' does not exist: missing");
             if (status.equals("RUNNING")) {
-                assertThat(thrown).hasMessageContaining("condition.encounters[1].status is unknown: RUNNING");
+                assertThat(thrown).hasMessageContaining("'condition.encounters[1].status' is unknown: RUNNING");
             }
         }
 
@@ -197,8 +198,8 @@ class DialogueRegistryTest {
             // Assert
             assertThat(thrown)
                     .as("invalid dialogue links should stop catalogue construction")
-                    .isInstanceOf(DialogueException.class)
-                    .hasMessageContaining("start node does not exist: missing");
+                    .isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("'start' is no node of this dialogue: missing");
         }
 
         @Test
@@ -219,8 +220,8 @@ class DialogueRegistryTest {
             // Assert
             assertThat(thrown)
                     .as("invalid condition values should produce a validation error before enum mapping")
-                    .isInstanceOf(DialogueException.class)
-                    .hasMessageContaining("condition.skills[1].type is unknown: MAGIC");
+                    .isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("'condition.skills[1].type' is unknown: MAGIC");
         }
 
         @Test

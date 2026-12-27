@@ -11,7 +11,7 @@ import io.github.kevinkowalczyk.adventara.campaign.domain.model.Campaign;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.mapper.CampaignMapper;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.definition.validator.CampaignValidator;
 import io.github.kevinkowalczyk.adventara.campaign.infrastructure.repository.YamlCampaignRepositoryImpl;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidatorImpl;
+import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidator;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueConditionsRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueEncountersRule;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.rules.DialogueIdentityRule;
@@ -67,7 +67,7 @@ class DefaultQuestContentTest {
                     new UniqueNpcRequirementRule(), new RewardsRule()));
             var encounters = new EncounterValidator(List.of(new EncounterFieldsRule(),
                     new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
-            var dialogues = new DialogueValidatorImpl(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
+            var dialogues = new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                     new DialogueConditionsRule(), new DialogueEncountersRule()));
             var catalogue = InMemoryQuestDefinitions.catalogOf(content.quests.values());
             var campaigns = new YamlCampaignRepositoryImpl(files -> content.campaignConfigs,
@@ -81,7 +81,7 @@ class DefaultQuestContentTest {
             var encounterErrors = encounters.validateAll(content.encounters).lines();
             var dialogueErrors = dialogues.validateAll(content.dialogueConfigs,
                     content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
-                    content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet()));
+                    content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet())).lines();
             var achievementProblems = new ConfigProblems();
             achievements.validate(BundledContent.read("achievements.yml",
                     input -> new YamlAchievementParserImpl().parse(input)), achievementProblems);

@@ -7,7 +7,6 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.model.Dialogue;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.config.DialogueConfig;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.loader.DialogueLoader;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.mapper.DialogueMapper;
-import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidationResult;
 import io.github.kevinkowalczyk.adventara.dialogue.infrastructure.definition.validator.DialogueValidator;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.encounters.application.port.inbound.EncounterCatalogQuery;
@@ -50,18 +49,10 @@ public class DialogueRegistry {
             Set<String> quests = questCatalog.allQuests().keySet().stream()
                     .map(QuestId::value)
                     .collect(Collectors.toUnmodifiableSet());
-            List<DialogueValidationResult> errors = validator.validateAll(
-                    configs, quests, encounterCatalog.encounterIds().stream()
-                            .map(EncounterId::value)
-                            .collect(Collectors.toUnmodifiableSet()));
-
-            if (!errors.isEmpty()) {
-                String details = errors.stream()
-                        .map(DialogueValidationResult::toString)
-                        .collect(Collectors.joining(System.lineSeparator()));
-
-                throw new DialogueException("Dialogue validation failed:" + System.lineSeparator() + details);
-            }
+            Set<String> encounters = encounterCatalog.encounterIds().stream()
+                    .map(EncounterId::value)
+                    .collect(Collectors.toUnmodifiableSet());
+            validator.validateAll(configs, quests, encounters).throwIfAny("Dialogue validation failed");
             return configs.stream().map(mapper).toList();
         } catch (IOException e) {
             throw new DialogueException("Could not load dialogue definitions", e);
