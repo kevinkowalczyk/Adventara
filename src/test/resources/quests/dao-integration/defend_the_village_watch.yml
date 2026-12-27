@@ -1,25 +1,21 @@
 id: defend_the_village_watch
 name: Defend the Village Watch
 description: With the barricades supplied, help the farmer keep hostile creatures away from the village gate.
-questType: FIGHTING
-deprecated: false
+
+start:
+  type: NPC
+  npc: farmer
+
+requires:
+  quests: [gather_timber_for_the_watch]
+
 objectives:
-  - key: night_patrol
+  night_patrol:
     title: Defeat Zombies Near the Gate
     type: ENTITY_KILL
     target: minecraft:zombie
+    area: village_gate
     amount: 6
-    area:
-      world: world
-      center:
-        x: 0
-        z: 0
-      radius: 10
+
 rewards:
-  - name: MONEY
-    amount: 15
-requirements:
-  - type: QUEST
-    quest: gather_timber_for_the_watch
-  - type: TALK_TO_NPC
-    npc: farmer
+  money: 15

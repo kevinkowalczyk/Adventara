@@ -8,25 +8,29 @@ valid, cycle-free catalogue is mapped into the runtime quest model.
 YAML files
    │ SnakeYAML
    ▼
-QuestConfig / ObjectiveConfig / RequirementConfig / RewardConfig
+QuestConfig / StartConfig / RequiresConfig / ObjectiveConfig / RewardsConfig
    │ field and reference validation
    │ dependency-cycle validation
    ▼
-QuestMapper
-   ├── ObjectiveFactory ──► BlockObjective / BlockTagObjective /
-   │                       EntityKillObjective / StructureObjective / DeliveryObjective
-   └── RequirementFactory ► CompletedQuestRequirement /
-                             SkillLevelRequirement / TalkToNpcRequirement
+QuestMapper ── availability, category and requirements
+   └── ObjectiveFactory ──► BlockObjective / BlockTagObjective /
+                            EntityKillObjective / StructureObjective / DeliveryObjective
    ▼
 Quest domain objects
 ```
 
 ## Input configuration models
 
-`YamlQuestParserImpl` uses SnakeYAML to create `QuestConfig`, which contains
-`ObjectiveConfig`, `RequirementConfig`, and `RewardConfig` values. These are
-mutable beans because SnakeYAML populates their fields. They represent the
-external YAML shape, including optional and potentially invalid combinations.
+`YamlQuestParserImpl` uses SnakeYAML to create `QuestConfig` with its `StartConfig`,
+`RequiresConfig`, `RewardsConfig` and a map of `ObjectiveConfig`, keyed by the objective key.
+These are mutable beans because SnakeYAML populates their fields. They represent the
+external YAML shape, including optional and potentially invalid combinations. A rejected
+file with keys of the former format (`questType`, `method`, `requirements`) is reported as
+such, with a pointer to the migration section of the user guide, and
+[stops the start](../definition-loading.md#failure-policy).
+
+The getters of `target` and `tag` add an omitted `minecraft:` namespace through
+`NamespacedKeys`, so validation and mapping see the same value.
 
 The parser applies the [shared parsing rules](../definition-loading.md) and is responsible for syntax
 and binding errors. It does not decide
@@ -37,8 +41,9 @@ behavior types.
 
 `QuestRegistryImpl` loads the complete catalogue and passes the configs to
 `QuestValidator`, which [collects all problems](../definition-loading.md#validation). Rules check required fields, valid type-specific fields,
-positive amounts, known NPC and quest IDs, unique objective keys, and other
-cross-definition constraints. The validator also names every quest that can
+positive amounts, known NPC, quest, reward and area IDs, a category that can be derived,
+and other cross-definition constraints. Duplicate objective keys are duplicate map keys and
+already rejected by the parser. The validator also names every quest that can
 never unlock because the required quests form a cycle.
 
 Validation works on the raw config strings. Only after it passes does the
@@ -59,7 +64,18 @@ There is no default action or legacy progress model. `ObjectiveSourceRule` check
 canonical keys and registered block tags through the application-owned
 `GameplaySourceCatalog`; discovery validates the supported `StructureType`.
 Only validated values become `BlockKey`, `EnemyKey` or `BlockTagKey` objects.
-`RequirementFactory` maps requirements to their sealed domain implementations.
+`ObjectiveFactory` resolves an `area` id through the shared `AreaCatalog` into a `QuestArea`.
+
+`QuestMapper` translates the rest of the file into the domain model:
+
+| YAML | Domain |
+| --- | --- |
+| no `start` or `start.type: JOURNAL` | `Availability.DEFAULT` |
+| `start.type: NPC` | `Availability.DEFAULT` and `TalkToNpcRequirement` |
+| `start.type: DIALOGUE` | `Availability.DIALOGUE` |
+| `category`, or derived from the objective types | `questType` |
+| `requires`, `start.npc` | requirements in the order quests, NPC, skills |
+| `rewards` | items, then money, then skill experience |
 
 Objectives and requirements expose behavior-oriented interfaces, while
 type-specific data lives in their concrete records. Runtime consumers can use
@@ -77,7 +93,7 @@ This separation keeps SnakeYAML and validation concerns out of the runtime
 model. It also makes parser and validator tests independent from Bukkit. The
 trade-off is an explicit mapping step: adding a YAML field or a new objective
 or requirement type may require coordinated changes to config, validation,
-factory mapping, and runtime consumers.
+mapping, and runtime consumers.
 
 Quest IDs and objective keys are durable identifiers used by progress storage.
 Changing a display name is presentation-only; changing those keys can orphan

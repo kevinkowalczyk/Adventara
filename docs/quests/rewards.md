@@ -5,38 +5,43 @@ sobald der Spieler eine `READY`-Quest abschließt.
 
 ```yaml
 rewards:
-  - name: emerald
-    amount: 2
-  - name: excalibur
-    amount: 1
-  - name: MONEY
-    amount: 25
+  items:
+    emerald: 2
+    excalibur: 1
+  money: 25
+  skill-xp:
+    MINING: 90
 ```
 
-| Feld     | Bedeutung                                                                          |
-|----------|------------------------------------------------------------------------------------|
-| `name`   | eingebaute Belohnung oder ID eines Gegenstands aus `rewards.yml`, Groß-/Kleinschreibung egal |
-| `amount` | Anzahl, Geldmenge oder Skill-XP – abhängig von der Belohnung; muss größer als null sein |
+| Feld       | Bedeutung                                                                        |
+|------------|----------------------------------------------------------------------------------|
+| `items`    | ID eines Gegenstands aus `rewards.yml` (Groß-/Kleinschreibung egal) mit Anzahl   |
+| `money`    | Geldmenge                                                                        |
+| `skill-xp` | Skill mit Erfahrungsmenge                                                        |
 
-## Eingebaute Belohnungen
+Jede Menge muss eine positive ganze Zahl sein. Ein Teil, den du nicht brauchst, lässt du
+weg.
 
-| Kategorie       | Werte                                                                            |
-|-----------------|----------------------------------------------------------------------------------|
-| Wirtschaft      | `MONEY`                                                                          |
-| Skill-Erfahrung | `SKILL_XP_MINING`, `SKILL_XP_WOODCUTTING`, `SKILL_XP_COMBAT`, `SKILL_XP_FARMING` |
+## Geld und Skill-Erfahrung
 
-Mit einer über Vault angebundenen Economy wird `MONEY` auf das Konto des Spielers
+`money` und `skill-xp` brauchen keinen Eintrag in `rewards.yml`. Unterstützte Skills sind
+`MINING`, `WOODCUTTING`, `COMBAT` und `FARMING`.
+
+Mit einer über Vault angebundenen Economy wird `money` auf das Konto des Spielers
 gebucht. Ist keine Economy verfügbar, erhält er stattdessen dieselbe Anzahl
 Goldnuggets. Lehnt eine vorhandene Economy die Buchung ab, werden keine Goldnuggets
-als Ersatz vergeben. Bei Skill-XP bezeichnet `amount` die Grundmenge an Erfahrung;
+als Ersatz vergeben. Bei `skill-xp` ist die Menge die Grundmenge an Erfahrung;
 der bisherige Skill-Multiplikator wird weiterhin angewendet.
+
+In gespeicherten Belohnungen und in Konsolenmeldungen heißen diese Belohnungen `MONEY`
+und `SKILL_XP_MINING`, `SKILL_XP_WOODCUTTING`, `SKILL_XP_COMBAT`, `SKILL_XP_FARMING`.
 
 ## Gegenstände in `rewards.yml`
 
 Alle Gegenstände, die Quests vergeben, stehen in `plugins/Adventara/rewards.yml`.
 Die Datei wird beim ersten Start angelegt und danach nicht mehr überschrieben.
 Jeder Eintrag beschreibt einen Gegenstand; wie viele davon vergeben werden, legt
-die Quest mit `amount` fest.
+die Quest unter `items` fest.
 
 ```yaml
 rewards:
@@ -72,9 +77,8 @@ Die mitgelieferte Datei enthält über 100 fertige Einträge, nach Kategorien so
 | Veteranenausrüstung (Diamant) | `bram_blade`, `deepdelver_pickaxe`, `gentle_pickaxe`, `ranger_bow`, `raider_crossbow`, `lucky_rod` |
 | Legendär | `excalibur`, `morwens_bane`, `heart_of_the_mountain`, `ember_bow`, `tide_caller`, `skyfall_mace`, `valley_wings` |
 
-Die vollständige Liste steht in der Datei selbst. Ältere Quest-Dateien mit `BREAD`
-oder `EXCALIBUR` funktionieren weiter, weil IDs ohne Rücksicht auf
-Groß-/Kleinschreibung verglichen werden. Eine bereits vorhandene `rewards.yml`
+Die vollständige Liste steht in der Datei selbst. IDs werden ohne Rücksicht auf
+Groß-/Kleinschreibung verglichen. Eine bereits vorhandene `rewards.yml`
 wird nicht ersetzt; neue Einträge übernimmst du bei Bedarf aus der Plugin-JAR.
 
 Beim Start prüft das Plugin die Datei und meldet **alle** Fehler mit Pfad, z. B.
@@ -86,16 +90,17 @@ Geprüft wird:
 - IDs sind eindeutig und heißen nicht wie eine eingebaute Belohnung (`money`, `skill_xp_…`).
 
 Stufen über dem Vanilla-Maximum sind erlaubt. Gegenstände werden in volle Stapel
-aufgeteilt; ein `amount: 3` bei Schwertern ergibt also drei Schwerter.
+aufgeteilt; eine Anzahl von `3` bei Schwertern ergibt also drei Schwerter.
 
-Eine Quest, deren Belohnung weder eingebaut noch in `rewards.yml` definiert ist,
+Eine Quest, die unter `items` eine nicht in `rewards.yml` definierte ID nennt,
 besteht die Quest-Validierung nicht. Mit fehlerhafter `rewards.yml` startet das
-Plugin nicht. Vergibst du nur eingebaute Belohnungen, brauchst du die Datei nicht.
+Plugin nicht. Vergibst du nur Geld und Skill-Erfahrung, brauchst du die Datei nicht.
 Bei `default-content.enabled: false` wird sie nicht angelegt.
 
 ## Volles Inventar und fehlgeschlagene Vergabe
 
-Die Belohnungen werden in der Reihenfolge deiner YAML-Liste vergeben. Gegenstände,
+Vergeben werden zuerst die Gegenstände in der Reihenfolge der Datei, dann Geld, dann
+Skill-Erfahrung. Gegenstände,
 die nicht mehr ins Inventar passen, werden an der Position des Spielers abgelegt.
 Die Anzahl und die Eigenschaften besonderer Gegenstände bleiben dabei erhalten.
 

@@ -1,6 +1,7 @@
 # Definition loading
 
 Quests, dialogues, encounters, campaigns, achievements, NPCs and reward items are configured in YAML.
+Areas, which quests and encounters refer to, are configured there too.
 All of them take the same path:
 
 ```text
@@ -18,6 +19,7 @@ reported is shared code in `shared.infrastructure.definition`:
 | `YamlDefinitionFile`       | Read an optional file that holds all definitions of one kind              |
 | `FileDefinitionConfig`     | Base of config beans with a file of their own; validation errors name that file |
 | `DefinitionParseException` | The document is malformed or does not fit the config bean                 |
+| `FormerFormatException`    | Such a document is written in a former format; it stops the start         |
 | `DefinitionValidator<C>`   | Interface of every check on raw definitions                               |
 | `ConfigProblems`           | Collects the problems of all files, with helpers for common checks        |
 | `DefinitionDependencies`   | Find definitions that can never unlock because of a cycle                 |
@@ -39,7 +41,7 @@ which reports it with the definition and the field path.
 A check implements `DefinitionValidator<C>` and adds what it finds to the given `ConfigProblems`. `C` is what the
 check needs to see:
 
-- **One file holds all definitions** (`npcs.yml`, `rewards.yml`, `achievements.yml`): `C` is the config bean of the file.
+- **One file holds all definitions** (`npcs.yml`, `rewards.yml`, `areas.yml`, `achievements.yml`): `C` is the config bean of the file.
 - **One file per definition, split into rules** (quests, dialogues, encounters): `C` is a context record with the
   definition, the whole catalogue and the IDs it may refer to. `QuestValidationRule`, `DialogueValidationRule` and
   `EncounterValidationRule` fix that type, and the validator of the feature runs every rule that is a Spring bean.
@@ -51,13 +53,13 @@ lines name the definition:
 
 ```text
 Quest validation failed:
- - quests/stones.yml (stones_for_the_wall): 'requirements[1].npc' does not exist: captain
- - quests/bread.yml (fresh_bread): 'rewards[2].amount' must be positive, was 0
+ - quests/stones.yml (stones_for_the_wall): 'start.npc' does not exist: captain
+ - quests/bread.yml (fresh_bread): 'rewards.items.bread' must be positive, was 0
 ```
 
 - The quoted path is the one in the file; list positions count from 1.
-- A line that two rules find is reported once. `each` reports an entry without content, so a rule never gets null.
-- Prefer the helpers (`notBlank`, `constant`, `required`, `optional`, `each`, `eachRequired`) over own messages, so the
+- A line that two rules find is reported once. `each` and `eachEntry` report an entry without content, so a rule never gets null.
+- Prefer the helpers (`notBlank`, `constant`, `required`, `optional`, `each`, `eachRequired`, `eachEntry`) over own messages, so the
   same mistake reads the same in every file.
 
 ## Failure policy
@@ -65,7 +67,8 @@ Quest validation failed:
 | Failure                                                     | Behavior                                                 |
 |-------------------------------------------------------------|----------------------------------------------------------|
 | One file of a folder cannot be parsed                       | The file is logged and skipped                           |
-| `achievements.yml`, `npcs.yml`, `rewards.yml` cannot be parsed | Startup fails                                         |
+| Files of a folder use a former format                       | Startup fails; the error lists all of them               |
+| `achievements.yml`, `npcs.yml`, `rewards.yml`, `areas.yml` cannot be parsed | Startup fails                           |
 | A file cannot be read                                       | Startup fails                                            |
 | Validation finds errors                                     | Startup fails; the error lists all of them               |
 | A source is missing or has no definitions                   | Empty catalogue and one INFO line                        |
@@ -74,9 +77,13 @@ Quest validation failed:
 A skipped file is missing for everyone who refers to it. If a campaign lists a quest whose file was
 skipped, campaign validation fails as well; the parse error above it in the log is the cause.
 
+A file of a former format is not skipped. Its definition would vanish, and `orphaned-quest-data.mode:
+DELETE_MISSING` would delete the progress for it. The quest and encounter parsers recognise such a file and throw
+`FormerFormatException`; `YamlDefinitionDirectory` reads the rest of the folder and then fails with every such file.
+
 ## Optional sources
 
-`npcs.yml`, `rewards.yml`, `achievements.yml`, `campaigns/`, `dialogues/` and `encounters/` are optional,
+`npcs.yml`, `rewards.yml`, `areas.yml`, `achievements.yml`, `campaigns/`, `dialogues/` and `encounters/` are optional,
 independent of `default-content.enabled`. The loaders return an empty catalogue and the shared classes log
 `No NPC definitions found (npcs.yml missing or empty)`. "Empty" covers an empty document, one with only
 comments and a root key without entries (`npcs:`). A file that exists but cannot be read is still an error.
@@ -86,7 +93,10 @@ whether a file existed, so a dangling reference fails either way. The message na
 
 | Reference                                 | Checked by                                               |
 |-------------------------------------------|----------------------------------------------------------|
-| Quest → NPC (requirement)                 | `RequirementValidationRule`                              |
+| Quest → NPC (start)                       | `StartRule`                                              |
+| Quest → quest                             | `RequiresRule`                                           |
+| Quest → area                              | `AreaReferenceRule`                                      |
+| Encounter → area                          | `EncounterSpawnRule`                                     |
 | Quest → NPC (delivery)                    | `DeliveryNpcRule`                                        |
 | Quest → reward                            | `RewardsRule`                                            |
 | Campaign → quest                          | `CampaignValidator`                                      |
@@ -97,17 +107,24 @@ whether a file existed, so a dangling reference fails either way. The message na
 Quests have no field for dialogues or encounters, and a dialogue does not name its NPC; the NPC lists its dialogues.
 
 `DefaultDefinitionConfig` is the only place that installs bundled files, and only while the default content is
-enabled. It then also replaces a blank `npcs.yml` or `rewards.yml`, because the bundled quests refer to them.
+enabled. It then also replaces a blank `npcs.yml`, `rewards.yml` or `areas.yml`, because the bundled quests refer to them.
 A file with any text is never replaced. A blank `achievements.yml` stays, since nothing refers to it.
 
 When the default content is disabled later, the installed `npcs.yml` and `achievements.yml` would still refer to
 bundled dialogues, quests and campaigns that are no longer loaded. `ignoresBundledFile` therefore skips either
 file while it is byte-identical to the one in the plugin jar. An edited copy, or one from an older version whose
-bundled file has changed since, is loaded and validated as usual. `rewards.yml` refers to nothing and is always loaded.
+bundled file has changed since, is loaded and validated as usual. `rewards.yml` and `areas.yml` refer to nothing and are always loaded.
 
 In game, commands and menus stay available and show an empty state. Without NPCs `NpcSpawner` ignores chunks, and
 without achievements `AchievementProgressService` drops progress instead of counting it. Campaign and encounter
 listeners find nothing in their catalogue or session map and schedule nothing.
+
+## Areas
+
+`shared.infrastructure.definition.area` is shared because quests and encounters refer to areas. `AreaParser`
+and `AreaLoaderYamlImpl` read `areas.yml`, `AreaValidator` requires a world, a finite center and a positive
+radius, and `AreaCatalog` keeps the validated `Area` records in memory. `AppConfig` installs the bundled file
+and provides its location as `AreaFile`.
 
 ## Exceptions
 

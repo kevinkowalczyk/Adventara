@@ -3,6 +3,7 @@ package io.github.kevinkowalczyk.adventara.bootstrap.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.InvalidDefinitionException;
 import io.github.kevinkowalczyk.adventara.testsupport.LogEvents;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -30,16 +31,14 @@ class OptionalDefinitionsTest {
             id: first_steps
             name: First Steps
             description: Mine some stone.
-            questType: FARMING
             objectives:
-              - key: stone
+              stone:
                 title: Mine stone
                 type: BLOCK_BREAK
                 target: minecraft:stone
                 amount: 5
             rewards:
-              - name: MONEY
-                amount: 5
+              money: 5
             """;
     private static final String NPC = """
             npcs:
@@ -55,6 +54,9 @@ class OptionalDefinitionsTest {
         },
         REWARDS("rewards.yml", "reward") {
             @Override int count(DefinitionStartup started) { return started.rewards().ids().size(); }
+        },
+        AREAS("areas.yml", "area") {
+            @Override int count(DefinitionStartup started) { return started.areas().ids().size(); }
         },
         ACHIEVEMENTS("achievements.yml", "achievement") {
             @Override int count(DefinitionStartup started) { return started.achievements().size(); }
@@ -109,7 +111,7 @@ class OptionalDefinitionsTest {
         }
 
         @ParameterizedTest
-        @EnumSource
+        @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "AREAS")
         void startsWithoutAnySingleSource(Source source) throws Throwable {
             // Arrange
             writeOneDefinitionPerSource();
@@ -123,7 +125,7 @@ class OptionalDefinitionsTest {
         }
 
         @ParameterizedTest
-        @EnumSource
+        @EnumSource(mode = EnumSource.Mode.EXCLUDE, names = "AREAS")
         void startsWithAnySingleSourceEmpty(Source source) throws Throwable {
             // Arrange
             writeOneDefinitionPerSource();
@@ -134,6 +136,28 @@ class OptionalDefinitionsTest {
 
             // Assert
             assertOnlyThisSourceIsEmpty(start, source);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"false", "true"})
+        void startsWithoutAreasWhenNothingRefersToThem(boolean emptyFile) throws Throwable {
+            // Arrange
+            writeOneDefinitionPerSource();
+            delete(Source.ENCOUNTERS);
+            delete(Source.DIALOGUES);
+            if (emptyFile) {
+                empty(Source.AREAS);
+            } else {
+                delete(Source.AREAS);
+            }
+
+            // Act
+            Start start = start(false);
+
+            // Assert
+            assertThat(start.definitions().areas().ids()).isEmpty();
+            assertThat(start.log()).extracting(ILoggingEvent::getFormattedMessage)
+                    .contains(Source.AREAS.logLine());
         }
 
         private void assertOnlyThisSourceIsEmpty(Start start, Source empty) {
@@ -151,6 +175,7 @@ class OptionalDefinitionsTest {
             write("quests/first_steps.yml", QUEST);
             write("npcs.yml", NPC);
             write("rewards.yml", "rewards:\n  loaf:\n    item: minecraft:bread\n");
+            write("areas.yml", "areas:\n  camp: {world: world, center: {x: 0, z: 0}, radius: 10}\n");
             write("achievements.yml", """
                     achievements:
                       BEGINNER:
@@ -165,9 +190,7 @@ class OptionalDefinitionsTest {
             write("encounters/ambush.yml", """
                     id: ambush
                     spawn:
-                      world: world
-                      center: {x: 0, z: 0}
-                      radius: 10
+                      area: camp
                     waves:
                       - enemies:
                           - target: minecraft:zombie
@@ -253,6 +276,8 @@ class OptionalDefinitionsTest {
             assertThat(started.achievements()).isEmpty();
             assertThat(started.rewards().ids()).as("rewards refer to nothing and stay usable")
                     .isEqualTo(complete.rewards().ids());
+            assertThat(started.areas().ids()).as("areas refer to nothing and stay usable")
+                    .isEqualTo(complete.areas().ids());
             assertThat(files()).as("nothing is deleted").containsAll(installed);
         }
 
@@ -293,7 +318,7 @@ class OptionalDefinitionsTest {
         @CsvSource({"false", "true"})
         void rejectsAQuestThatNeedsAnUnknownNpc(boolean otherNpcs) throws IOException {
             // Arrange
-            write("quests/visit.yml", QUEST + "requirements:\n  - type: TALK_TO_NPC\n    npc: ghost\n");
+            write("quests/visit.yml", QUEST + "start:\n  type: NPC\n  npc: ghost\n");
             if (otherNpcs) {
                 write("npcs.yml", NPC);
             }
@@ -321,13 +346,42 @@ class OptionalDefinitionsTest {
         @CsvSource({"false", "true"})
         void rejectsAQuestWithAnUnknownReward(boolean otherRewards) throws IOException {
             // Arrange
-            write("quests/treasure.yml", QUEST.replace("MONEY", "crown"));
+            write("quests/treasure.yml", QUEST.replace("money: 5", "items:\n    crown: 5"));
             if (otherRewards) {
                 write("rewards.yml", "rewards:\n  loaf:\n    item: minecraft:bread\n");
             }
 
             // Act & Assert
             assertStartFailsNaming("quests/treasure.yml", "crown");
+        }
+
+        @ParameterizedTest
+        @CsvSource({"false", "true"})
+        void rejectsAQuestWithAnUnknownArea(boolean otherAreas) throws IOException {
+            // Arrange
+            write("quests/hunt.yml", QUEST
+                    .replace("type: BLOCK_BREAK", "type: ENTITY_KILL\n    area: lost_camp")
+                    .replace("minecraft:stone", "minecraft:zombie"));
+            if (otherAreas) {
+                write("areas.yml", "areas:\n  camp: {world: world, center: {x: 0, z: 0}, radius: 10}\n");
+            }
+
+            // Act & Assert
+            assertStartFailsNaming("quests/hunt.yml", "lost_camp");
+        }
+
+        @ParameterizedTest
+        @CsvSource({"false", "true"})
+        void rejectsAnEncounterWithAnUnknownArea(boolean otherAreas) throws IOException {
+            // Arrange
+            write("encounters/ambush.yml", "id: ambush\nspawn: {area: lost_camp}\ntimeout-seconds: 60\n"
+                    + "waves:\n  - enemies:\n      - {target: zombie, amount: 1}\n");
+            if (otherAreas) {
+                write("areas.yml", "areas:\n  camp: {world: world, center: {x: 0, z: 0}, radius: 10}\n");
+            }
+
+            // Act & Assert
+            assertStartFailsNaming("encounters/ambush.yml", "lost_camp");
         }
 
         @ParameterizedTest
@@ -410,7 +464,7 @@ class OptionalDefinitionsTest {
     class BrokenYaml {
 
         @ParameterizedTest
-        @CsvSource({"npcs.yml", "rewards.yml", "achievements.yml"})
+        @CsvSource({"npcs.yml", "rewards.yml", "areas.yml", "achievements.yml"})
         void stillStopsTheStart(String file) throws IOException {
             // Arrange
             write(file, "broken: [unclosed");
@@ -420,6 +474,55 @@ class OptionalDefinitionsTest {
 
             // Assert
             assertThat(thrown).isNotNull().hasMessageContaining(file);
+        }
+    }
+
+    @Nested
+    class FormerFormat {
+
+        @Test
+        void oldQuestFilesStopTheStartAndAreAllNamed() throws IOException {
+            // Arrange
+            write("quests/first_steps.yml", QUEST);
+            write("quests/old_one.yml", "id: old_one\nquestType: FARMING");
+            write("quests/old_two.yml", "id: old_two\nmethod: DEFAULT");
+
+            // Act
+            Throwable thrown = catchThrowable(() -> DefinitionStartup.start(dataFolder, false));
+
+            // Assert
+            assertThat(thrown).isInstanceOfSatisfying(InvalidDefinitionException.class, exception ->
+                    assertThat(exception.problems()).hasSize(2)
+                            .allSatisfy(problem -> assertThat(problem).contains(": uses the old quest format"))
+                            .anySatisfy(problem -> assertThat(problem).startsWith("quests/old_one.yml:"))
+                            .anySatisfy(problem -> assertThat(problem).startsWith("quests/old_two.yml:")));
+        }
+
+        @Test
+        void anOldEncounterFileStopsTheStart() throws IOException {
+            // Arrange
+            write("quests/first_steps.yml", QUEST);
+            write("encounters/old.yml", "id: old\nspawn:\n  world: world\n  radius: 5");
+
+            // Act
+            Throwable thrown = catchThrowable(() -> DefinitionStartup.start(dataFolder, false));
+
+            // Assert
+            assertThat(thrown).isInstanceOf(InvalidDefinitionException.class)
+                    .hasMessageContaining("encounters/old.yml: uses the old encounter format");
+        }
+
+        @Test
+        void aMerelyBrokenFileIsStillSkipped() throws IOException {
+            // Arrange
+            write("quests/first_steps.yml", QUEST);
+            write("quests/broken.yml", "broken: [unclosed");
+
+            // Act
+            DefinitionStartup started = DefinitionStartup.start(dataFolder, false);
+
+            // Assert
+            assertThat(started.quests().getAll()).hasSize(1);
         }
     }
 

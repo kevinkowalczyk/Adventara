@@ -30,7 +30,7 @@ den Pfad und die nächsten Schritte.
 
 Im Journal (`/quests`) nimmt ein **Shift-Linksklick** verfügbare Journalquests an
 und holt bei abholbereiten Quests die Belohnung ab. Bei einem NPC schaltet derselbe
-Klick eine angebotene `TALK_TO_NPC`-Quest frei und nimmt sie sofort an. Hat der
+Klick eine angebotene Quest mit `start.type: NPC` frei und nimmt sie sofort an. Hat der
 NPC einen Dialog, führt **Show me what needs doing.** in sein Questmenü.
 Dialogquests nimmst du mit der ausdrücklich angebotenen Antwort an.
 

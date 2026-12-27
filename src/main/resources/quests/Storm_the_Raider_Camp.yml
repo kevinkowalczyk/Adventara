@@ -1,39 +1,29 @@
-id: "storm_the_raider_camp"
-name: "Storm the Raider Camp"
-description: "The mercenaries have raised their red pennant over the old quarry. Rowan plans one sharp strike before the camp can call for reinforcements."
-method: "DIALOGUE"
-questType: "FIGHTING"
-deprecated: false
+id: storm_the_raider_camp
+name: Storm the Raider Camp
+description: The mercenaries have raised their red pennant over the old quarry. Rowan plans one sharp strike before the camp can call for reinforcements.
+
+start:
+  type: DIALOGUE
+
+requires:
+  quests: [creatures_at_the_treeline]
+
 objectives:
-  - key: "pillager_kills"
-    title: "Drive Out the Quarry Raiders"
-    type: "ENTITY_KILL"
-    target: "minecraft:pillager"
-    area:
-      displayName: "Old Quarry Camp"
-      world: "world"
-      center:
-        x: 235
-        z: -450
-      radius: 48
+  pillager_kills:
+    title: Drive Out the Quarry Raiders
+    type: ENTITY_KILL
+    target: minecraft:pillager
+    area: old_quarry_camp
     amount: 8
-  - key: "enforcer_kills"
-    title: "Defeat the Quarry Enforcers"
-    type: "ENTITY_KILL"
-    target: "minecraft:vindicator"
-    area:
-      displayName: "Old Quarry Camp"
-      world: "world"
-      center:
-        x: 235
-        z: -450
-      radius: 48
+  enforcer_kills:
+    title: Defeat the Quarry Enforcers
+    type: ENTITY_KILL
+    target: minecraft:vindicator
+    area: old_quarry_camp
     amount: 3
+
 rewards:
-  - name: "diamond"
-    amount: 2
-  - name: "SKILL_XP_COMBAT"
-    amount: 100
-requirements:
-  - type: "QUEST"
-    quest: "creatures_at_the_treeline"
+  items:
+    diamond: 2
+  skill-xp:
+    COMBAT: 100

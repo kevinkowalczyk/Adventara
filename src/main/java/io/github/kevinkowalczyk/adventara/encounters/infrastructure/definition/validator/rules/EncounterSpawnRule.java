@@ -13,14 +13,10 @@ public class EncounterSpawnRule implements EncounterValidationRule {
             problems.add("spawn", "is required");
             return;
         }
-        problems.notBlank("spawn.world", spawn.getWorld());
-        var center = spawn.getCenter();
-        if (center == null) {
-            problems.add("spawn.center", "is required");
-        } else {
-            problems.required("spawn.center.x", center.getX(), "must be finite", x -> true);
-            problems.required("spawn.center.z", center.getZ(), "must be finite", z -> true);
+        String area = spawn.getArea();
+        if (problems.notBlank("spawn.area", area)) {
+            problems.check(context.areaIds().contains(area), "spawn.area", "does not exist: " + area);
         }
-        problems.required("spawn.radius", spawn.getRadius(), "must be finite and positive", radius -> radius > 0);
+        problems.optional("spawn.radius", spawn.getRadius(), "must be finite and positive", radius -> radius > 0);
     }
 }

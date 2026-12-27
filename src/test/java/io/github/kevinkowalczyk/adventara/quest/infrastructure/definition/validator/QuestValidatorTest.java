@@ -1,24 +1,21 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator;
 
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequiresRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RequiresConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.RequirementConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementTypeRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementValidationRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.UniqueNpcRequirementRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.rewards.RewardsRule;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class QuestValidatorTest {
 
-    private static final String CYCLE = "'requirements' can never be met because the required quests form a cycle";
+    private static final String CYCLE = "'requires.quests' can never be met because the required quests form a cycle";
 
     @Nested
     class Rules {
@@ -26,7 +23,7 @@ class QuestValidatorTest {
         @Test
         void reportTheProblemsOfAllQuests() {
             // Arrange
-            QuestValidator validator = new QuestValidator(List.of(new SimpleFieldsRule()));
+            QuestValidator validator = new QuestValidator(List.of(new SimpleFieldsRule(), new RewardsRule()));
 
             // Act
             List<String> problems = validate(validator, quest("first"), quest("second"));
@@ -39,16 +36,15 @@ class QuestValidatorTest {
         @Test
         void reportAnEmptyRequirementOnceInsteadOfThrowing() {
             // Arrange
-            QuestValidator validator = new QuestValidator(List.of(new RequirementTypeRule(),
-                    new RequirementValidationRule(), new UniqueNpcRequirementRule()));
+            QuestValidator validator = new QuestValidator(List.of(new RequiresRule()));
             QuestConfig quest = quest("first");
-            quest.setRequirements(Arrays.asList((RequirementConfig) null));
+            quest.getRequires().setQuests(Arrays.asList((String) null));
 
             // Act
             List<String> problems = validate(validator, quest);
 
             // Assert
-            assertThat(problems).containsExactly("first: 'requirements[1]' must not be empty");
+            assertThat(problems).containsExactly("first: 'requires.quests[1]' must not be empty");
         }
     }
 
@@ -81,20 +77,15 @@ class QuestValidatorTest {
     }
 
     private static List<String> validate(QuestValidator validator, QuestConfig... quests) {
-        return validator.validateAll(List.of(quests), List.of(), Set.of()).lines();
+        return validator.validateAll(List.of(quests), List.of(), Set.of(), Set.of()).lines();
     }
 
     private static QuestConfig quest(String id, String... requiredQuests) {
         QuestConfig quest = new QuestConfig();
         quest.setId(id);
-        quest.setRequirements(Stream.of(requiredQuests).map(QuestValidatorTest::requirement).toList());
+        RequiresConfig requires = new RequiresConfig();
+        requires.setQuests(List.of(requiredQuests));
+        quest.setRequires(requires);
         return quest;
-    }
-
-    private static RequirementConfig requirement(String quest) {
-        RequirementConfig requirement = new RequirementConfig();
-        requirement.setType(RequirementType.QUEST);
-        requirement.setQuest(quest);
-        return requirement;
     }
 }

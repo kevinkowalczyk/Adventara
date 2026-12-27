@@ -1,22 +1,22 @@
-id: "last_stand"
+id: last_stand
+
 spawn:
-  world: "world"
-  center:
-    x: 150
-    z: -355
+  area: dawn_gate
   radius: 22
+
 waves:
   - enemies:
-      - target: "minecraft:pillager"
+      - target: minecraft:pillager
         amount: 6
   - delay-seconds: 5
     enemies:
-      - target: "minecraft:vindicator"
+      - target: minecraft:vindicator
         amount: 3
-      - target: "minecraft:pillager"
+      - target: minecraft:pillager
         amount: 4
   - delay-seconds: 5
     enemies:
-      - target: "minecraft:ravager"
+      - target: minecraft:ravager
         amount: 1
+
 timeout-seconds: 360

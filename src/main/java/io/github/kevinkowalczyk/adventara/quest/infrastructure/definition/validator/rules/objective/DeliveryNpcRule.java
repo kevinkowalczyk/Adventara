@@ -13,7 +13,7 @@ public class DeliveryNpcRule implements QuestValidationRule {
 
     @Override
     public void validate(QuestValidationContext context, ConfigProblems problems) {
-        problems.each("objectives", context.quest().getObjectives(), (path, objective) -> {
+        problems.eachEntry("objectives", context.quest().getObjectives(), (path, key, objective) -> {
             String npc = objective.getNpc();
             if (objective.getType() == ObjectiveType.DELIVERY && StringUtils.isNotBlank(npc)) {
                 problems.check(context.npcIds().contains(npc), path + ".npc", "does not exist: " + npc);

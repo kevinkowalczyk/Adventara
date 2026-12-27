@@ -1,5 +1,10 @@
 package io.github.kevinkowalczyk.adventara.testsupport;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequiresRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.StartRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.CategoryRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.AreaReferenceRule;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.application.service.NpcCatalogQueryService;
@@ -13,20 +18,14 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.loader.YamlQuestLoaderImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.QuestMapper;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry.QuestRegistryImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementTypeRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementValidationRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.UniqueNpcRequirementRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.rewards.RewardsRule;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.inbound.RewardItemCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
@@ -101,7 +100,8 @@ public final class QuestDefinitionFixtures {
                         new RewardsFile(DATA_FOLDER.resolve("rewards.yml"))),
                 new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()),
                 new RewardItemMapper()));
-        QuestMapper mapper = new QuestMapper(new ObjectiveFactory(), new RequirementFactory());
+        AreaCatalog areas = TestAreas.catalog();
+        QuestMapper mapper = new QuestMapper(new ObjectiveFactory(areas));
 
         return new QuestRegistryImpl(
                 npcs,
@@ -110,17 +110,15 @@ public final class QuestDefinitionFixtures {
                         new SimpleFieldsRule(),
                         new UniqueNameRule(),
                         new ObjectivesRule(),
-                        new ObjectiveAreaRule(),
+                        new AreaReferenceRule(),
                         new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
                         new ObjectivesUniqueTargetRule(),
-                        new ObjectivesUniqueKeyRule(),
-                        new RequirementTypeRule(),
-                        new RequirementValidationRule(),
-                        new UniqueNpcRequirementRule(),
+                        new CategoryRule(), new StartRule(), new RequiresRule(),
                         new RewardsRule())),
                 resourceNames,
                 mapper,
-                rewardItems);
+                rewardItems,
+                areas);
     }
 
     private static List<NpcDefinition> npcDefinitions() {

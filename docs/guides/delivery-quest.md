@@ -29,11 +29,9 @@ Erstelle `quests/timber_for_the_miner.yml`:
 id: timber_for_the_miner
 name: Timber for the Miner
 description: Bring oak logs to the miner so the watch posts can be reinforced.
-questType: FARMING
-deprecated: false
 
 objectives:
-  - key: deliver_oak_logs
+  deliver_oak_logs:
     title: Deliver Oak Logs
     type: DELIVERY
     npc: miner
@@ -41,16 +39,13 @@ objectives:
     amount: 16
 
 rewards:
-  - name: iron_ingot
-    amount: 3
-  - name: MONEY
-    amount: 10
-
-requirements: []
+  items:
+    iron_ingot: 3
+  money: 10
 ```
 
 `DELIVERY` verwendet `npc` und `item` anstelle von `target`. Der Materialname
-ist ein Bukkit-Materialname ohne Namespace-Präfix, also `oak_log`.
+ist ein Materialname wie `oak_log`; `minecraft:oak_log` bedeutet dasselbe.
 
 ## 3. Teilabgabe im Spiel
 
@@ -63,17 +58,16 @@ der nächsten Abgabe werden maximal die übrigen 11 angenommen. Liegen mehr als
 Wenn alle Objectives der Quest erfüllt sind, wird sie `READY`. Der Spieler
 schließt sie anschließend im Questmenü ab und erhält die Belohnungen.
 
-## Optional: NPC-Gespräch als Voraussetzung
+## Optional: Annahme beim NPC
 
-Soll der Miner die Quest zunächst freischalten, füge `TALK_TO_NPC` als
-Voraussetzung hinzu:
+Soll der Spieler die Quest beim Miner annehmen, füge diesen Block hinzu:
 
 ```yaml
-requirements:
-  - type: TALK_TO_NPC
-    npc: miner
+start:
+  type: NPC
+  npc: miner
 ```
 
-Wenn mehrere Requirements eingetragen sind, müssen alle erfüllt sein. Eine
-vorherige Quest kannst du zusätzlich über `type: QUEST` verlangen. Die
-[Requirements-Referenz](../quests/requirements.md) erklärt alle Typen.
+Eine vorherige Quest kannst du zusätzlich über `requires.quests` verlangen; alle
+Angaben müssen erfüllt sein. Die
+[Voraussetzungen](../quests/requirements.md) erklären die Möglichkeiten.

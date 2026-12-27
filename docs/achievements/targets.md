@@ -32,7 +32,7 @@ Für `QUEST_CATEGORY_COMPLETED`:
 - `FIGHTING`
 - `EXPLORATION`
 
-Diese Werte sind die `questType`-Werte aus Questdefinitionen. Sie haben keinen
+Diese Werte sind die Kategorien der Quests (`category` oder aus den Zielen abgeleitet). Sie haben keinen
 Bezug zur frei wählbaren Achievement-Anzeigekategorie `category`.
 
 ## Skills

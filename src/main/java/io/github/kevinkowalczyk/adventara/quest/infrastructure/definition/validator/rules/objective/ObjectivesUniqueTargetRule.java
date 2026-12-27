@@ -5,7 +5,6 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
-import java.util.List;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 
@@ -20,13 +19,13 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
 
     @Override
     public void validate(QuestValidationContext context, ConfigProblems problems) {
-        List<ObjectiveConfig> objectives = context.quest().getObjectives();
-        problems.each("objectives", objectives, (path, objective) -> {
+        var objectives = context.quest().getObjectives();
+        problems.eachEntry("objectives", objectives, (path, key, objective) -> {
             if (!isUnrestricted(objective)) {
                 return;
             }
             TargetIdentity identity = identity(objective);
-            long occurrences = objectives.stream()
+            long occurrences = objectives.values().stream()
                     .filter(Objects::nonNull)
                     .filter(ObjectivesUniqueTargetRule::isUnrestricted)
                     .filter(other -> identity.equals(identity(other)))

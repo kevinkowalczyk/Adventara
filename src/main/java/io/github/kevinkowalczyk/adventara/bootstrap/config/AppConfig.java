@@ -2,6 +2,7 @@ package io.github.kevinkowalczyk.adventara.bootstrap.config;
 
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.loader.RewardsFile;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.event.AdventaraSubscriberIndex;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,6 +33,13 @@ public class AppConfig {
             Path dataFolderPath, DefaultDefinitionConfig defaultDefinitionConfig) throws IOException {
         defaultDefinitionConfig.saveDefaultRewards(dataFolderPath);
         return new RewardsFile(dataFolderPath.resolve(DefaultDefinitionConfig.REWARD_FILE));
+    }
+
+    @Bean
+    public AreaFile areaFile(
+            Path dataFolderPath, DefaultDefinitionConfig defaultDefinitionConfig) throws IOException {
+        defaultDefinitionConfig.saveDefaultAreas(dataFolderPath);
+        return new AreaFile(dataFolderPath.resolve(DefaultDefinitionConfig.AREA_FILE));
     }
 
     @Bean

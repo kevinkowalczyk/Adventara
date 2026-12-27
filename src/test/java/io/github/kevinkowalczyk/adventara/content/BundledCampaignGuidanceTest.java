@@ -66,7 +66,6 @@ import io.github.kevinkowalczyk.adventara.campaign.infrastructure.adapter.Campai
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.adapter.SkillRequirementContextSource;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.QuestMapper;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.log.cache.QuestLogCache;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.adapter.GreenrobotDomainEventPublisher;
@@ -101,7 +100,7 @@ class BundledCampaignGuidanceTest {
     private static final UUID PLAYER = UUID.fromString("48fe2c48-e3c6-4b31-91ee-2e376340c88e");
     private final YamlQuestParserImpl questParser = new YamlQuestParserImpl();
     private final QuestMapper questMapper = new QuestMapper(
-            new ObjectiveFactory(), new RequirementFactory());
+            new ObjectiveFactory(BundledContent.bundledAreas()));
     private final YamlCampaignParserImpl campaignParser = new YamlCampaignParserImpl();
     private final DialogueParserYamlImpl dialogueParser = new DialogueParserYamlImpl();
     private final DialogueMapper dialogueMapper = new DialogueMapper();

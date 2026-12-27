@@ -10,6 +10,7 @@ plugins/Adventara/
 ├── achievements.yml
 ├── npcs.yml
 ├── rewards.yml
+├── areas.yml
 ├── xpcurve.yml
 ├── dialogues/
 │   └── eigenes_gespraech.yml
@@ -32,14 +33,15 @@ Der Ordnername folgt derzeit dem technischen Plugin-Namen `Adventara` aus
 | `achievements.yml` | Definition der Achievements                               |
 | `npcs.yml`         | IDs, Namen und Positionen der NPCs                        |
 | `rewards.yml`      | Gegenstände, die Quests als Belohnung vergeben            |
+| `areas.yml`        | Gebiete, auf die Quests und Encounter verweisen           |
 | `encounters/`      | Gebiete, Gegner und Wellen für NPC-Begegnungen             |
 | `dialogues/`       | Gespräche und Antworten für NPCs                          |
 | `xpcurve.yml`      | benötigte Erfahrung pro Skill-Level                       |
 | `quests/`          | eine YAML-Datei pro Quest                                 |
 | `campaigns/`       | eine YAML-Datei pro Kampagne                              |
 
-`achievements.yml`, `npcs.yml`, `rewards.yml`, `campaigns/`, `dialogues/` und
-`encounters/` sind [optional](../configuration/general.md#optionale-dateien-und-ordner).
+`achievements.yml`, `npcs.yml`, `rewards.yml`, `areas.yml`, `campaigns/`, `dialogues/`
+und `encounters/` sind [optional](../configuration/general.md#optionale-dateien-und-ordner).
 
 Dateinamen erleichtern die Orientierung. Intern referenziert Adventara Quests,
 Kampagnen, Encounters und NPCs jedoch über ihre jeweilige `id`.

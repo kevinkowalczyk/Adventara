@@ -10,16 +10,26 @@ Test an.
 
 ## 1. Den Angriff vorbereiten
 
-Lege `plugins/Adventara/encounters/oakwood_defense.yml` an:
+Trage zuerst den Ort in `plugins/Adventara/areas.yml` ein. Stehen dort schon Gebiete,
+füge ihn unter `areas` hinzu:
+
+```yaml
+areas:
+  oakwood_farm:
+    name: Oakwood Farm
+    world: world
+    center:
+      x: 122
+      z: -340
+    radius: 20
+```
+
+Lege dann `plugins/Adventara/encounters/oakwood_defense.yml` an:
 
 ```yaml
 id: oakwood_defense
 spawn:
-  world: world
-  center:
-    x: 122
-    z: -340
-  radius: 20
+  area: oakwood_farm
 waves:
 - enemies:
   - target: minecraft:zombie
@@ -34,8 +44,8 @@ timeout-seconds: 180
 ```
 
 Die erste Welle besteht aus sechs Zombies. Nach deren Niederlage folgen acht
-Sekunden Pause und dann vier Zombies sowie zwei Skelette. Der Mittelpunkt liegt
-auf dem Hof, der Radius umfasst seine Umgebung. Wie du die Werte anpassen kannst,
+Sekunden Pause und dann vier Zombies sowie zwei Skelette. Der Mittelpunkt des Gebiets
+liegt auf dem Hof, der Radius umfasst seine Umgebung. Wie du die Werte anpassen kannst,
 beschreibt die [Encounter-Datei](../encounters/definition.md).
 
 ## 2. Oskars Bitte schreiben

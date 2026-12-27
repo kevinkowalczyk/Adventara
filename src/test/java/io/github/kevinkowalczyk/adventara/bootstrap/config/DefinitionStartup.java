@@ -1,5 +1,13 @@
 package io.github.kevinkowalczyk.adventara.bootstrap.config;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaValidator;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaParser;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaLoaderYamlImpl;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequiresRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.StartRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.CategoryRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.AreaReferenceRule;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -46,21 +54,15 @@ import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.N
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.loader.YamlQuestLoaderImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.QuestMapper;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.registry.QuestRegistryImpl;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementTypeRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementValidationRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.UniqueNpcRequirementRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.rewards.RewardsRule;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.service.RewardItemCatalogQueryService;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.loader.RewardsLoaderYamlImpl;
@@ -90,6 +92,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 record DefinitionStartup(
         NpcCatalogQueryService npcs,
         RewardItemCatalogQueryService rewards,
+        AreaCatalog areas,
         InMemoryQuestDefinitions quests,
         CampaignRepository campaigns,
         EncounterRegistry encounters,
@@ -108,14 +111,16 @@ record DefinitionStartup(
         var rewards = new RewardItemCatalogQueryService(new InMemoryRewardItemDefinitionSource(
                 new RewardsLoaderYamlImpl(new RewardsParserYamlImpl(), app.rewardsFile(dataFolder, defaults)),
                 new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper()));
+        var areas = new AreaCatalog(
+                new AreaLoaderYamlImpl(new AreaParser(), app.areaFile(dataFolder, defaults)), new AreaValidator());
         var questRules = List.of(new SimpleFieldsRule(), new UniqueNameRule(), new ObjectivesRule(),
-                new ObjectiveAreaRule(), new ObjectiveSourceRule(sources), new ObjectivesUniqueTargetRule(),
-                new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(), new RequirementTypeRule(),
-                new RequirementValidationRule(), new UniqueNpcRequirementRule(), new RewardsRule());
+                new AreaReferenceRule(), new ObjectiveSourceRule(sources), new ObjectivesUniqueTargetRule(),
+                new DeliveryNpcRule(), new CategoryRule(), new StartRule(), new RequiresRule(),
+                new RewardsRule());
         var loadedQuests = new QuestRegistryImpl(npcs, new YamlQuestLoaderImpl(new YamlQuestParserImpl(), dataFolder),
                 new QuestValidator(questRules), app.questResourceNames(dataFolder, defaults),
-                new QuestMapper(new ObjectiveFactory(), new RequirementFactory()),
-                rewards).loadValidatedQuests();
+                new QuestMapper(new ObjectiveFactory(areas)),
+                rewards, areas).loadValidatedQuests();
         var questCatalog = InMemoryQuestDefinitions.catalogOf(loadedQuests);
         var campaigns = new YamlCampaignRepositoryImpl(
                 new YamlCampaignLoaderImpl(new YamlCampaignParserImpl(), dataFolder), new CampaignValidator(),
@@ -123,7 +128,7 @@ record DefinitionStartup(
         var encounters = new EncounterRegistry(new EncounterLoaderYamlImpl(new EncounterParserYamlImpl(), dataFolder),
                 new EncounterValidator(List.of(new EncounterFieldsRule(), new EncounterSpawnRule(),
                         new EncounterWavesRule(sources))),
-                new EncounterMapper(), app.encounterResourceNames(dataFolder, defaults));
+                new EncounterMapper(areas), areas, app.encounterResourceNames(dataFolder, defaults));
         List<Dialogue> dialogues = new ArrayList<>();
         var dialogueRegistry = new DialogueRegistry(
                 new DialogueLoaderYamlImpl(new DialogueParserYamlImpl(), dataFolder),
@@ -143,7 +148,7 @@ record DefinitionStartup(
                 new YamlAchievementParserImpl(),
                 new AchievementConfigValidator(questCatalog, campaigns, new FakeAchievementSources().providers(), sources),
                 new AchievementConfigMapper(), dataFolder));
-        return new DefinitionStartup(npcs, rewards, new InMemoryQuestDefinitions(loadedQuests), campaigns, encounters,
+        return new DefinitionStartup(npcs, rewards, areas, new InMemoryQuestDefinitions(loadedQuests), campaigns, encounters,
                 dialogues, achievements);
     }
 

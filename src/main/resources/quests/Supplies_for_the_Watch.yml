@@ -1,21 +1,19 @@
-id: "supplies_for_the_watch"
-name: "Supplies for the Watch"
-description: "Mira has timber to spare, and Rowan's watch posts need repairs. Carry oak logs to the captain so the patrol can shelter from the valley weather."
-method: "DEFAULT"
-questType: "FARMING"
-deprecated: false
+id: supplies_for_the_watch
+name: Supplies for the Watch
+description: Mira has timber to spare, and Rowan's watch posts need repairs. Carry oak logs to the captain so the patrol can shelter from the valley weather.
+
+requires:
+  quests: [a_lumberjacks_day]
+
 objectives:
-  - key: "deliver_oak_logs"
-    title: "Bring Oak Logs to Rowan"
-    type: "DELIVERY"
-    npc: "captain"
-    item: "oak_log"
+  deliver_oak_logs:
+    title: Bring Oak Logs to Rowan
+    type: DELIVERY
+    npc: captain
+    item: minecraft:oak_log
     amount: 8
+
 rewards:
-  - name: "bread"
-    amount: 4
-  - name: "MONEY"
-    amount: 12
-requirements:
-  - type: "QUEST"
-    quest: "a_lumberjacks_day"
+  items:
+    bread: 4
+  money: 12

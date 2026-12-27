@@ -201,7 +201,7 @@ Plain strings exist only at the edges, where `of(...)` and `value()` convert:
 
 | Edge | Where the conversion happens |
 |------|------------------------------|
-| Quest YAML | `QuestMapper`, `RequirementFactory` and `ObjectiveFactory` (quest ids, objective keys and the `npc` property), after validation. Validators work on the raw config, so a blank id is reported as a configuration error instead of throwing. |
+| Quest YAML | `QuestMapper` and `ObjectiveFactory` (quest ids, objective keys and the `npc` properties), after validation. Validators work on the raw config, so a blank id is reported as a configuration error instead of throwing. |
 | NPC YAML | `NpcDefinitionMapper` converts `id` after checking for blank and duplicate ids on the raw `NpcEntryConfig`. An NPC's `dialogues` references stay strings in `NpcDefinition` (npc must not depend on the dialogue domain); `InMemoryDialogueDefinitionSource` converts them to `DialogueId`. |
 | Encounter YAML | `EncounterMapper` converts `id` after validation. Validators work on the raw config, so a blank id stays a configuration error. |
 | Dialogue YAML | `DialogueMapper` converts `id` after validation, and the encounter ids of `START_ENCOUNTER` choices and encounter conditions. `DialogueRegistry` passes the catalogue's encounter ids to the validator as strings. |

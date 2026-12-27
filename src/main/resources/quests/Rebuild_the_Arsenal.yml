@@ -1,25 +1,25 @@
-id: "rebuild_the_arsenal"
-name: "Rebuild the Arsenal"
-description: "The watch has survived, but its blades are chipped and its forge is cold. Bram works beside you, teaching the seams of coal and iron that will arm Ashwood against the Ember Banner."
-method: "DEFAULT"
-questType: "FARMING"
-deprecated: false
+id: rebuild_the_arsenal
+name: Rebuild the Arsenal
+description: The watch has survived, but its blades are chipped and its forge is cold. Bram works beside you, teaching the seams of coal and iron that will arm Ashwood against the Ember Banner.
+
+start:
+  type: NPC
+  npc: miner
+
 objectives:
-  - key: "mine_fuel"
-    title: "Mine Coal for the Forge"
-    type: "BLOCK_BREAK"
-    tag: "minecraft:coal_ores"
+  mine_fuel:
+    title: Mine Coal for the Forge
+    type: BLOCK_BREAK
+    tag: minecraft:coal_ores
     amount: 12
-  - key: "mine_iron"
-    title: "Mine Iron for New Blades"
-    type: "BLOCK_BREAK"
-    tag: "minecraft:iron_ores"
+  mine_iron:
+    title: Mine Iron for New Blades
+    type: BLOCK_BREAK
+    tag: minecraft:iron_ores
     amount: 8
+
 rewards:
-  - name: "iron_ingot"
-    amount: 6
-  - name: "SKILL_XP_MINING"
-    amount: 70
-requirements:
-  - type: "TALK_TO_NPC"
-    npc: "miner"
+  items:
+    iron_ingot: 6
+  skill-xp:
+    MINING: 70

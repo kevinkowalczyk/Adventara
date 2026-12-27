@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.encounters;
 
+import io.github.kevinkowalczyk.adventara.testsupport.TestAreas;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.adapter.EncounterPlayerSessionEndParticipantAdapter;
 import static org.mockito.Mockito.mock;
 
@@ -112,7 +114,8 @@ public final class EncounterTestFixture {
     public static EncounterRegistry registry(EncounterLoader loader, List<String> resourceNames) {
         var validator = new EncounterValidator(List.of(new EncounterFieldsRule(),
                 new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
-        return new EncounterRegistry(loader, validator, new EncounterMapper(), resourceNames);
+        AreaCatalog areas = TestAreas.catalog();
+        return new EncounterRegistry(loader, validator, new EncounterMapper(areas), areas, resourceNames);
     }
 
     /** Session termination that forwards to the session service, which is built after the stack. */

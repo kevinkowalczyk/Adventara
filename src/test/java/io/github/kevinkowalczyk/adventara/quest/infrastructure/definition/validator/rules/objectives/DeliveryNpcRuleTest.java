@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
+import java.util.Map;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,7 +37,7 @@ class DeliveryNpcRuleTest {
             List<String> withoutNpcs = validate(objective(ObjectiveType.DELIVERY, "ghost"), Set.of());
 
             // Assert
-            assertThat(withOtherNpcs).containsExactly("'objectives[1].npc' does not exist: ghost");
+            assertThat(withOtherNpcs).containsExactly("'objectives.bring_ore.npc' does not exist: ghost");
             assertThat(withoutNpcs).isEqualTo(withOtherNpcs);
         }
 
@@ -55,15 +56,14 @@ class DeliveryNpcRuleTest {
     private List<String> validate(ObjectiveConfig objective, Set<String> npcIds) {
         QuestConfig quest = new QuestConfig();
         quest.setName("Ore for the Forge");
-        quest.setObjectives(List.of(objective));
+        quest.setObjectives(Map.of("bring_ore", objective));
         ConfigProblems problems = new ConfigProblems();
-        rule.validate(new QuestValidationContext(quest, List.of(quest), Set.of(), npcIds, Set.of()), problems);
+        rule.validate(new QuestValidationContext(quest, List.of(quest), Set.of(), npcIds, Set.of(), Set.of()), problems);
         return problems.lines();
     }
 
     private static ObjectiveConfig objective(ObjectiveType type, String npc) {
         ObjectiveConfig objective = new ObjectiveConfig();
-        objective.setKey("bring_ore");
         objective.setType(type);
         objective.setNpc(npc);
         return objective;

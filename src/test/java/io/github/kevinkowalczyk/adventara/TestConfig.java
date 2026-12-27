@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaFile;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueMovementLock;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialoguePresenter;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.NpcQuestMenuPort;
@@ -147,6 +148,11 @@ public class TestConfig {
     @Bean
     public RewardsFile rewardsFile(Path dataFolderPath) {
         return new RewardsFile(dataFolderPath.resolve("rewards.yml"));
+    }
+
+    @Bean
+    public AreaFile areaFile(Path dataFolderPath) {
+        return new AreaFile(dataFolderPath.resolve("areas.yml"));
     }
 
     @Bean

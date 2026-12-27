@@ -25,7 +25,7 @@ public class ObjectiveSourceRule implements QuestValidationRule {
 
     @Override
     public void validate(QuestValidationContext context, ConfigProblems problems) {
-        problems.each("objectives", context.quest().getObjectives(), (path, objective) -> {
+        problems.eachEntry("objectives", context.quest().getObjectives(), (path, key, objective) -> {
             if (objective.getType() == null) {
                 return;
             }

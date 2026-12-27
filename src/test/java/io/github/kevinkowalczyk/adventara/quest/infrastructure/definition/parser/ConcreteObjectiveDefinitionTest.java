@@ -1,5 +1,11 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import java.util.Optional;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.testsupport.TestAreas;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -21,13 +27,12 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Structure
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.ObjectiveConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.AreaReferenceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Nested;
@@ -38,8 +43,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ConcreteObjectiveDefinitionTest {
 
     private final YamlQuestParserImpl parser = new YamlQuestParserImpl();
-    private final ObjectiveFactory factory = new ObjectiveFactory();
-    private final ObjectiveAreaRule areaRule = new ObjectiveAreaRule();
+    private final ObjectiveFactory factory = new ObjectiveFactory(TestAreas.catalog());
+    private final AreaReferenceRule areaRule = new AreaReferenceRule();
     private final ObjectivesRule objectivesRule = new ObjectivesRule();
     private final ObjectivesUniqueTargetRule uniqueRule = new ObjectivesUniqueTargetRule();
     private final ObjectiveSourceRule sourceRule = new ObjectiveSourceRule(new GameplaySourceCatalog() {
@@ -68,38 +73,33 @@ class ConcreteObjectiveDefinitionTest {
             QuestConfig config = parse("""
                     name: Stone and zombies
                     objectives:
-                      - key: stone
+                      stone:
                         title: Mine stone
                         type: BLOCK_BREAK
                         target: minecraft:stone
                         amount: 8
-                      - key: zombies
+                      zombies:
                         title: Defend Oakwood
                         type: ENTITY_KILL
                         target: minecraft:zombie
                         amount: 3
-                        area:
-                          world: world
-                          center:
-                            x: 10
-                            z: 20
-                          radius: 5
+                        area: village_gate
                     """);
 
             // Act
             var sourceErrors = validate(sourceRule, config);
             var areaErrors = validate(areaRule, config);
-            var block = (BlockObjective) factory.create(config.getObjectives().getFirst());
-            var enemy = (EntityKillObjective) factory.create(config.getObjectives().getLast());
+            var block = (BlockObjective) create(config, "stone");
+            var enemy = (EntityKillObjective) create(config, "zombies");
 
             // Assert
             assertThat(sourceErrors).isEmpty();
             assertThat(areaErrors).isEmpty();
-            assertThat(config.getObjectives().getFirst().getTarget()).isEqualTo("minecraft:stone");
+            assertThat(config.getObjectives().get("stone").getTarget()).isEqualTo("minecraft:stone");
             assertThat(block.target()).isEqualTo(BlockKey.minecraft("stone"));
             assertThat(block.amount()).isEqualTo(8);
             assertThat(enemy.target()).isEqualTo(EnemyKey.minecraft("zombie"));
-            assertThat(enemy.matches(EnemyKey.minecraft("zombie"), new WorldPosition("world", 15, 20)))
+            assertThat(enemy.matches(EnemyKey.minecraft("zombie"), new WorldPosition("world", 5, 0)))
                     .isTrue();
         }
 
@@ -109,7 +109,7 @@ class ConcreteObjectiveDefinitionTest {
             QuestConfig config = parse("""
                     name: Logs
                     objectives:
-                      - key: logs
+                      logs:
                         title: Gather logs
                         type: BLOCK_BREAK
                         tag: minecraft:logs
@@ -117,7 +117,7 @@ class ConcreteObjectiveDefinitionTest {
 
             // Act
             var errors = validate(sourceRule, config);
-            var objective = factory.create(config.getObjectives().getFirst());
+            var objective = create(config, "logs");
 
             // Assert
             assertThat(errors).isEmpty();
@@ -130,7 +130,7 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: village
+                      village:
                         title: Find a village
                         type: DISCOVER_STRUCTURE
                         target: VILLAGE
@@ -138,12 +138,79 @@ class ConcreteObjectiveDefinitionTest {
 
             // Act
             var errors = validate(sourceRule, config);
-            var objective = factory.create(config.getObjectives().getFirst());
+            var objective = create(config, "village");
 
             // Assert
             assertThat(errors).isEmpty();
             assertThat(objective).isEqualTo(new StructureObjective(
                     ObjectiveKey.of("village"), "Find a village", StructureType.VILLAGE, 1));
+        }
+    }
+
+    @Nested
+    class Namespace {
+
+        @Test
+        void isOptionalForTargetsAndTags() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      stone:
+                        title: Mine stone
+                        type: BLOCK_BREAK
+                        target: stone
+                      logs:
+                        title: Gather logs
+                        type: BLOCK_BREAK
+                        tag: logs
+                      zombies:
+                        title: Fight
+                        type: ENTITY_KILL
+                        target: zombie
+                    """);
+
+            // Act
+            var errors = validate(sourceRule, config);
+
+            // Assert
+            assertThat(errors).isEmpty();
+            assertThat(create(config, "stone")).isEqualTo(new BlockObjective(
+                    ObjectiveKey.of("stone"), "Mine stone", BlockKey.minecraft("stone"), 1));
+            assertThat(create(config, "logs")).isEqualTo(new BlockTagObjective(
+                    ObjectiveKey.of("logs"), "Gather logs", new BlockTagKey("minecraft:logs"), 1));
+            assertThat(create(config, "zombies")).isEqualTo(new EntityKillObjective(
+                    ObjectiveKey.of("zombies"), "Fight", EnemyKey.minecraft("zombie"), 1, Optional.empty()));
+        }
+
+        @Test
+        void stillRejectsAHashBeforeATag() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      logs: {type: BLOCK_BREAK, tag: '#logs'}
+                    """);
+
+            // Act
+            var errors = validate(sourceRule, config);
+
+            // Assert
+            assertThat(errors).singleElement().asString().contains("no canonical key", "#logs");
+        }
+
+        @ParameterizedTest
+        @CsvSource({"minecraft:oak_log", "oak_log"})
+        void isDroppedFromDeliveredItems(String item) {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      logs: {title: Bring logs, type: DELIVERY, npc: miner, item: '%s'}
+                    """.formatted(item));
+
+            // Act
+            var objective = (DeliveryObjective) create(config, "logs");
+
+            // Assert
+            assertThat(objective.item()).isEqualTo("oak_log");
         }
     }
 
@@ -156,7 +223,7 @@ class ConcreteObjectiveDefinitionTest {
                 "BLOCK_BREAK, minecraft:zombie, no supported block",
                 "ENTITY_KILL, minecraft:stone, no supported enemy",
                 "ENTITY_KILL, custom:missing, no supported enemy",
-                "BLOCK_BREAK, stone, no canonical key",
+                "BLOCK_BREAK, Stone, no canonical key",
                 "ENTITY_KILL, Minecraft:Zombie, no canonical key",
                 "DISCOVER_STRUCTURE, minecraft:stone, unknown",
                 "DISCOVER_STRUCTURE, NOT_A_STRUCTURE, unknown"
@@ -166,7 +233,7 @@ class ConcreteObjectiveDefinitionTest {
             QuestConfig config = parse("""
                     name: Invalid source
                     objectives:
-                      - key: invalid
+                      invalid:
                         type: %s
                         target: %s
                     """.formatted(type, target));
@@ -176,16 +243,16 @@ class ConcreteObjectiveDefinitionTest {
 
             // Assert
             assertThat(errors).singleElement().asString()
-                    .startsWith("'objectives[1].target' is ").contains(target, message);
+                    .startsWith("'objectives.invalid.target' is ").contains(target, message);
         }
 
         @ParameterizedTest
-        @CsvSource({"minecraft:missing, no supported block tag", "logs, no canonical key"})
+        @CsvSource({"minecraft:missing, no supported block tag", "Logs, no canonical key"})
         void rejectsUnknownOrMalformedBlockTags(String tag, String message) {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: logs
+                      logs:
                         type: BLOCK_BREAK
                         tag: %s
                     """.formatted(tag));
@@ -218,7 +285,7 @@ class ConcreteObjectiveDefinitionTest {
             ObjectiveConfig blankTarget = new ObjectiveConfig();
             blankTarget.setType(ObjectiveType.ENTITY_KILL);
             blankTarget.setTarget(" ");
-            config.setObjectives(List.of(missingTarget, blankTarget));
+            config.setObjectives(Map.of("missing", missingTarget, "blank", blankTarget));
 
             // Act
             var errors = validate(sourceRule, config);
@@ -234,11 +301,10 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = new QuestConfig();
             ObjectiveConfig objective = new ObjectiveConfig();
-            objective.setKey("missing_target");
             objective.setTitle("Missing target");
             objective.setType(type);
             objective.setTarget(target);
-            config.setObjectives(List.of(objective));
+            config.setObjectives(Map.of("missing_target", objective));
 
             // Act
             var sourceErrors = validate(sourceRule, config);
@@ -258,7 +324,7 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: stone
+                      stone:
                         title: Mine stone
                         target: minecraft:stone
                     """);
@@ -267,7 +333,7 @@ class ConcreteObjectiveDefinitionTest {
             var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].type' is required");
+            assertThat(errors).containsExactly("'objectives.stone.type' is required");
         }
 
         @ParameterizedTest
@@ -276,11 +342,11 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: logs
+                      logs:
                         title: Logs
                         type: BLOCK_BREAK
                     """);
-            var objective = config.getObjectives().getFirst();
+            var objective = config.getObjectives().get("logs");
             if (!fields.isEmpty()) {
                 objective.setTarget("minecraft:stone");
                 objective.setTag("minecraft:logs");
@@ -290,7 +356,7 @@ class ConcreteObjectiveDefinitionTest {
             var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1]' needs exactly one of target or tag");
+            assertThat(errors).containsExactly("'objectives.logs' needs exactly one of target or tag");
         }
 
         @ParameterizedTest
@@ -299,11 +365,11 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: block
+                      block:
                         title: Break blocks
                         type: BLOCK_BREAK
                     """);
-            var objective = config.getObjectives().getFirst();
+            var objective = config.getObjectives().get("block");
             if (field.equals("target")) {
                 objective.setTarget(" ");
             } else {
@@ -314,7 +380,7 @@ class ConcreteObjectiveDefinitionTest {
             var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1]." + field + "' must not be blank");
+            assertThat(errors).containsExactly("'objectives.block." + field + "' must not be blank");
         }
 
         @ParameterizedTest
@@ -324,12 +390,12 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: invalid_tag
+                      invalid_tag:
                         title: Invalid tag
                         type: %s
                         tag: minecraft:logs
                     """.formatted(type));
-            var objective = config.getObjectives().getFirst();
+            var objective = config.getObjectives().get("invalid_tag");
             if (type.equals("DELIVERY")) {
                 objective.setNpc("farmer");
                 objective.setItem("minecraft:stone");
@@ -341,7 +407,7 @@ class ConcreteObjectiveDefinitionTest {
             var errors = validate(objectivesRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].tag' must not be set for " + type);
+            assertThat(errors).containsExactly("'objectives.invalid_tag.tag' must not be set for " + type);
         }
 
         @Test
@@ -349,7 +415,7 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: delivery
+                      delivery:
                         title: Bring stone
                         type: DELIVERY
                         npc: farmer
@@ -362,7 +428,7 @@ class ConcreteObjectiveDefinitionTest {
             var sourceErrors = validate(sourceRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].target' must not be set for DELIVERY");
+            assertThat(errors).containsExactly("'objectives.delivery.target' must not be set for DELIVERY");
             assertThat(sourceErrors).isEmpty();
         }
 
@@ -370,7 +436,9 @@ class ConcreteObjectiveDefinitionTest {
         void reportsAnEmptyEntryTheSameWayInEveryRule() {
             // Arrange
             QuestConfig config = new QuestConfig();
-            config.setObjectives(Arrays.asList((ObjectiveConfig) null));
+            Map<String, ObjectiveConfig> objectives = new LinkedHashMap<>();
+            objectives.put("empty", null);
+            config.setObjectives(objectives);
 
             // Act
             var errors = validate(objectivesRule, config);
@@ -378,7 +446,7 @@ class ConcreteObjectiveDefinitionTest {
             var uniqueErrors = validate(uniqueRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1]' must not be empty");
+            assertThat(errors).containsExactly("'objectives.empty' must not be empty");
             assertThat(sourceErrors).isEqualTo(errors);
             assertThat(uniqueErrors).isEqualTo(errors);
         }
@@ -392,22 +460,17 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: stone
+                      stone:
                         type: BLOCK_BREAK
                         target: minecraft:stone
-                        area:
-                          world: world
-                          center:
-                            x: 0
-                            z: 0
-                          radius: 5
+                        area: village_gate
                     """);
 
             // Act
             var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].area' is only supported for ENTITY_KILL");
+            assertThat(errors).containsExactly("'objectives.stone.area' is only supported for ENTITY_KILL");
         }
     }
 
@@ -420,11 +483,11 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: first
+                      first:
                         title: First
                         type: %s
                         target: minecraft:stone
-                      - key: second
+                      second:
                         title: Second
                         type: %s
                         target: minecraft:stone
@@ -442,15 +505,15 @@ class ConcreteObjectiveDefinitionTest {
             // Arrange
             QuestConfig config = parse("""
                     objectives:
-                      - key: first
+                      first:
                         title: First tag
                         type: BLOCK_BREAK
                         tag: minecraft:logs
-                      - key: second
+                      second:
                         title: Second tag
                         type: BLOCK_BREAK
                         tag: minecraft:logs
-                      - key: exact
+                      exact:
                         title: Exact block
                         type: BLOCK_BREAK
                         target: minecraft:logs
@@ -460,9 +523,13 @@ class ConcreteObjectiveDefinitionTest {
             var errors = validate(uniqueRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].tag' is used by more than one objective: minecraft:logs",
-                            "'objectives[2].tag' is used by more than one objective: minecraft:logs");
+            assertThat(errors).containsExactly("'objectives.first.tag' is used by more than one objective: minecraft:logs",
+                            "'objectives.second.tag' is used by more than one objective: minecraft:logs");
         }
+    }
+
+    private Objective create(QuestConfig config, String key) {
+        return factory.create(key, config.getObjectives().get(key));
     }
 
     private QuestConfig parse(String yaml) {
@@ -471,7 +538,7 @@ class ConcreteObjectiveDefinitionTest {
 
     private static List<String> validate(QuestValidationRule rule, QuestConfig config) {
         ConfigProblems problems = new ConfigProblems();
-        rule.validate(new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of()), problems);
+        rule.validate(new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of(), TestAreas.catalog().ids()), problems);
         return problems.lines();
     }
 }

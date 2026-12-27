@@ -1,30 +1,30 @@
-id: "c4_deep_ore"
-name: "Deep Ore"
-description: "Bram knows the dark stone beneath the mountain and the iron sleeping inside it. Help him prepare the tools that will carry you safely into the old depths."
-method: "DEFAULT"
-questType: "FARMING"
-deprecated: false
+id: c4_deep_ore
+name: Deep Ore
+description: Bram knows the dark stone beneath the mountain and the iron sleeping inside it. Help him prepare the tools that will carry you safely into the old depths.
+
+start:
+  type: NPC
+  npc: miner
+
+requires:
+  quests: [c4_whispers_in_the_archive]
+  skills:
+    MINING: 3
+
 objectives:
-  - key: "deep_stone"
-    title: "Mine the Mountain's Deepslate"
-    type: "BLOCK_BREAK"
-    target: "minecraft:deepslate"
+  deep_stone:
+    title: Mine the Mountain's Deepslate
+    type: BLOCK_BREAK
+    target: minecraft:deepslate
     amount: 24
-  - key: "deep_iron"
-    title: "Uncover Deep Iron Ore"
-    type: "BLOCK_BREAK"
-    target: "minecraft:deepslate_iron_ore"
+  deep_iron:
+    title: Uncover Deep Iron Ore
+    type: BLOCK_BREAK
+    target: minecraft:deepslate_iron_ore
     amount: 6
+
 rewards:
-  - name: "diamond"
-    amount: 1
-  - name: "SKILL_XP_MINING"
-    amount: 90
-requirements:
-  - type: "QUEST"
-    quest: "c4_whispers_in_the_archive"
-  - type: "TALK_TO_NPC"
-    npc: "miner"
-  - type: "SKILL"
-    skill: "MINING"
-    level: 3
+  items:
+    diamond: 1
+  skill-xp:
+    MINING: 90

@@ -1,16 +1,17 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
-import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.QuestValidationRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.AreaReferenceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
+import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
+import io.github.kevinkowalczyk.adventara.testsupport.TestAreas;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -23,8 +24,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class QuestAreaDefinitionTest {
     private final YamlQuestParserImpl parser = new YamlQuestParserImpl();
-    private final ObjectiveFactory objectiveFactory = new ObjectiveFactory();
-    private final ObjectiveAreaRule areaRule = new ObjectiveAreaRule();
+    private final ObjectiveFactory objectiveFactory = new ObjectiveFactory(TestAreas.catalog());
+    private final AreaReferenceRule areaRule = new AreaReferenceRule();
     private final ObjectivesUniqueTargetRule uniqueTargetRule = new ObjectivesUniqueTargetRule();
 
     @Nested
@@ -38,7 +39,8 @@ class QuestAreaDefinitionTest {
 
                 // Act
                 var errors = validate(areaRule, config);
-                var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
+                var objective = (EntityKillObjective) objectiveFactory.create(
+                        "zombies_in_area", config.getObjectives().get("zombies_in_area"));
 
                 // Assert
                 assertThat(errors).isEmpty();
@@ -56,24 +58,19 @@ class QuestAreaDefinitionTest {
         }
 
         @Test
-        void readsCenterAndRadiusAndAllowsSameTargetWithIndependentAreas() {
+        void readsAnUnnamedAreaAndAllowsSameTargetWithIndependentAreas() {
             // Arrange
             QuestConfig config = parse("""
                     id: village_watch
                     name: Village Watch
                     objectives:
-                      - key: village
+                      village:
                         title: Defend the village
                         type: ENTITY_KILL
                         target: minecraft:zombie
                         amount: 20
-                        area:
-                          world: world
-                          center:
-                            x: 10
-                            z: -10
-                          radius: 20
-                      - key: outside
+                        area: village_gate
+                      outside:
                         title: Defeat goblins anywhere
                         type: ENTITY_KILL
                         target: minecraft:zombie
@@ -82,13 +79,14 @@ class QuestAreaDefinitionTest {
             // Act
             var errors = validate(areaRule, config);
             var targetErrors = validate(uniqueTargetRule, config);
-            var objective = (EntityKillObjective) objectiveFactory.create(config.getObjectives().getFirst());
+            var objective = (EntityKillObjective) objectiveFactory.create(
+                    "village", config.getObjectives().get("village"));
 
             // Assert
             assertThat(errors).isEmpty();
             assertThat(targetErrors).isEmpty();
-            assertThat(objective.area()).contains(new QuestArea("world", 10, -10, 20));
-            assertThat(objective.area().orElseThrow().contains(new WorldPosition("world", 30, -10)))
+            assertThat(objective.area()).contains(new QuestArea("world", 0, 0, 10));
+            assertThat(objective.area().orElseThrow().contains(new WorldPosition("world", 10, 0)))
                     .isTrue();
         }
     }
@@ -96,35 +94,37 @@ class QuestAreaDefinitionTest {
     @Nested
     class Validate {
 
-        @ParameterizedTest
-        @CsvSource({
-                "'{}', area.world",
-                "'world: world', area.center",
-                "'world: world, center: {x: 0}, radius: 10', area.center.z",
-                "'world: world, center: {x: .nan, z: 0}, radius: 10', area.center.x",
-                "'world: world, center: {x: 0, z: .inf}, radius: 10', area.center.z",
-                "'world: world, center: {x: 0, z: 0}', area.radius",
-                "'world: world, center: {x: 0, z: 0}, radius: 0', area.radius",
-                "'world: world, center: {x: 0, z: 0}, radius: -10', area.radius",
-                "'world: world, center: {x: 0, z: 0}, radius: .nan', area.radius",
-                "'world: world, center: {x: 0, z: 0}, radius: .inf', area.radius"
-        })
-        void reportsIncompleteAndNonFiniteAreaData(String area, String field) {
+        @Test
+        void reportsAnUnknownArea() {
             // Arrange
             QuestConfig config = parse("""
-                    name: Village Watch
                     objectives:
-                      - key: village
+                      village:
                         type: ENTITY_KILL
-                        target: minecraft:zombie
-                        area: {%s}
-                    """.formatted(area.equals("{}") ? "" : area));
+                        target: zombie
+                        area: nowhere
+                    """);
 
             // Act
             var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).anyMatch(message -> message.contains(field));
+            assertThat(errors).containsExactly("'objectives.village.area' does not exist: nowhere");
+        }
+
+        @Test
+        void reportsABlankArea() {
+            // Arrange
+            QuestConfig config = parse("""
+                    objectives:
+                      village: {type: ENTITY_KILL, target: zombie, area: ''}
+                    """);
+
+            // Act
+            var errors = validate(areaRule, config);
+
+            // Assert
+            assertThat(errors).containsExactly("'objectives.village.area' must not be blank");
         }
 
         @ParameterizedTest
@@ -134,30 +134,24 @@ class QuestAreaDefinitionTest {
             QuestConfig config = parse("""
                     name: Invalid objective
                     objectives:
-                      - key: invalid
+                      invalid:
                         type: %s
                         target: %s
-                        area:
-                          world: world
-                          center:
-                            x: 0
-                            z: 0
-                          radius: 10
+                        area: village_gate
                     """.formatted(type, target));
 
             // Act
             var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives[1].area' is only supported for ENTITY_KILL");
+            assertThat(errors).containsExactly("'objectives.invalid.area' is only supported for ENTITY_KILL");
         }
 
         @Test
         void ignoresMissingObjectivesAndObjectivesWithoutAreas() {
             // Arrange
             QuestConfig missingObjectives = new QuestConfig();
-            missingObjectives.setObjectives(null);
-            QuestConfig unscoped = parse("objectives:\n  - type: ENTITY_KILL\n    target: minecraft:zombie");
+            QuestConfig unscoped = parse("objectives:\n  any: {type: ENTITY_KILL, target: minecraft:zombie}");
 
             // Act
             var missingErrors = validate(areaRule, missingObjectives);
@@ -176,7 +170,8 @@ class QuestAreaDefinitionTest {
 
     private static List<String> validate(QuestValidationRule rule, QuestConfig config) {
         ConfigProblems problems = new ConfigProblems();
-        rule.validate(new QuestValidationContext(config, List.of(config), Set.of(), Set.of(), Set.of()), problems);
+        rule.validate(new QuestValidationContext(
+                config, List.of(config), Set.of(), Set.of(), Set.of(), TestAreas.catalog().ids()), problems);
         return problems.lines();
     }
 }

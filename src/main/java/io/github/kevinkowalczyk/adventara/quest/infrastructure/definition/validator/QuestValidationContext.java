@@ -13,12 +13,14 @@ import java.util.Set;
  * @param questIds  the stable keys of all known quests
  * @param npcIds     the IDs of all known NPCs
  * @param rewardItemIds the normalized ids of all items in {@code rewards.yml}
+ * @param areaIds    the ids of all areas in {@code areas.yml}
  */
 public record QuestValidationContext(
         QuestConfig quest,
         List<QuestConfig> allQuests,
         Set<String> questIds,
         Set<String> npcIds,
-        Set<String> rewardItemIds
+        Set<String> rewardItemIds,
+        Set<String> areaIds
 ) {
 }

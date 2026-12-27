@@ -1,8 +1,8 @@
 # Quest-Typen und Ziele
 
-`questType` ordnet eine Quest für die Anzeige ein: `FARMING`, `FIGHTING` oder
-`EXPLORATION`. Was der Spieler tatsächlich tun muss, bestimmt der ausdrücklich
-angegebene `type` des einzelnen Objectives.
+Die [Kategorie](../quests/definition.md#kategorie) ordnet eine Quest für die Anzeige ein:
+`FARMING`, `FIGHTING` oder `EXPLORATION`. Was der Spieler tatsächlich tun muss, bestimmt
+der ausdrücklich angegebene `type` des einzelnen Objectives.
 
 | Objective-Typ | Zieldefinition | Beispiel |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ angegebene `type` des einzelnen Objectives.
 | `DISCOVER_STRUCTURE` | `target` mit einem unterstützten Strukturtyp | `VILLAGE` |
 | `DELIVERY` | `npc` und `item` | `miner` und `oak_log` |
 
-Minecraft-Schlüssel und Tags sind vollständig und kleingeschrieben. Es gibt
+Minecraft-Schlüssel und Tags sind kleingeschrieben; `minecraft:` darfst du weglassen. Es gibt
 keine zusätzliche Liste von Adventara-Aliasnamen für Blöcke oder Gegner.
 Strukturtypen und Aktionstypen werden weiterhin in Großbuchstaben geschrieben.
 

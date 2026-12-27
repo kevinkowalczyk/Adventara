@@ -1,27 +1,20 @@
-id: "p3_shapes_beyond_the_fields"
-name: "Shapes Beyond the Fields"
-description: "Something moves among the empty furrows after dusk. Drive the restless dead away before they follow the lamplight into Ashwood."
-method: "DEFAULT"
-questType: "FIGHTING"
-deprecated: false
+id: p3_shapes_beyond_the_fields
+name: Shapes Beyond the Fields
+description: Something moves among the empty furrows after dusk. Drive the restless dead away before they follow the lamplight into Ashwood.
+
+requires:
+  quests: [p2_firewood_for_elin]
+
 objectives:
-  - key: "field_hollowed"
-    title: "Drive Back the Restless Dead"
-    type: "ENTITY_KILL"
-    target: "minecraft:zombie"
-    area:
-      displayName: "Southfield Barricades"
-      world: "world"
-      center:
-        x: 120
-        z: -310
-      radius: 60
+  field_hollowed:
+    title: Drive Back the Restless Dead
+    type: ENTITY_KILL
+    target: minecraft:zombie
+    area: southfield_barricades
     amount: 6
+
 rewards:
-  - name: "iron_ingot"
-    amount: 4
-  - name: "SKILL_XP_COMBAT"
-    amount: 50
-requirements:
-  - type: "QUEST"
-    quest: "p2_firewood_for_elin"
+  items:
+    iron_ingot: 4
+  skill-xp:
+    COMBAT: 50

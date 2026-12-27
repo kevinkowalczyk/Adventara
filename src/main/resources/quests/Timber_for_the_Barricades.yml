@@ -1,20 +1,20 @@
-id: "timber_for_the_barricades"
-name: "Timber for the Barricades"
-description: "Elin has seen the dead gathering beyond the fields. Fresh timber will give the watch a line to hold when the night comes."
-method: "DEFAULT"
-questType: "FARMING"
-deprecated: false
+id: timber_for_the_barricades
+name: Timber for the Barricades
+description: Elin has seen the dead gathering beyond the fields. Fresh timber will give the watch a line to hold when the night comes.
+
+start:
+  type: NPC
+  npc: farmer
+
 objectives:
-  - key: "gather_timber"
-    title: "Cut Timber for the Barricades"
-    type: "BLOCK_BREAK"
-    tag: "minecraft:logs"
+  gather_timber:
+    title: Cut Timber for the Barricades
+    type: BLOCK_BREAK
+    tag: minecraft:logs
     amount: 20
+
 rewards:
-  - name: "bread"
-    amount: 6
-  - name: "SKILL_XP_WOODCUTTING"
-    amount: 60
-requirements:
-  - type: "TALK_TO_NPC"
-    npc: "farmer"
+  items:
+    bread: 6
+  skill-xp:
+    WOODCUTTING: 60

@@ -10,14 +10,25 @@ In diesem Beispiel kommen zuerst sechs Goblins. Sobald sie besiegt sind, hat der
 Spieler acht Sekunden zum Durchatmen. Danach erscheinen vier weitere Goblins und
 zwei Bogenschützen gemeinsam.
 
+Der Ort steht in [`areas.yml`](../quests/areas.md):
+
+```yaml
+areas:
+  oakwood_farm:
+    name: Oakwood Farm
+    world: world
+    center:
+      x: 122
+      z: -340
+    radius: 20
+```
+
+Die Encounter-Datei verweist darauf:
+
 ```yaml
 id: oakwood_defense
 spawn:
-  world: world
-  center:
-    x: 122
-    z: -340
-  radius: 20
+  area: oakwood_farm
 waves:
 - enemies:
   - target: minecraft:zombie
@@ -46,10 +57,18 @@ ein anderer Encounter, dem der bisherige Erfolg eines Spielers nicht zugeordnet 
 
 ## Das Gebiet auswählen
 
-Unter `world` steht der genaue Name deiner Minecraft-Welt. `center.x` und
-`center.z` sind der Mittelpunkt, `radius` ist die Entfernung vom Mittelpunkt bis
-zum Rand in Blöcken. Ein Radius von `20` ergibt ein Gebiet mit einem Durchmesser
-von ungefähr 40 Blöcken.
+`spawn.area` nennt die ID eines Gebiets aus [`areas.yml`](../quests/areas.md). Welt und
+Mittelpunkt kommen von dort. Ohne `spawn.radius` gilt auch der Radius des Gebiets. Sollen
+die Gegner enger erscheinen als ein Quest-Gebiet zählt, gibst du einen eigenen Radius an:
+
+```yaml
+spawn:
+  area: oakwood_farm
+  radius: 15
+```
+
+Der Radius ist die Entfernung vom Mittelpunkt bis zum Rand in Blöcken. Ein Radius von
+`20` ergibt ein Gebiet mit einem Durchmesser von ungefähr 40 Blöcken.
 
 Im Beispiel liegt der Mittelpunkt bei X = 122 und Z = −340. Ein Punkt 15 Blöcke
 östlich davon liegt noch im Gebiet, ein Punkt 25 Blöcke östlich liegt außerhalb.
@@ -68,7 +87,7 @@ neben die Fläche, die verteidigt werden soll.
 
 ## Gegner und Anzahl
 
-Jeder Eintrag unter `enemies` beschreibt eine Gegnerart und ihre Anzahl. Die Schlüssel werden vollständig in Kleinbuchstaben geschrieben:
+Jeder Eintrag unter `enemies` beschreibt eine Gegnerart und ihre Anzahl. Die Schlüssel werden in Kleinbuchstaben geschrieben:
 
 | `target` | Gegner im Spiel |
 | --- | --- |
@@ -78,6 +97,8 @@ Jeder Eintrag unter `enemies` beschreibt eine Gegnerart und ihre Anzahl. Die Sch
 | `minecraft:stray` | Eiswanderer |
 | `minecraft:spider` | Spinne |
 | `minecraft:pillager` | Plünderer |
+
+Bei `target` darfst du `minecraft:` weglassen.
 
 `minecraft:zombie` ist der tatsächliche Minecraft-Typ. Du kannst diese Gegner in
 deinen Spielertexten weiterhin Goblins nennen; ein Schlüssel erzeugt aber kein
@@ -139,7 +160,7 @@ Speichere die Datei und starte den Server neu, damit Adventara deine Änderungen
 übernimmt. Lege die Datei direkt unter `encounters/` ab, nicht in einem Unterordner.
 Achte bei YAML auf die Einrückung mit Leerzeichen und behalte die Feldnamen bei.
 
-Wenn kein Gegner erscheint, kontrolliere zuerst Welt und Mittelpunkt: Ein gültiger
+Wenn kein Gegner erscheint, kontrolliere zuerst Welt und Mittelpunkt in `areas.yml`: Ein gültiger
 Encounter kann auch weit entfernt vom NPC starten, wenn dort seine Koordinaten
 liegen. Prüfe außerdem, ob am gewählten Ort ausreichend freie Bodenflächen
 vorhanden sind und die Welt das Spawnen der gewünschten Gegner erlaubt.

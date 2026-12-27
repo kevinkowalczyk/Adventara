@@ -11,15 +11,16 @@ Mit dem Pflichtfeld `type` legst du fest, welche Aktion zählt:
 | `DISCOVER_STRUCTURE` | eine unterstützte Struktur entdecken |
 | `DELIVERY` | Gegenstände bei einem NPC abgeben |
 
-`key` ist der dauerhafte Schlüssel des Ziels innerhalb der Quest. `title` ist
-sein sichtbarer Name. `amount` gibt die benötigte Anzahl an und muss positiv sein.
+Jedes Ziel steht unter `objectives` unter seinem eigenen Key. Dieser Key ist der
+dauerhafte Schlüssel des Ziels innerhalb der Quest; die Reihenfolge im Journal ist die
+der Datei. `title` ist der sichtbare Name. `amount` gibt die benötigte Anzahl an und muss positiv sein.
 Schreibe den Typ immer ausdrücklich hin; es gibt keinen Standardtyp.
 
 ## Einen bestimmten Block abbauen
 
 ```yaml
 objectives:
-  - key: quarry_stone
+  quarry_stone:
     title: Mine Stone for the Watchtower
     type: BLOCK_BREAK
     target: minecraft:stone
@@ -27,8 +28,9 @@ objectives:
 ```
 
 Dieses Ziel zählt ausschließlich Stein. Granit, Andesit und Bruchstein zählen
-nicht dafür. Verwende den vollständigen Minecraft-Schlüssel in Kleinbuchstaben,
-beispielsweise `minecraft:oak_log` oder `minecraft:wheat`. Du kannst alle auf
+nicht dafür. Verwende den Minecraft-Schlüssel in Kleinbuchstaben,
+beispielsweise `minecraft:oak_log` oder `minecraft:wheat`; `minecraft:` darfst du
+weglassen. Du kannst alle auf
 deinem Server vorhandenen Blocktypen verwenden; eine fest vorgegebene Liste
 von Adventara-Zielnamen ist nicht erforderlich.
 
@@ -48,12 +50,12 @@ kannst du beispielsweise verschiedene Holzarten gemeinsam zählen:
 
 ```yaml
 objectives:
-  - key: gather_timber
+  gather_timber:
     title: Gather Logs for the Barricades
     type: BLOCK_BREAK
     tag: minecraft:logs
     amount: 16
-  - key: gather_iron
+  gather_iron:
     title: Mine Iron Ore
     type: BLOCK_BREAK
     tag: minecraft:iron_ores
@@ -78,7 +80,7 @@ kann das Ziel mit `tag: minecraft:logs` und das Ziel mit
 
 ```yaml
 objectives:
-  - key: defeat_zombies
+  defeat_zombies:
     title: Defeat the Goblin Scouts
     type: ENTITY_KILL
     target: minecraft:zombie
@@ -93,64 +95,61 @@ Die Tötung muss weiterhin einem Spieler zugeordnet werden können.
 
 ### Den Kampf auf ein Gebiet begrenzen
 
-Mit `area` begrenzt du ein Tötungsziel auf einen horizontalen Kreis. Dieses
-vollständige Beispiel kannst du als `quests/area_test.yml` speichern:
+Mit `area` begrenzt du ein Tötungsziel auf ein Gebiet aus [`areas.yml`](./areas.md).
+Lege dort zuerst den Ort an:
+
+```yaml
+areas:
+  oakwood_village:
+    name: Oakwood Village
+    world: world
+    center:
+      x: 70
+      z: 50
+    radius: 20
+```
+
+Dieses vollständige Beispiel kannst du danach als `quests/area_test.yml` speichern:
 
 ```yaml
 id: area_test
 name: Defend Oakwood Village
 description: Defeat three zombies within Oakwood Village.
-questType: FIGHTING
-deprecated: false
+
 objectives:
-  - key: zombies_in_area
+  zombies_in_area:
     title: Defeat Zombies in Oakwood Village
     type: ENTITY_KILL
     target: minecraft:zombie
+    area: oakwood_village
     amount: 3
-    area:
-      displayName: Oakwood Village
-      world: world
-      center:
-        x: 70
-        z: 50
-      radius: 20
+
 rewards:
-  - name: bread
-    amount: 2
-requirements: []
+  items:
+    bread: 2
 ```
 
 Passe Welt und Position an deinen Server an. Danach kannst du die Quest über
 `/quests` aktivieren. Drei passende Tötungen erfüllen das Ziel; beim Abschluss
 erhält der Spieler zwei Brote.
 
-| Gebietsfeld | Bedeutung |
-| --- | --- |
-| `displayName` | optionaler sichtbarer Ortsname |
-| `world` | Welt, in der die Gegner besiegt werden müssen |
-| `center.x`, `center.z` | Mittelpunkt des Kreises |
-| `radius` | positiver Radius in Blöcken |
-
-Mittelpunkt und Radius müssen vollständige, endliche Zahlen sein.
-Nachkommastellen sind erlaubt. Eine Y-Koordinate wird nicht benötigt.
 Entscheidend ist der Todesort des Gegners, nicht die Position des Spielers.
 Die Kreisgrenze zählt mit. Im Beispiel zählt X 90, Z 50; X 91, Z 50 zählt nicht.
 Gleiche Koordinaten in einer anderen Welt zählen ebenfalls nicht.
 
-Das Journal zeigt den Gegnertyp und Fortschritt. Mit `displayName` erscheint
-zusätzlich `Location: Oakwood Village`. Ohne Anzeigenamen werden Welt,
-Mittelpunkt und Radius angezeigt. Ohne `area` zählt der Gegnertyp überall,
-und das Journal enthält keinen zusätzlichen Ortshinweis.
+Das Journal zeigt den Gegnertyp und Fortschritt. Hat das Gebiet einen `name`, erscheint
+zusätzlich `Location: Oakwood Village`. Ohne Namen werden Welt, Mittelpunkt und
+Radius angezeigt. Ohne `area` zählt der Gegnertyp überall, und das Journal enthält
+keinen zusätzlichen Ortshinweis.
 
-`area` ist ausschließlich bei `ENTITY_KILL` erlaubt. Der Anzeigename verändert
-weder die Geometrie noch die Gegnerzuordnung.
+`area` ist ausschließlich bei `ENTITY_KILL` erlaubt und nennt immer eine ID; ein Gebiet
+direkt in der Quest gibt es nicht.
 
 ## Strukturen entdecken
 
 ```yaml
 objectives:
-  - key: find_village
+  find_village:
     title: Find a Village for the Watch
     type: DISCOVER_STRUCTURE
     target: VILLAGE
@@ -165,7 +164,7 @@ nur bei ihrer ersten Entdeckung; ein erneuter Besuch erhöht den Zähler nicht.
 
 ```yaml
 objectives:
-  - key: deliver_oak_logs
+  deliver_oak_logs:
     title: Deliver Oak Logs to the Miner
     type: DELIVERY
     npc: miner
@@ -173,8 +172,8 @@ objectives:
     amount: 16
 ```
 
-`npc` verweist auf einen Eintrag in `npcs.yml`. `item` ist ein Materialname ohne
-Namespace-Präfix: Schreibe `oak_log`, nicht `minecraft:oak_log`.
+`npc` verweist auf einen Eintrag in `npcs.yml`. `item` ist ein Materialname wie
+`oak_log`; `minecraft:oak_log` bedeutet dasselbe.
 Delivery-Ziele benötigen weder `target` noch `tag`.
 
 Quest und Ziel müssen aktiv sein. Der Spieler interagiert mit dem angegebenen
@@ -187,7 +186,7 @@ werden nicht abgezogen. Siehe auch die [Delivery-Anleitung](../guides/delivery-q
 
 Alle vier Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
 wird erst fertig, wenn alle ihre erforderliche Anzahl erreicht haben.
-Jeder `key` muss innerhalb der Quest eindeutig sein. Ohne Gebiet darf dieselbe
+Jeder Key darf innerhalb der Quest nur einmal vorkommen. Ohne Gebiet darf dieselbe
 Kombination aus Aktion und Ziel beziehungsweise Tag nicht doppelt vorkommen.
 
 Mehrere Kill-Ziele mit eigenen Gebieten sind erlaubt. Liegt ein Gegner in zwei

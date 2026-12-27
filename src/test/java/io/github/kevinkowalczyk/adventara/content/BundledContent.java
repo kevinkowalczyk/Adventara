@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaValidator;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaParser;
+import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaCatalog;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.mapper.RewardItemMapper;
 import io.github.kevinkowalczyk.adventara.quest.rewards.infrastructure.definition.parser.RewardsParserYamlImpl;
@@ -27,7 +30,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.ObjectiveFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.QuestMapper;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.RequirementFactory;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser.YamlQuestParserImpl;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryCampaignRepository;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryDialogueDefinitions;
@@ -57,11 +59,12 @@ public final class BundledContent {
             new InMemoryRewardItemDefinitionSource(() -> new RewardsParserYamlImpl().parse(input),
                     new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper())
                     .getAll().keySet());
+    final AreaCatalog areas = bundledAreas();
     final Map<QuestId, Quest> quests = new LinkedHashMap<>();
     final Map<DialogueId, Dialogue> dialogues = new LinkedHashMap<>();
 
     public BundledContent() {
-        QuestMapper mapper = new QuestMapper(new ObjectiveFactory(), new RequirementFactory());
+        QuestMapper mapper = new QuestMapper(new ObjectiveFactory(areas));
         questConfigs.forEach(config -> {
             Quest quest = mapper.map(config);
             if (quests.putIfAbsent(quest.id(), quest) != null) {
@@ -93,6 +96,11 @@ public final class BundledContent {
         npcs.forEach(npc -> result.put(npc.id(), npc.dialogueIds().stream()
                 .map(id -> dialogues.get(DialogueId.of(id))).toArray(Dialogue[]::new)));
         return result;
+    }
+
+    static AreaCatalog bundledAreas() {
+        return read(DefaultDefinitionConfig.AREA_FILE, input ->
+                new AreaCatalog(() -> new AreaParser().parse(input), new AreaValidator()));
     }
 
     static <T> T read(String path, Function<InputStream, T> parse) {

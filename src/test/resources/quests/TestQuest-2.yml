@@ -1,21 +1,21 @@
 id: TestQuest-2
 name: TestQuest-2
 description: Das ist die zweite Test-Quest.
-questType: FARMING
+
+requires:
+  quests: [TestQuest-1]
+
 objectives:
-  - key: farm_wood
+  farm_wood:
     title: Farm wood.
     type: BLOCK_BREAK
     tag: minecraft:logs
     amount: 10
-  - key: farm_stone
+  farm_stone:
     title: Farm stone.
     type: BLOCK_BREAK
     target: minecraft:stone
     amount: 20
+
 rewards:
-  - name: MONEY
-    amount: 15
-requirements:
-  - type: QUEST
-    quest: TestQuest-1
+  money: 15

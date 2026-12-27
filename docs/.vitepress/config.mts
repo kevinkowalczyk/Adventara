@@ -46,7 +46,8 @@ export default defineConfig({
           { text: 'Quest-Datei', link: '/quests/definition' },
           { text: 'Objectives und Ziele', link: '/quests/objectives' },
           { text: 'Voraussetzungen', link: '/quests/requirements' },
-          { text: 'Belohnungen', link: '/quests/rewards' }
+          { text: 'Belohnungen', link: '/quests/rewards' },
+          { text: 'Gebiete', link: '/quests/areas' }
         ]
       },
       {

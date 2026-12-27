@@ -1,5 +1,11 @@
 package io.github.kevinkowalczyk.adventara.content;
 
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.StartType;
+import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.mapper.EncounterMapper;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequiresRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.StartRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.CategoryRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.AreaReferenceRule;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.validator.NpcValidator;
 import io.github.kevinkowalczyk.adventara.npc.infrastructure.definition.parser.NpcParserImpl;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
@@ -24,19 +30,13 @@ import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.v
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterSpawnRule;
 import io.github.kevinkowalczyk.adventara.encounters.infrastructure.definition.validator.rules.EncounterWavesRule;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveType;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveAreaRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueKeyRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementTypeRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.RequirementValidationRule;
-import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.requirement.UniqueNpcRequirementRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.rewards.RewardsRule;
 import io.github.kevinkowalczyk.adventara.testsupport.FakeAchievementSources;
 import io.github.kevinkowalczyk.adventara.testsupport.InMemoryQuestDefinitions;
@@ -61,11 +61,11 @@ class DefaultQuestContentTest {
         void passesProductionValidation() {
             // Arrange
             var quests = new QuestValidator(List.of(new SimpleFieldsRule(), new UniqueNameRule(),
-                    new ObjectivesRule(), new ObjectiveAreaRule(),
+                    new ObjectivesRule(), new AreaReferenceRule(),
                     new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
-                    new ObjectivesUniqueTargetRule(), new ObjectivesUniqueKeyRule(), new DeliveryNpcRule(),
-                    new RequirementTypeRule(), new RequirementValidationRule(),
-                    new UniqueNpcRequirementRule(), new RewardsRule()));
+                    new ObjectivesUniqueTargetRule(), new DeliveryNpcRule(),
+                    new CategoryRule(), new StartRule(), new RequiresRule(),
+                    new RewardsRule()));
             var encounters = new EncounterValidator(List.of(new EncounterFieldsRule(),
                     new EncounterSpawnRule(), new EncounterWavesRule(TestGameplaySourceCatalog.vanilla())));
             var dialogues = new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
@@ -77,8 +77,9 @@ class DefaultQuestContentTest {
                     TestGameplaySourceCatalog.vanilla());
 
             // Act
-            var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds).lines();
-            var encounterErrors = encounters.validateAll(content.encounters).lines();
+            var questErrors = quests.validateAll(content.questConfigs, content.npcs, content.rewardItemIds,
+                    content.areas.ids()).lines();
+            var encounterErrors = encounters.validateAll(content.encounters, content.areas.ids()).lines();
             var dialogueErrors = dialogues.validateAll(content.dialogueConfigs,
                     content.quests.keySet().stream().map(QuestId::value).collect(Collectors.toSet()),
                     content.encounters.stream().map(EncounterConfig::getId).collect(Collectors.toSet())).lines();
@@ -123,9 +124,10 @@ class DefaultQuestContentTest {
                     .isSubsetOf(content.dialogues.keySet()));
             Set<String> npcIds = content.npcs.stream().map(npc -> npc.id().value()).collect(Collectors.toSet());
             content.questConfigs.forEach(quest -> {
-                quest.getRequirements().stream().filter(req -> req.getType() == RequirementType.TALK_TO_NPC)
-                        .forEach(req -> assertThat(npcIds).contains(req.getNpc()));
-                quest.getObjectives().stream().filter(obj -> obj.getType() == ObjectiveType.DELIVERY)
+                if (quest.getStart() != null && quest.getStart().getType() == StartType.NPC) {
+                    assertThat(npcIds).contains(quest.getStart().getNpc());
+                }
+                quest.getObjectives().values().stream().filter(obj -> obj.getType() == ObjectiveType.DELIVERY)
                         .forEach(obj -> assertThat(npcIds).contains(obj.getNpc()));
             });
         }
@@ -202,18 +204,21 @@ class DefaultQuestContentTest {
                         enemies.merge(enemy.getTarget(), enemy.getAmount(), Integer::sum)));
 
                 // Assert
+                var spawn = new EncounterMapper(content.areas).apply(encounter).spawn();
                 assertThat(content.questConfigs).filteredOn(quest -> !quest.getObjectives().isEmpty()
-                        && quest.getObjectives().stream().allMatch(objective -> objective.getType() == ObjectiveType.ENTITY_KILL)
-                        && quest.getObjectives().stream().collect(Collectors.toMap(objective -> objective.getTarget(),
-                                objective -> objective.getAmount(), Integer::sum)).equals(enemies))
-                        .singleElement().satisfies(quest -> quest.getObjectives().forEach(objective -> {
-                            var area = objective.getArea();
-                            assertThat(area).as("area of %s in %s", objective.getKey(), quest.getId()).isNotNull();
-                            assertThat(area.getDisplayName()).isNotBlank();
-                            assertThat(area.getWorld()).isEqualTo(encounter.getSpawn().getWorld());
-                            double distance = Math.hypot(area.getCenter().getX() - encounter.getSpawn().getCenter().getX(),
-                                    area.getCenter().getZ() - encounter.getSpawn().getCenter().getZ());
-                            assertThat(distance + encounter.getSpawn().getRadius()).isLessThanOrEqualTo(area.getRadius());
+                        && quest.getObjectives().values().stream()
+                                .allMatch(objective -> objective.getType() == ObjectiveType.ENTITY_KILL)
+                        && quest.getObjectives().values().stream().collect(Collectors.toMap(
+                                objective -> objective.getTarget(), objective -> objective.getAmount(), Integer::sum))
+                                .equals(enemies))
+                        .singleElement().satisfies(quest -> quest.getObjectives().forEach((key, objective) -> {
+                            assertThat(objective.getArea()).as("area of %s in %s", key, quest.getId()).isNotNull();
+                            var area = content.areas.get(objective.getArea());
+                            assertThat(area.name()).hasValueSatisfying(name -> assertThat(name).isNotBlank());
+                            assertThat(area.world()).isEqualTo(spawn.world());
+                            double distance = Math.hypot(area.centerX() - spawn.center().x(),
+                                    area.centerZ() - spawn.center().z());
+                            assertThat(distance + spawn.radius()).isLessThanOrEqualTo(area.radius());
                         }));
             }
         }

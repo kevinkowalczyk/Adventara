@@ -20,7 +20,8 @@ import static org.mockito.Mockito.*;
 class DefaultDefinitionConfigTest {
 
     private static final String EXISTING_QUEST_FILE = "A_Lumberjacks_Day.yml";
-    private static final List<String> SINGLE_FILES = List.of("npcs.yml", "rewards.yml", "achievements.yml");
+    private static final List<String> SINGLE_FILES =
+            List.of("npcs.yml", "rewards.yml", "areas.yml", "achievements.yml");
 
     @TempDir
     private Path dataFolderPath;
@@ -105,6 +106,7 @@ class DefaultDefinitionConfigTest {
             // Assert
             verify(plugin).saveResource("npcs.yml", true);
             verify(plugin).saveResource("rewards.yml", true);
+            verify(plugin).saveResource("areas.yml", true);
             verifyNotCopied("achievements.yml");
         }
 
@@ -130,6 +132,7 @@ class DefaultDefinitionConfigTest {
     private void saveFiles() throws IOException {
         config.saveDefaultNpcs(dataFolderPath);
         config.saveDefaultRewards(dataFolderPath);
+        config.saveDefaultAreas(dataFolderPath);
         config.saveDefaultAchievements(dataFolderPath);
     }
 

@@ -1,11 +1,11 @@
 # Item rewards that quests can grant. Quests reference them by id (case-insensitive):
 #
 #   rewards:
-#     - name: "excalibur"
-#       amount: 1
+#     items:
+#       excalibur: 1
 #
-# MONEY and SKILL_XP_MINING / _WOODCUTTING / _COMBAT / _FARMING are built in and need no entry.
-# Each entry describes one item; the quest decides how many are granted.
+# Money and skill experience are not items: quests grant them with "money:" and "skill-xp:" next to "items:".
+# The ids money and skill_xp_* are reserved. Each entry describes one item; the quest decides how many are granted.
 #
 #   item          vanilla item, e.g. minecraft:bread (the namespace is optional)
 #   name          optional custom item name

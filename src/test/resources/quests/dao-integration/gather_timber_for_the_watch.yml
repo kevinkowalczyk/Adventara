@@ -1,17 +1,17 @@
 id: gather_timber_for_the_watch
 name: Gather Timber for the Watch
 description: The village watch needs fresh logs before nightfall. Speak with the miner and collect timber for the barricades.
-questType: FARMING
-deprecated: false
+
+start:
+  type: NPC
+  npc: miner
+
 objectives:
-  - key: oak_logs
+  oak_logs:
     title: Gather Oak Logs
     type: BLOCK_BREAK
     tag: minecraft:logs
     amount: 12
+
 rewards:
-  - name: MONEY
-    amount: 8
-requirements:
-  - type: TALK_TO_NPC
-    npc: miner
+  money: 8

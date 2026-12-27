@@ -3,7 +3,6 @@ package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valid
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import java.util.List;
@@ -28,7 +27,6 @@ class SimpleFieldsRuleTest {
         quest.setId(QUEST_KEY);
         quest.setName(QUEST_NAME);
         quest.setDescription(QUEST_DESCRIPTION);
-        quest.setQuestType(QuestType.FARMING);
     }
 
     @Nested
@@ -88,22 +86,6 @@ class SimpleFieldsRuleTest {
     }
 
     @Nested
-    class Type {
-
-        @Test
-        void rejectsAMissingType() {
-            // Arrange
-            quest.setQuestType(null);
-
-            // Act
-            List<String> errors = validate();
-
-            // Assert
-            assertThat(errors).containsExactly("'questType' is required");
-        }
-    }
-
-    @Nested
     class Validate {
 
         @Test
@@ -116,26 +98,22 @@ class SimpleFieldsRuleTest {
         }
 
         @Test
-        void reportsDescriptionAndTypeErrorsWhenOnlyTheNameIsValid() {
+        void reportsTheDescriptionWhenOnlyTheNameIsValid() {
             // Arrange
             quest.setDescription("");
-            quest.setQuestType(null);
 
             // Act
             List<String> errors = validate();
 
             // Assert
-            assertThat(errors).containsExactlyInAnyOrder(
-                    "'description' must not be blank",
-                    "'questType' is required");
+            assertThat(errors).containsExactly("'description' must not be blank");
         }
 
         @Test
-        void reportsAllErrorsWhenNameDescriptionAndTypeAreMissing() {
+        void reportsAllErrorsWhenNameAndDescriptionAreMissing() {
             // Arrange
             quest.setName("");
             quest.setDescription("");
-            quest.setQuestType(null);
 
             // Act
             List<String> errors = validate();
@@ -143,8 +121,7 @@ class SimpleFieldsRuleTest {
             // Assert
             assertThat(errors).containsExactlyInAnyOrder(
                     "'name' must not be blank",
-                    "'description' must not be blank",
-                    "'questType' is required");
+                    "'description' must not be blank");
         }
     }
 
@@ -163,7 +140,7 @@ class SimpleFieldsRuleTest {
                 quest,
                 List.of(quest),
                 questNames,
-                Set.of(), Set.of()
+                Set.of(), Set.of(), Set.of()
         );
     }
 }

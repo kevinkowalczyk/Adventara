@@ -1,5 +1,7 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objectives;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.ConfigProblems;
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 
@@ -8,7 +10,6 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.config.QuestConfig;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidationContext;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +29,7 @@ class ObjectivesUniqueTargetRuleTest {
     void setUp() {
         quest = new QuestConfig();
         quest.setName(QUEST_NAME);
-        quest.setObjectives(new ArrayList<>());
+        quest.setObjectives(new LinkedHashMap<>());
     }
 
     @Nested
@@ -49,7 +50,7 @@ class ObjectivesUniqueTargetRuleTest {
         @Test
         void returnsNoErrorsForEmptyObjectives() {
             // Arrange
-            quest.setObjectives(List.of());
+            quest.setObjectives(Map.of());
 
             // Act
             List<String> errors = validate();
@@ -65,7 +66,7 @@ class ObjectivesUniqueTargetRuleTest {
         @Test
         void returnsNoErrorsForUniqueTargets() {
             // Arrange
-            quest.setObjectives(List.of(
+            quest.setObjectives(numbered(
                     objective("Kill Spiders", "minecraft:spider"),
                     objective("Kill Goblins", "minecraft:zombie")
             ));
@@ -80,7 +81,7 @@ class ObjectivesUniqueTargetRuleTest {
         @Test
         void returnsAnErrorForEachDuplicateObjective() {
             // Arrange
-            quest.setObjectives(List.of(
+            quest.setObjectives(numbered(
                     objective("Kill Spiders", "minecraft:spider"),
                     objective("Kill More Spiders", "minecraft:spider")
             ));
@@ -90,14 +91,14 @@ class ObjectivesUniqueTargetRuleTest {
 
             // Assert
             assertThat(errors).containsExactly(
-                    "'objectives[1].target' is used by more than one objective: minecraft:spider",
-                    "'objectives[2].target' is used by more than one objective: minecraft:spider");
+                    "'objectives.objective_1.target' is used by more than one objective: minecraft:spider",
+                    "'objectives.objective_2.target' is used by more than one objective: minecraft:spider");
         }
 
         @Test
         void returnsAllErrorsForMultipleDuplicateTargets() {
             // Arrange
-            quest.setObjectives(List.of(
+            quest.setObjectives(numbered(
                     objective("Spider 1", "minecraft:spider"),
                     objective("Spider 2", "minecraft:spider"),
                     objective("Goblin 1", "minecraft:zombie"),
@@ -109,10 +110,10 @@ class ObjectivesUniqueTargetRuleTest {
 
             // Assert
             assertThat(errors).containsExactlyInAnyOrder(
-                    "'objectives[1].target' is used by more than one objective: minecraft:spider",
-                    "'objectives[2].target' is used by more than one objective: minecraft:spider",
-                    "'objectives[3].target' is used by more than one objective: minecraft:zombie",
-                    "'objectives[4].target' is used by more than one objective: minecraft:zombie");
+                    "'objectives.objective_1.target' is used by more than one objective: minecraft:spider",
+                    "'objectives.objective_2.target' is used by more than one objective: minecraft:spider",
+                    "'objectives.objective_3.target' is used by more than one objective: minecraft:zombie",
+                    "'objectives.objective_4.target' is used by more than one objective: minecraft:zombie");
         }
     }
 
@@ -122,7 +123,7 @@ class ObjectivesUniqueTargetRuleTest {
         @Test
         void ignoresTwoNullTargets() {
             // Arrange
-            quest.setObjectives(List.of(
+            quest.setObjectives(numbered(
                     objective("Objective 1", null),
                     objective("Objective 2", null)
             ));
@@ -137,7 +138,7 @@ class ObjectivesUniqueTargetRuleTest {
         @Test
         void ignoresASingleNullTarget() {
             // Arrange
-            quest.setObjectives(List.of(
+            quest.setObjectives(numbered(
                     objective("Objective 1", null),
                     objective("Objective 2", "minecraft:spider")
             ));
@@ -151,6 +152,27 @@ class ObjectivesUniqueTargetRuleTest {
     }
 
     @Nested
+    class Namespaces {
+
+        @Test
+        void treatsAnOmittedMinecraftNamespaceAsTheSameTarget() {
+            // Arrange
+            quest.setObjectives(numbered(
+                    objective("Kill Spiders", "spider"),
+                    objective("Kill More Spiders", "minecraft:spider")
+            ));
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly(
+                    "'objectives.objective_1.target' is used by more than one objective: minecraft:spider",
+                    "'objectives.objective_2.target' is used by more than one objective: minecraft:spider");
+        }
+    }
+
+    @Nested
     class DeliveryObjectives {
 
         @Test
@@ -158,7 +180,7 @@ class ObjectivesUniqueTargetRuleTest {
             // Arrange
             ObjectiveConfig delivery = objective("Delivery", "minecraft:zombie");
             delivery.setType(ObjectiveType.DELIVERY);
-            quest.setObjectives(List.of(delivery, objective("Kill", "minecraft:zombie")));
+            quest.setObjectives(numbered(delivery, objective("Kill", "minecraft:zombie")));
 
             // Act
             List<String> errors = validate();
@@ -166,6 +188,14 @@ class ObjectivesUniqueTargetRuleTest {
             // Assert
             assertThat(errors).isEmpty();
         }
+    }
+
+    private static Map<String, ObjectiveConfig> numbered(ObjectiveConfig... objectives) {
+        Map<String, ObjectiveConfig> numbered = new LinkedHashMap<>();
+        for (ObjectiveConfig objective : objectives) {
+            numbered.put("objective_" + (numbered.size() + 1), objective);
+        }
+        return numbered;
     }
 
     private ObjectiveConfig objective(
@@ -191,7 +221,7 @@ class ObjectivesUniqueTargetRuleTest {
                 quest,
                 List.of(quest),
                 Set.of(QUEST_NAME),
-                Set.of(), Set.of()
+                Set.of(), Set.of(), Set.of()
         );
     }
 }
