@@ -20,6 +20,7 @@ Objectives require an explicit action type:
 - `ENTITY_KILL`: `EntityKillObjective` with `EnemyKey` and an optional area;
 - `DISCOVER_STRUCTURE`: `StructureObjective` with the supported `StructureType`;
 - `VISIT_LOCATION`: `VisitLocationObjective` with a required `QuestArea` and `amount` fixed to `1`;
+- `TALK_TO_NPC`: `TalkToNpcObjective` with a configured `NpcId` and `amount` fixed to `1`;
 - `DELIVERY`: the existing NPC/item delivery request;
 - `CRAFT_ITEM`: `CraftItemObjective` with an `ItemKey` validated against `RewardItemTypeCatalog`.
 

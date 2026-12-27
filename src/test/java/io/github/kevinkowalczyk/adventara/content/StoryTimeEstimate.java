@@ -45,6 +45,7 @@ final class StoryTimeEstimate {
             case DELIVERY -> 3;
             case DISCOVER_STRUCTURE -> 15;
             case VISIT_LOCATION -> 5;
+            case TALK_TO_NPC -> 2;
         };
     }
 }

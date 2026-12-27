@@ -4,6 +4,7 @@ import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
+import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
@@ -15,6 +16,7 @@ import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 
 @RequiredArgsConstructor
@@ -64,6 +67,7 @@ public class QuestProgress {
             case EncounterObjective ignored -> false;
             case StructureObjective ignored -> false;
             case VisitLocationObjective ignored -> false;
+            case TalkToNpcObjective ignored -> false;
             case DeliveryObjective ignored -> false;
             case CraftItemObjective ignored -> false;
         });
@@ -119,6 +123,17 @@ public class QuestProgress {
             }
         }
         return changed;
+    }
+
+    /** Advances each captured talk objective for the interacted NPC exactly once. */
+    public synchronized boolean registerNpcTalk(
+            NpcId npcId, Set<ObjectiveKey> allowedKeys, List<Objective> objectives
+    ) {
+        Objects.requireNonNull(npcId, "npcId");
+        Objects.requireNonNull(allowedKeys, "allowedKeys");
+        return advanceMatching(objectives, objective -> objective instanceof TalkToNpcObjective talk
+                && talk.npcId().equals(npcId)
+                && allowedKeys.contains(talk.key()));
     }
 
     /** Visits each objective once and caps matching progress at the required amount. */

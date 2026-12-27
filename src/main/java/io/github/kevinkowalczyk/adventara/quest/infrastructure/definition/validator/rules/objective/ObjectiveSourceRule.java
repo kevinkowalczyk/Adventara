@@ -53,6 +53,9 @@ public class ObjectiveSourceRule implements QuestValidationRule {
                 case VISIT_LOCATION -> {
                     // The referenced area is validated by AreaReferenceRule.
                 }
+                case TALK_TO_NPC -> {
+                    // The referenced NPC is validated by DeliveryNpcRule.
+                }
                 case CRAFT_ITEM -> checkItem(path + ".item", objective.getItem(), problems);
                 case DELIVERY -> {
                     // The item of a delivery is no gameplay source.

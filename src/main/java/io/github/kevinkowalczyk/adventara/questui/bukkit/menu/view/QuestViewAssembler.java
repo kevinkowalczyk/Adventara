@@ -6,7 +6,15 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.RequirementContext;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
@@ -70,12 +78,20 @@ public final class QuestViewAssembler {
                 .filter(TalkToNpcRequirement.class::isInstance)
                 .map(TalkToNpcRequirement.class::cast)
                 .map(TalkToNpcRequirement::npcId);
-        Stream<NpcId> deliveries = quest.objectives().stream()
-                .filter(DeliveryObjective.class::isInstance)
-                .map(DeliveryObjective.class::cast)
-                .map(DeliveryObjective::npcId);
+        Stream<NpcId> objectives = quest.objectives().stream()
+                .flatMap(objective -> switch (objective) {
+                    case DeliveryObjective delivery -> Stream.of(delivery.npcId());
+                    case TalkToNpcObjective talk -> Stream.of(talk.npcId());
+                    case BlockObjective ignored -> Stream.empty();
+                    case BlockTagObjective ignored -> Stream.empty();
+                    case EntityKillObjective ignored -> Stream.empty();
+                    case EncounterObjective ignored -> Stream.empty();
+                    case StructureObjective ignored -> Stream.empty();
+                    case VisitLocationObjective ignored -> Stream.empty();
+                    case CraftItemObjective ignored -> Stream.empty();
+                });
 
-        return Stream.concat(requirements, deliveries)
+        return Stream.concat(requirements, objectives)
                 .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.toUnmodifiableMap(

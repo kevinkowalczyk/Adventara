@@ -11,6 +11,7 @@ import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestPr
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Requirement;
@@ -122,6 +123,27 @@ class QuestViewAssemblerTest {
             // Assert
             assertThat(journal.requirementContext().activatedViaNpc()).isEmpty();
             assertThat(npc.requirementContext().activatedViaNpc()).contains(NPC_ID);
+        }
+
+        @Test
+        void resolvesNpcDisplayNamesForTalkToNpcObjectives() {
+            // Arrange
+            NpcId secondNpc = NpcId.of("miner");
+            when(npcRepository.displayNameOf(secondNpc)).thenReturn("Bram");
+            when(skillService.snapshotsOf(PLAYER_ID)).thenReturn(List.of());
+            when(progressQuery.allProgressOf(PLAYER_ID)).thenReturn(PlayerQuestProgress.empty(PLAYER_ID));
+            Quest quest = Quest.builder()
+                    .id(QUEST_KEY)
+                    .objectives(List.of(new TalkToNpcObjective(ObjectiveKey.of("warn_bram"), "Warn Bram", secondNpc)))
+                    .build();
+            QuestViewAssembler assembler = new QuestViewAssembler(progressQuery, skillService, npcRepository);
+
+            // Act
+            QuestView view = assembler.assemble(
+                    PLAYER_ID, List.of(quest), Map.of(QUEST_KEY, QuestStatus.ACTIVE), Optional.empty()).getFirst();
+
+            // Assert
+            assertThat(view.npcDisplayNames()).containsEntry(secondNpc, "Bram");
         }
     }
 

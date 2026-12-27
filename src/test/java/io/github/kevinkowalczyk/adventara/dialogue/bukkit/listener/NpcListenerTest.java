@@ -12,6 +12,11 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.Npc
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.bukkit.Input;
@@ -25,6 +30,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.mockito.Mockito;
 
 /** Retains the two click branches blocked by MockBukkit's PlayerMock#getCurrentInput(). */
 class NpcListenerTest {
@@ -33,6 +40,7 @@ class NpcListenerTest {
     private final NpcCatalogQuery catalog = mock(NpcCatalogQuery.class);
     private final DialogueConversationUseCase conversations = mock(DialogueConversationUseCase.class);
     private final DialogueSessionQuery sessions = mock(DialogueSessionQuery.class);
+    private final QuestProgressRecorder progressRecorder = mock(QuestProgressRecorder.class);
     private final PlayerInteractEntityEvent event = mock(PlayerInteractEntityEvent.class);
     private final PersistentDataContainer data = mock(PersistentDataContainer.class);
     private NpcListener listener;
@@ -40,8 +48,8 @@ class NpcListenerTest {
     @BeforeEach
     void setUp() {
         JavaPlugin plugin = mock(JavaPlugin.class);
-        org.mockito.Mockito.doReturn("adventara").when(plugin).namespace();
-        listener = new NpcListener(plugin, menus, catalog, conversations, sessions);
+        Mockito.doReturn("adventara").when(plugin).namespace();
+        listener = new NpcListener(plugin, menus, catalog, conversations, sessions, progressRecorder);
         Entity clicked = mock(Entity.class);
         Player player = mock(Player.class);
         Input input = mock(Input.class);
@@ -51,6 +59,7 @@ class NpcListenerTest {
         when(player.getUniqueId()).thenReturn(playerId);
         when(player.getCurrentInput()).thenReturn(input);
         when(event.getHand()).thenReturn(EquipmentSlot.HAND);
+        when(progressRecorder.captureNpcTalkTargets(any(), any())).thenReturn(List.of());
     }
 
     private void givenNpc(String displayName) {
@@ -85,5 +94,75 @@ class NpcListenerTest {
 
         // Assert
         verify(menus).open(playerId, NpcId.of("miner"), "Miner");
+    }
+
+    @Test
+    void capturesBeforeStartingDialogueAndRecordsOnlyWhenDialogueOpened() {
+        // Arrange
+        givenNpc("Miner");
+        NpcId miner = NpcId.of("miner");
+        List<NpcTalkTarget> captured = List.of(new NpcTalkTarget(QuestId.of("warn"), ObjectiveKey.of("warn_bram")));
+        when(progressRecorder.captureNpcTalkTargets(playerId, miner)).thenReturn(captured);
+        when(sessions.isActive(playerId)).thenReturn(false, true);
+        when(conversations.start(any(), any(), any())).thenReturn(true);
+
+        // Act
+        listener.onNpcClick(event);
+
+        // Assert
+        InOrder order = Mockito.inOrder(progressRecorder, conversations);
+        order.verify(progressRecorder).captureNpcTalkTargets(playerId, miner);
+        order.verify(conversations).start(any(), any(), any());
+        order.verify(progressRecorder).onNpcTalk(playerId, miner, captured);
+    }
+
+    @Test
+    void doesNotRecordWhenDialogueStartWasRefusedOrUnavailable() {
+        // Arrange
+        givenNpc("Miner");
+        NpcId miner = NpcId.of("miner");
+        List<NpcTalkTarget> captured = List.of(new NpcTalkTarget(QuestId.of("warn"), ObjectiveKey.of("warn_bram")));
+        when(progressRecorder.captureNpcTalkTargets(playerId, miner)).thenReturn(captured);
+        when(sessions.isActive(playerId)).thenReturn(false, false);
+        when(conversations.start(any(), any(), any())).thenReturn(true);
+
+        // Act
+        listener.onNpcClick(event);
+
+        // Assert
+        verify(progressRecorder, never()).onNpcTalk(any(), any(), any());
+    }
+
+    @Test
+    void capturesBeforeOpeningFallbackQuestMenuAndRecordsCapturedTargets() {
+        // Arrange
+        givenNpc("Miner");
+        NpcId miner = NpcId.of("miner");
+        List<NpcTalkTarget> captured = List.of(new NpcTalkTarget(QuestId.of("warn"), ObjectiveKey.of("warn_bram")));
+        when(progressRecorder.captureNpcTalkTargets(playerId, miner)).thenReturn(captured);
+        when(conversations.start(any(), any(), any())).thenReturn(false);
+
+        // Act
+        listener.onNpcClick(event);
+
+        // Assert
+        InOrder order = Mockito.inOrder(progressRecorder, menus);
+        order.verify(progressRecorder).captureNpcTalkTargets(playerId, miner);
+        order.verify(menus).open(playerId, miner, "Miner");
+        order.verify(progressRecorder).onNpcTalk(playerId, miner, captured);
+    }
+
+    @Test
+    void skipsRecordingWhenNoTalkTargetsWereActiveBeforeInteraction() {
+        // Arrange
+        givenNpc("Miner");
+        when(sessions.isActive(playerId)).thenReturn(false, true);
+        when(conversations.start(any(), any(), any())).thenReturn(true);
+
+        // Act
+        listener.onNpcClick(event);
+
+        // Assert
+        verify(progressRecorder, never()).onNpcTalk(any(), any(), any());
     }
 }

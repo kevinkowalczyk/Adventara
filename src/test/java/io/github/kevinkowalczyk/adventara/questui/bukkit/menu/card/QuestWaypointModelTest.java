@@ -13,6 +13,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryO
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.List;
@@ -96,6 +97,26 @@ class QuestWaypointModelTest {
             assertThat(unnamedWaypoint).contains(
                     new Waypoint(new GuidanceLocation("world", 120, 0, -340), "Scout the Old Watchtower"));
             assertThat(doneWaypoint).isEmpty();
+        }
+
+        @Test
+        void pointsToNpcForUnfinishedTalkToNpcObjectives() {
+            // Arrange
+            Quest council = Quest.builder().id(QuestId.of("council")).name("Council").objectives(List.of(
+                    new TalkToNpcObjective(ObjectiveKey.of("warn_elin"), "Warn Elin", NpcId.of("farmer")))).build();
+
+            // Act
+            Optional<Waypoint> open = QuestWaypointModel.of(council, QuestStatus.ACTIVE, Map.of(),
+                    id -> Optional.of(farmer));
+            Optional<Waypoint> done = QuestWaypointModel.of(council, QuestStatus.ACTIVE,
+                    Map.of(ObjectiveKey.of("warn_elin"), 1), id -> Optional.of(farmer));
+            Optional<Waypoint> missingNpc = QuestWaypointModel.of(council, QuestStatus.ACTIVE, Map.of(),
+                    id -> Optional.empty());
+
+            // Assert
+            assertThat(open).contains(new Waypoint(new GuidanceLocation("world", 40, 65, 80), "Farmer Elin"));
+            assertThat(done).isEmpty();
+            assertThat(missingNpc).isEmpty();
         }
     }
 }

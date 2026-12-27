@@ -14,6 +14,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKil
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Map;
@@ -43,6 +44,7 @@ public final class QuestWaypointModel {
                         .map(area -> areaWaypoint(area, objective.getTitle()));
                 case VisitLocationObjective visit -> Optional.of(areaWaypoint(visit.area(), visit.getTitle()));
                 case DeliveryObjective delivery -> npcs.apply(delivery.npcId()).map(QuestWaypointModel::npcWaypoint);
+                case TalkToNpcObjective talk -> npcs.apply(talk.npcId()).map(QuestWaypointModel::npcWaypoint);
                 case BlockObjective ignored -> Optional.empty();
                 case BlockTagObjective ignored -> Optional.empty();
                 case EncounterObjective ignored -> Optional.empty();

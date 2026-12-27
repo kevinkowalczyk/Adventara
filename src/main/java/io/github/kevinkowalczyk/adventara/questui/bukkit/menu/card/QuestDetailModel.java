@@ -22,6 +22,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKil
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
@@ -37,6 +38,7 @@ public final class QuestDetailModel {
     static final String LOGS_TAG = "minecraft:logs";
     static final String DELIVERY_ICON = "minecraft:chest";
     static final String CRAFT_FALLBACK_ICON = "minecraft:crafting_table";
+    static final String TALK_ICON = "minecraft:writable_book";
     static final String STRUCTURE_ICON = "minecraft:filled_map";
     static final String ENCOUNTER_ICON = "minecraft:iron_sword";
     static final String VISIT_ICON = "minecraft:compass";
@@ -147,6 +149,11 @@ public final class QuestDetailModel {
                 icon = VISIT_ICON;
                 fallback = VISIT_ICON;
                 details.addAll(areaLines(visit.area()));
+            }
+            case TalkToNpcObjective talk -> {
+                icon = TALK_ICON;
+                fallback = TALK_ICON;
+                details.add("Talk to: " + view.npcDisplayNames().getOrDefault(talk.npcId(), talk.npcId().value()));
             }
             case CraftItemObjective craft -> {
                 icon = craft.item().namespacedKey();

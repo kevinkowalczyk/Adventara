@@ -7,6 +7,10 @@ import io.github.kevinkowalczyk.adventara.dialogue.domain.session.DialogueInput;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.NpcQuestMenuPort;
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
+import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
+import java.util.List;
+import java.util.UUID;
 import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
@@ -24,6 +28,7 @@ public class NpcListener implements Listener {
     private final NpcCatalogQuery npcCatalog;
     private final DialogueConversationUseCase conversations;
     private final DialogueSessionQuery dialogueSessions;
+    private final QuestProgressRecorder progressRecorder;
     private final NamespacedKey npcIdKey;
 
     public NpcListener(
@@ -31,12 +36,14 @@ public class NpcListener implements Listener {
             NpcQuestMenuPort menus,
             NpcCatalogQuery npcCatalog,
             DialogueConversationUseCase conversations,
-            DialogueSessionQuery dialogueSessions
+            DialogueSessionQuery dialogueSessions,
+            QuestProgressRecorder progressRecorder
     ) {
         this.menus = menus;
         this.npcCatalog = npcCatalog;
         this.conversations = conversations;
         this.dialogueSessions = dialogueSessions;
+        this.progressRecorder = progressRecorder;
         this.npcIdKey = NpcKeys.npcId(plugin);
     }
 
@@ -54,7 +61,8 @@ public class NpcListener implements Listener {
         npcCatalog.find(NpcId.of(npcId)).ifPresent(def -> {
             event.setCancelled(true);
 
-            if (dialogueSessions.isActive(event.getPlayer().getUniqueId())) {
+            UUID playerId = event.getPlayer().getUniqueId();
+            if (dialogueSessions.isActive(playerId)) {
                 return;
             }
 
@@ -62,15 +70,22 @@ public class NpcListener implements Listener {
                 return;
             }
 
+            // Capture before opening so a quest accepted in this interaction cannot satisfy itself.
+            List<NpcTalkTarget> talkTargets = progressRecorder.captureNpcTalkTargets(playerId, def.id());
             Input held = event.getPlayer().getCurrentInput();
             DialogueInput heldInput = new DialogueInput(
                     held.isForward(), held.isBackward(), held.isJump(), held.isSneak());
-            if (conversations.start(event.getPlayer().getUniqueId(), def.id(), heldInput)) {
+            if (conversations.start(playerId, def.id(), heldInput)) {
+                if (dialogueSessions.isActive(playerId) && !talkTargets.isEmpty()) {
+                    progressRecorder.onNpcTalk(playerId, def.id(), talkTargets);
+                }
                 return;
             }
 
-            menus.open(event.getPlayer().getUniqueId(), def.id(),
-                    npcCatalog.displayNameOf(def.id()));
+            menus.open(playerId, def.id(), npcCatalog.displayNameOf(def.id()));
+            if (!talkTargets.isEmpty()) {
+                progressRecorder.onNpcTalk(playerId, def.id(), talkTargets);
+            }
         });
     }
 }
