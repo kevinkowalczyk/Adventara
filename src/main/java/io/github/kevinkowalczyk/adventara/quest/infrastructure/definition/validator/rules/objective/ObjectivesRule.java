@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Requires at least one objective, and for each a title, a positive amount and exactly the fields of its
- * type: progress objectives have a target, deliveries an NPC and an item, encounters an encounter id.
+ * type: progress objectives have a target, visit objectives an area with amount 1, deliveries an NPC and an item,
+ * encounters an encounter id, crafts an item.
  */
 @Component
 public class ObjectivesRule implements QuestValidationRule {
@@ -64,6 +65,15 @@ public class ObjectivesRule implements QuestValidationRule {
                 mustBeUnset(path + ".tag", tag, type, problems);
                 problems.check(objective.getAmount() == null || objective.getAmount() <= 1,
                         path + ".amount", "must be 1 for COMPLETE_ENCOUNTER");
+            }
+            case VISIT_LOCATION -> {
+                problems.notBlank(path + ".area", objective.getArea());
+                if (objective.getAmount() != null && objective.getAmount() > 0) {
+                    problems.check(objective.getAmount() == 1, path + ".amount",
+                            "must be 1 for VISIT_LOCATION");
+                }
+                mustBeUnset(path + ".target", target, type, problems);
+                mustBeUnset(path + ".tag", tag, type, problems);
             }
         }
         if (type != ObjectiveType.DELIVERY) {

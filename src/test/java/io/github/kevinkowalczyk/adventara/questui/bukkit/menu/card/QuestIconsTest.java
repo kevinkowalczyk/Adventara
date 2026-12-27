@@ -14,9 +14,12 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Encounter
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -49,6 +52,20 @@ class QuestIconsTest {
 
             // Assert
             assertThat(iconKey).isEqualTo("minecraft:filled_map");
+        }
+
+        @Test
+        void representsVisitLocationWithACompass() {
+            // Arrange
+            Quest quest = questWithObjectives(new VisitLocationObjective(
+                    ObjectiveKey.of("tower"), "Watchtower",
+                    new QuestArea("world", 10, 20, 12, Optional.of("Old Watchtower"))));
+
+            // Act
+            String iconKey = QuestIcons.iconKey(quest);
+
+            // Assert
+            assertThat(iconKey).isEqualTo("minecraft:compass");
         }
 
         @Test

@@ -1,6 +1,6 @@
 # Gebiete in `areas.yml`
 
-Orte, an denen gekämpft wird, stehen einmal in `plugins/Adventara/areas.yml`. Quests und
+Orte für Kämpfe, Besuchsziele und Encounter stehen einmal in `plugins/Adventara/areas.yml`. Quests und
 Encounter verweisen nur auf ihre ID. Verschiebst du ein Gebiet, änderst du es dort an
 einer Stelle.
 
@@ -29,6 +29,7 @@ Radius müssen endliche Zahlen sein, Nachkommastellen sind erlaubt.
 So verwendest du es:
 
 - in einem Kill-Ziel: [`area: north_road`](./objectives.md#den-kampf-auf-ein-gebiet-begrenzen)
+- in einem Besuchsziel: [`area: old_watchtower`](./objectives.md#einen-bestimmten-ort-erreichen)
 - in einem Encounter: [`spawn: { area: north_road }`](../encounters/definition.md#das-gebiet-auswahlen)
 
 Die Datei ist optional. Die mitgelieferte Fassung wird angelegt, wenn die Datei fehlt

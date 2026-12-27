@@ -13,6 +13,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryO
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +71,31 @@ class QuestWaypointModelTest {
                             .isEmpty();
                 }
             }
+        }
+        @Test
+        void choosesVisitLocationAreaIgnoringHeightAndFallingBackToTitle() {
+            // Arrange
+            Quest named = Quest.builder().id(QuestId.of("scout_named")).name("Scout").objectives(List.of(
+                    new VisitLocationObjective(ObjectiveKey.of("tower"), "Scout the Old Watchtower",
+                            new QuestArea("world", 120, -340, 15, Optional.of("Old Watchtower"))))).build();
+            Quest unnamed = Quest.builder().id(QuestId.of("scout_unnamed")).name("Scout").objectives(List.of(
+                    new VisitLocationObjective(ObjectiveKey.of("tower"), "Scout the Old Watchtower",
+                            new QuestArea("world", 120, -340, 15)))).build();
+
+            // Act
+            Optional<Waypoint> namedWaypoint = QuestWaypointModel.of(named, QuestStatus.ACTIVE, Map.of(),
+                    id -> Optional.empty());
+            Optional<Waypoint> unnamedWaypoint = QuestWaypointModel.of(unnamed, QuestStatus.ACTIVE, Map.of(),
+                    id -> Optional.empty());
+            Optional<Waypoint> doneWaypoint = QuestWaypointModel.of(named, QuestStatus.ACTIVE,
+                    Map.of(ObjectiveKey.of("tower"), 1), id -> Optional.empty());
+
+            // Assert
+            assertThat(namedWaypoint).contains(
+                    new Waypoint(new GuidanceLocation("world", 120, 0, -340), "Old Watchtower"));
+            assertThat(unnamedWaypoint).contains(
+                    new Waypoint(new GuidanceLocation("world", 120, 0, -340), "Scout the Old Watchtower"));
+            assertThat(doneWaypoint).isEmpty();
         }
     }
 }

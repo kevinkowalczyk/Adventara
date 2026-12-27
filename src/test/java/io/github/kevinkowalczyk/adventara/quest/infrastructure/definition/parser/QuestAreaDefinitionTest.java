@@ -144,7 +144,8 @@ class QuestAreaDefinitionTest {
             var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives.invalid.area' is only supported for ENTITY_KILL");
+            assertThat(errors).containsExactly(
+                    "'objectives.invalid.area' is only supported for ENTITY_KILL and VISIT_LOCATION");
         }
 
         @Test

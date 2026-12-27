@@ -28,6 +28,7 @@ import io.github.kevinkowalczyk.adventara.notification.application.port.outbound
 import io.github.kevinkowalczyk.adventara.notification.application.port.outbound.NotificationSender;
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.NotificationCoordinator;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.PlayerPositionSource;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.CraftableItemCatalog;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
@@ -55,6 +56,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -166,6 +168,11 @@ public class TestConfig {
     @Bean
     public WorldCatalog worldCatalog() {
         return () -> Set.of("world", "world_nether", "world_the_end");
+    }
+
+    @Bean
+    public PlayerPositionSource playerPositionSource() {
+        return player -> Optional.empty();
     }
 
     @Bean

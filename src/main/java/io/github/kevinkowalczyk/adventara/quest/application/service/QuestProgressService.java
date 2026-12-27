@@ -95,6 +95,12 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     }
 
     @Override
+    public void onLocationVisit(UUID player, WorldPosition position) {
+        Objects.requireNonNull(position, "position");
+        recordOnActiveQuests(player, (log, quests) -> log.recordLocationVisit(position, quests));
+    }
+
+    @Override
     public void onItemCraft(UUID player, ItemKey item, int amount) {
         Objects.requireNonNull(item, "item");
         if (amount <= 0) {

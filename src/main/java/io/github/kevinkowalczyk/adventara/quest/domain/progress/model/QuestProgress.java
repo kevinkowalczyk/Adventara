@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
@@ -14,6 +15,7 @@ import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
 import lombok.RequiredArgsConstructor;
 
@@ -58,7 +60,12 @@ public class QuestProgress {
         return advanceMatching(objectives, objective -> switch (objective) {
             case BlockObjective block -> block.target().equals(source.key());
             case BlockTagObjective blockTag -> source.tags().contains(blockTag.tag());
-            default -> false;
+            case EntityKillObjective ignored -> false;
+            case EncounterObjective ignored -> false;
+            case StructureObjective ignored -> false;
+            case VisitLocationObjective ignored -> false;
+            case DeliveryObjective ignored -> false;
+            case CraftItemObjective ignored -> false;
         });
     }
 
@@ -88,6 +95,15 @@ public class QuestProgress {
         Objects.requireNonNull(encounterId, "encounterId");
         return advanceMatching(objectives, objective -> objective instanceof EncounterObjective encounter
                 && encounter.encounterId().equals(encounterId));
+    }
+
+    /** Advances each visit objective whose target area contains the reached position. */
+    public synchronized boolean registerLocationVisit(
+            WorldPosition position, List<Objective> objectives
+    ) {
+        Objects.requireNonNull(position, "position");
+        return advanceMatching(objectives, objective -> objective instanceof VisitLocationObjective visit
+                && visit.matches(position));
     }
 
     /** Adds crafted items to each matching objective, capped at its required amount. */

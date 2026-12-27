@@ -44,6 +44,7 @@ final class StoryTimeEstimate {
             case COMPLETE_ENCOUNTER -> 6;
             case DELIVERY -> 3;
             case DISCOVER_STRUCTURE -> 15;
+            case VISIT_LOCATION -> 5;
         };
     }
 }

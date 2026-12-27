@@ -13,9 +13,9 @@ QuestConfig / StartConfig / RequiresConfig / ObjectiveConfig / RewardsConfig
    │ dependency-cycle validation
    ▼
 QuestMapper ── availability, category and requirements
-   └── ObjectiveFactory ──► BlockObjective / BlockTagObjective /
-                            EntityKillObjective / EncounterObjective /
-                            StructureObjective / DeliveryObjective / CraftItemObjective
+   └── ObjectiveFactory ──► BlockObjective / BlockTagObjective / EntityKillObjective /
+                            EncounterObjective / StructureObjective / VisitLocationObjective /
+                            DeliveryObjective / CraftItemObjective
    ▼
 Quest domain objects
 ```
@@ -59,17 +59,22 @@ valid domain quest.
 ## Factories and runtime types
 
 `ObjectiveFactory` maps explicit `BLOCK_BREAK`, `ENTITY_KILL`,
-`COMPLETE_ENCOUNTER`, `DISCOVER_STRUCTURE`, `DELIVERY` and `CRAFT_ITEM` actions
-to their typed records. A block action requires exactly one of raw `target` or `tag`;
+`COMPLETE_ENCOUNTER`, `DISCOVER_STRUCTURE`, `VISIT_LOCATION`, `DELIVERY` and `CRAFT_ITEM`
+actions to their typed records. A block action requires exactly one of raw `target` or `tag`;
 other action types reject tags. `EncounterObjectiveRule` validates `encounter`
 references through `EncounterCatalogQuery`, and `ObjectivesRule` restricts
-`COMPLETE_ENCOUNTER` to `amount: 1`. There is no default action or legacy progress
-model. `ObjectiveSourceRule` checks canonical keys and registered block tags
+`COMPLETE_ENCOUNTER` and `VISIT_LOCATION` to `amount: 1`. There is no default action or
+legacy progress model. `ObjectiveSourceRule` checks canonical keys and registered block tags
 through the application-owned `GameplaySourceCatalog`, and checks crafted item keys
 against `RewardItemTypeCatalog`; discovery validates the supported `StructureType`.
 Only validated values become `BlockKey`, `EnemyKey`, `BlockTagKey` or `ItemKey`
 objects. `ObjectiveFactory` resolves an `area` id through the shared `AreaCatalog`
-into a `QuestArea`.
+into a `QuestArea`. `VISIT_LOCATION` requires `area` and uses `LocationVisitService` to keep an
+in-memory index of players with open visit objectives, so movement of other players costs one map
+lookup. For the rest, only positions inside an area of their open visit quests reach the progress
+recorder. `QuestLocationProgressListener` forwards block-changing movement, teleports,
+world changes and respawns, while `LocationVisitEventListener` handles login, logout,
+quest activation, status transitions and progress updates using `PlayerPositionSource`.
 
 `QuestMapper` translates the rest of the file into the domain model:
 
