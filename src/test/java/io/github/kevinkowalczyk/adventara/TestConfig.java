@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara;
 
+import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.WorldCatalog;
 import io.github.kevinkowalczyk.adventara.shared.infrastructure.definition.area.AreaFile;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueMovementLock;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialoguePresenter;
@@ -53,6 +54,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
@@ -153,6 +155,11 @@ public class TestConfig {
     @Bean
     public AreaFile areaFile(Path dataFolderPath) {
         return new AreaFile(dataFolderPath.resolve("areas.yml"));
+    }
+
+    @Bean
+    public WorldCatalog worldCatalog() {
+        return () -> Set.of("world", "world_nether", "world_the_end");
     }
 
     @Bean

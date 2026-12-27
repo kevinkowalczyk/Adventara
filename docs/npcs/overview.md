@@ -37,8 +37,9 @@ start:
   npc: miner
 ```
 
-Verwende in Questdefinitionen immer `id`, niemals `displayName`. Stelle außerdem
-sicher, dass die konfigurierte Welt beim Laden des Plugins existiert.
+Verwende in Questdefinitionen immer `id`, niemals `displayName`. Die konfigurierte Welt
+sollte nach dem Serverstart geladen sein; fehlt sie, gibt Adventara eine Warnung in der
+Konsole aus und startet trotzdem.
 
 Wenn `dialogues` gesetzt ist, prüft Adventara beim Rechtsklick die Bedingungen
 der aufgeführten Dialoge und zeigt den passendsten an. Die Antwort
