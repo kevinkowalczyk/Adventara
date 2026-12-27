@@ -76,18 +76,18 @@ seinem bzw. ihrem NPC-Questmenü, damit Abgaben erreichbar bleiben.
 
 ## Alle Quest-Gebiete anpassen
 
-Die folgenden Werte stehen in den `area`-Abschnitten der Kill-Ziele. Wenn ein
-Gebiet mehrere Ziele oder Quests umfasst, ändere **jede Kopie** von `world`,
-`center.x`, `center.z`, `radius` und bei Bedarf `displayName` gemeinsam.
+Alle Orte stehen in `plugins/Adventara/areas.yml`. Die Kill-Ziele und die Encounter
+nennen nur die ID, also änderst du `world`, `center.x`, `center.z`, `radius` oder `name`
+dort einmal.
 
 | Gebiet | Mittelpunkt x/z | Radius | Quest-Dateien und Zielschlüssel |
 | --- | --- | ---: | --- |
-| Southfield Barricades | 120 / -310 | 60 | `p3_shapes_beyond_the_fields.yml`: `field_hollowed`; `Defend_Ashwood.yml`: `goblin_horde`, `archer_kills` |
-| Dawn Gate | 150 / -355 | 60 | `Last_Stand_at_Dawn.yml`: `war_chief`, `dawn_enforcers`, `war_beast` |
-| North Road | 145 / -405 | 48 | `c2_banner_scouts.yml`: `banner_scouts`; `Scouts_on_the_Road.yml`: `goblin_kills`, `archer_kills` |
-| North Treeline | 110 / -430 | 40 | `Creatures_at_the_Treeline.yml`: `goblin_kills`, `spider_kills` |
-| Old Quarry Camp | 235 / -450 | 48 | `Storm_the_Raider_Camp.yml`: `pillager_kills`, `enforcer_kills` |
-| Ruined Courtyard | 180 / -510 | 64 | `c4_morwens_end.yml`: `morwen_hollowed`, `morwen_archers`, `morwen`, `morwen_enforcers` |
+| Southfield Barricades (`southfield_barricades`) | 120 / -310 | 60 | `p3_shapes_beyond_the_fields.yml`: `field_hollowed`; `Defend_Ashwood.yml`: `goblin_horde`, `archer_kills` |
+| Dawn Gate (`dawn_gate`) | 150 / -355 | 60 | `Last_Stand_at_Dawn.yml`: `war_chief`, `dawn_enforcers`, `war_beast` |
+| North Road (`north_road`) | 145 / -405 | 48 | `c2_banner_scouts.yml`: `banner_scouts`; `Scouts_on_the_Road.yml`: `goblin_kills`, `archer_kills` |
+| North Treeline (`north_treeline`) | 110 / -430 | 40 | `Creatures_at_the_Treeline.yml`: `goblin_kills`, `spider_kills` |
+| Old Quarry Camp (`old_quarry_camp`) | 235 / -450 | 48 | `Storm_the_Raider_Camp.yml`: `pillager_kills`, `enforcer_kills` |
+| Ruined Courtyard (`ruined_courtyard`) | 180 / -510 | 64 | `c4_morwens_end.yml`: `morwen_hollowed`, `morwen_archers`, `morwen`, `morwen_enforcers` |
 
 Die alten Schlüssel mit `goblin`/`archer` bleiben ausschließlich zur Zuordnung
 vorhandenen Fortschritts bestehen. Spieler sehen korrekte Zombie-/Skeleton-Ziele
@@ -121,8 +121,9 @@ starben oder ein älterer Spielstand noch Ziele offen hat. Bei `READY`/`COMPLETE
 ist der Start ausgeblendet. Ein gleichzeitiger zweiter Versuch wird vom
 Encounter-System abgewiesen.
 
-Passe Spawnwelt und Mittelpunkt zusammen mit den Quest-Gebieten an. Der ganze
-Spawnkreis muss in allen zugehörigen Quest-Kreisen liegen. Lasse genug Reserve,
+Spawnwelt und Mittelpunkt kommen aus demselben Eintrag wie das Quest-Gebiet; nur der
+Spawnradius steht in der Encounter-Datei. Er sollte nicht größer als der Radius des
+Gebiets sein. Lasse genug Reserve,
 damit Gegner beim Kampf nicht sofort aus dem Zählgebiet laufen. Kämpfe dort und
 nicht auf dem Weg zurück zum NPC.
 
@@ -154,7 +155,7 @@ das Dorf-/Wegenetz daran an. Plane die beiden Nachbardörfer und einen zugängli
 Weg in die Ancient City so, dass Erkundung statt langer Zufallssuche möglich ist.
 Odo und sichtbare Ortshinweise können den Einstieg in die Tiefe markieren.
 Erkundungsziele besitzen keinen konfigurierten Orts-Wegweiser; die Vorlage
-erfindet dafür keine nicht unterstützten `area`-Felder.
+erfindet dafür keine nicht unterstützten `area`-Verweise.
 
 Stelle außerdem Leder und Zuckerrohr bzw. drei normale Books für das Archiv
 bereit. Pflanzen und Erzvorkommen müssen zur bestehenden Erfassungslogik passen:

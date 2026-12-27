@@ -11,29 +11,27 @@ Erstelle im Ordner `quests/` die Datei `harvest_for_bakery.yml`:
 id: harvest_for_bakery
 name: Harvest for the Bakery
 description: Harvest wheat for the village bakery.
-questType: FARMING
-deprecated: false
+
 objectives:
-- key: harvest-wheat
-  title: Harvest Wheat
-  target: minecraft:wheat
-  amount: 8
-  type: BLOCK_BREAK
+  harvest-wheat:
+    title: Harvest Wheat
+    type: BLOCK_BREAK
+    target: minecraft:wheat
+    amount: 8
+
 rewards:
-- name: bread
-  amount: 4
-requirements: []
+  items:
+    bread: 4
 ```
 
 ## 2. Definition verstehen
 
 - `id` ist der dauerhaft eindeutige technische Schlüssel.
 - `name` und `description` werden Spielern angezeigt.
-- `questType` ordnet die Quest fachlich ein.
-- `deprecated: false` aktiviert die Definition.
-- `objectives` enthält hier genau ein Fortschrittsziel.
+- `objectives` enthält hier genau ein Fortschrittsziel mit dem Key `harvest-wheat`.
 - `rewards` wird nach dem Abschluss vergeben.
-- `requirements: []` bedeutet, dass keine weitere Voraussetzung besteht.
+- Weil `start` und `requires` fehlen, steht die Quest sofort im Journal zur Annahme bereit.
+- Die Kategorie `FARMING` leitet Adventara aus dem Ziel ab.
 
 ## 3. Quest testen
 

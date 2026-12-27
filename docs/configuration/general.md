@@ -9,9 +9,9 @@ default-content:
 
 Bei `true` kopiert Adventara fehlende mitgelieferte Dateien beim Start in den
 Plugin-Datenordner und lädt sie: Quests, Kampagnen, Dialoge, Encounter,
-`npcs.yml`, `rewards.yml` und `achievements.yml`. Vorhandene Dateien werden nicht
-überschrieben. Einzige Ausnahme: Eine `npcs.yml` oder `rewards.yml` ohne jeden
-Text gilt als fehlend, weil die mitgelieferten Quests sie brauchen.
+`npcs.yml`, `rewards.yml`, `areas.yml` und `achievements.yml`. Vorhandene Dateien werden nicht
+überschrieben. Einzige Ausnahme: Eine `npcs.yml`, `rewards.yml` oder
+`areas.yml` ohne jeden Text gilt als fehlend, weil die mitgelieferten Quests sie brauchen.
 
 Bei `false` kopiert Adventara nichts davon und ignoriert mitgelieferte Dateien in
 `quests/`, `campaigns/`, `dialogues/` und `encounters/`; eigene Definitionen im
@@ -19,7 +19,8 @@ Plugin-Datenordner werden weiterhin geladen.
 
 Du kannst auch nachträglich auf `false` umstellen. Eine bereits kopierte `npcs.yml` oder
 `achievements.yml` ignoriert Adventara dann, solange du sie nicht geändert hast; das Log
-nennt die Datei. `rewards.yml` bleibt nutzbar, weil sie auf keine anderen Inhalte verweist.
+nennt die Datei. `rewards.yml` und `areas.yml`
+bleiben nutzbar, weil sie auf keine anderen Inhalte verweisen.
 
 ::: warning Geänderte Dateien
 Eine geänderte `npcs.yml` oder `achievements.yml` gehört dir und wird immer geladen. Das
@@ -38,7 +39,8 @@ Zeile ins Log, zum Beispiel `No NPC definitions found (npcs.yml missing or empty
 | Quelle             | Wenn sie fehlt oder leer ist                                                  |
 |--------------------|-------------------------------------------------------------------------------|
 | `npcs.yml`         | Es erscheinen keine NPCs.                                                     |
-| `rewards.yml`      | Quests können nur eingebaute Belohnungen wie `MONEY` vergeben.                |
+| `rewards.yml`      | Quests können nur Geld und Skill-Erfahrung vergeben.                          |
+| `areas.yml`        | Es gibt keine [Gebiete](../quests/areas.md); weder Quests noch Encounter können auf eines verweisen. |
 | `achievements.yml` | Das Menü zeigt einen Hinweis. Blockabbau und Kills werden nicht mitgezählt; später ergänzte Achievements beginnen dort bei null. |
 | `campaigns/`       | Das Menü zeigt einen Hinweis; alle Quests sind eigenständig.                  |
 | `dialogues/`       | Ein Rechtsklick auf einen NPC öffnet direkt sein Questmenü.                   |
@@ -49,12 +51,12 @@ kopiert. Als leer gilt auch eine Datei, die nur Kommentare oder einen Schlüssel
 Einträge enthält, etwa `npcs:`. Leere Dateien innerhalb eines Ordners überspringt
 Adventara.
 
-Verweise prüft Adventara weiterhin streng. Nennt eine Quest einen NPC oder eine
-Belohnung, die es nicht gibt, startet das Plugin nicht. Die Meldung nennt Datei,
+Verweise prüft Adventara weiterhin streng. Nennt eine Quest einen NPC, ein Gebiet oder
+eine Belohnung, die es nicht gibt, startet das Plugin nicht. Die Meldung nennt Datei,
 ID und Feld, egal ob die Zieldatei fehlt oder nur der Eintrag:
 
 ```text
-quests/stones.yml (stones_for_the_wall): 'requirements[1].npc' does not exist: captain
+quests/stones.yml (stones_for_the_wall): 'start.npc' does not exist: captain
 ```
 
 Dasselbe gilt für Kampagnen mit unbekannten Quests, für Dialoge mit unbekannten Quests

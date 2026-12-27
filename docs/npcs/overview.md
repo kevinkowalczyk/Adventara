@@ -32,9 +32,9 @@ Ohne NPCs brauchst du die Datei nicht; siehe
 Eine Quest bindet einen NPC so ein:
 
 ```yaml
-requirements:
-  - type: TALK_TO_NPC
-    npc: miner
+start:
+  type: NPC
+  npc: miner
 ```
 
 Verwende in Questdefinitionen immer `id`, niemals `displayName`. Stelle außerdem
@@ -57,15 +57,15 @@ Bewegungssperre entfernt.
 
 ## Questgespräch und Gegenstandsabgabe
 
-Ein `TALK_TO_NPC`-Requirement sorgt dafür, dass eine Quest beim angegebenen NPC
-angeboten und durch die Interaktion freigeschaltet werden kann. Es prüft nicht,
+Der Questeintrag `start.type: NPC` sorgt dafür, dass eine Quest im Questmenü des
+angegebenen NPCs angeboten und dort in einem Schritt freigeschaltet und angenommen wird. Es prüft nicht,
 ob der Spieler Gegenstände im Inventar hat.
 
 Für eine Abgabe verwendest du ein Objective vom Typ `DELIVERY`:
 
 ```yaml
 objectives:
-  - key: deliver_ore
+  deliver_ore:
     title: Deliver Iron Ore
     type: DELIVERY
     npc: miner

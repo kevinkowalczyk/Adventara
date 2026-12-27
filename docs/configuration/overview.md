@@ -13,11 +13,12 @@ Quest ändern, ohne die allgemeine Serverkonfiguration anzupassen.
 | `dialogues/`       | Gespräche und Antworten für NPCs |
 | `encounters/`      | Wellenkämpfe                     |
 | `rewards.yml`      | Gegenstände als Questbelohnung   |
+| [`areas.yml`](../quests/areas.md) | Gebiete für Quests und Encounter |
 | `abilities.yml`    | Fähigkeitswerte nach Skill-Level |
 | `xpcurve.yml`      | Levelkurve der Skills            |
 | [`achievements.yml`](../achievements/overview.md) | Achievements und Bedingungen |
 
-Kampagnen, NPCs, Dialoge, Encounter, Belohnungen und Achievements sind
+Kampagnen, NPCs, Dialoge, Encounter, Belohnungen, Gebiete und Achievements sind
 [optional](general.md#optionale-dateien-und-ordner): Ein Server nur mit Quests braucht
 diese Dateien nicht.
 

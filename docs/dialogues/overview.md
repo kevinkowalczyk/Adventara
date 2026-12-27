@@ -66,17 +66,18 @@ Der Wert bei `quest` muss einer vorhandenen Quest-ID entsprechen. Verwende die I
 
 ### Quest über Dialog oder regulär anbieten {#quest-method}
 
-In der Questdatei kannst du mit `method` festlegen, wie Spieler die Quest erhalten:
+In der Questdatei legst du mit `start` fest, wie Spieler die Quest erhalten:
 
 ```yaml
-method: DIALOGUE
+start:
+  type: DIALOGUE
 ```
 
 `DIALOGUE` ist sinnvoll, wenn ein NPC den Auftrag persönlich im Gespräch anbieten soll. Solche Quests erscheinen nicht als offene Aufträge im Quest-Menü und werden nicht automatisch freigeschaltet. Biete sie in einem Dialog mit `ACCEPT_QUEST` an. Nach der Annahme ist die Quest im Quest-Menü sichtbar, damit Spieler ihren Fortschritt ansehen und Ziele wie Gegenstandsabgaben erledigen können.
 
-Mit `method: DEFAULT` bleibt der reguläre Weg über Quest-Menüs und Voraussetzungen aktiv. Wenn du `method` weglässt, verwendet Adventara automatisch `DEFAULT`.
+Ohne `start` bleibt der reguläre Weg über Quest-Menüs und Voraussetzungen aktiv.
 
-Weitere Angaben zum Feld findest du im Abschnitt [`method` der Questdatei](../quests/definition.md#felder).
+Weitere Angaben findest du unter [Wie der Spieler die Quest erhält](../quests/definition.md#wie-der-spieler-die-quest-erhalt).
 
 ## Antworten vom Queststatus abhängig machen
 

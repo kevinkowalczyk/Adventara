@@ -24,10 +24,7 @@ The definition's `id`, rather than its file name, is the runtime lookup key.
 ```yaml
 id: farmer_rescue
 spawn:
-  world: world
-  center:
-    x: 122
-    z: -340
+  area: farm
   radius: 20
 waves:
 - enemies:
@@ -41,9 +38,12 @@ timeout-seconds: 180
 ```
 
 Each wave has its own delay **before** spawning. An omitted delay maps to zero,
-including on the first wave. Wave and enemy-group order are retained. The spawn
-area is a horizontal disk in a named world; its Y coordinate is determined from
-terrain at runtime. It is independent of the requesting NPC's position.
+including on the first wave. Wave and enemy-group order are retained.
+
+`spawn.area` names an area of [`areas.yml`](../definition-loading.md#areas), which provides
+world and center; `spawn.radius` defaults to the radius of the area. The spawn area is a
+horizontal disk in a named world; its Y coordinate is determined from terrain at runtime.
+It is independent of the requesting NPC's position.
 
 `timeout-seconds` is required and validated. A single runtime timeout begins once
 the first wave has completely spawned, covers the whole attempt, and aborts it
@@ -51,7 +51,7 @@ with `FAILED` if it expires. It does not start during the initial wave delay.
 
 ## Raw beans and parser
 
-The input model comprises `EncounterConfig`, `SpawnConfig`, `CenterConfig`,
+The input model comprises `EncounterConfig`, `SpawnConfig`,
 `WaveConfig` and `EnemyConfig`. Boxed numeric fields retain missing values as
 `null`. Enemy targets remain raw strings until semantic validation succeeds.
 
@@ -68,7 +68,7 @@ current raw definition and the complete catalogue.
 | Rule | Checks |
 | --- | --- |
 | `EncounterFieldsRule` | Nonblank, unique ID and a positive `timeout-seconds` integer |
-| `EncounterSpawnRule` | Spawn object, nonblank world, complete center, finite X/Z and positive finite radius |
+| `EncounterSpawnRule` | Spawn object, a known area and, if given, a positive finite radius |
 | `EncounterWavesRule` | Nonempty waves and enemy lists, nonnull entries, nonnegative delays, supported entity targets and positive counts |
 
 Targets are canonical namespaced enemy keys. The application-owned
@@ -90,8 +90,9 @@ Paths use one-based wave and enemy positions, such as
 4. map accepted definitions with `EncounterMapper`;
 5. publish an unmodifiable map indexed by `EncounterId`.
 
-The mapper converts the encounter ID to `EncounterId` and target strings to `EnemyKey`, missing delays to zero,
-and nested beans to immutable domain records. The domain constructors additionally
+The mapper converts the encounter ID to `EncounterId` and target strings to `EnemyKey`, resolves the area,
+maps missing delays to zero
+and turns nested beans to immutable domain records. The domain constructors additionally
 enforce their own invariants and defensively copy collections. Mapping is not an
 alternative to contextual validation.
 
@@ -104,6 +105,7 @@ catalogue, normally by restarting the plugin/server.
 | Failure | Current behavior |
 | --- | --- |
 | YAML syntax or binding failure | Loader logs the file and skips it |
+| Files of the former format (`spawn.world`, `spawn.center`) | Loading fails and lists all of them |
 | Empty YAML document | Loader leaves the file out |
 | Missing or empty folder | Empty catalogue and one INFO line |
 | Semantic validation failure | Registry construction fails with aggregated errors |
@@ -114,6 +116,8 @@ The loader's skip policy matches the existing dialogue loading approach. A
 malformed file that no dialogue references can therefore produce an incomplete
 catalogue without stopping startup; parse logs remain relevant. The registry's
 all-or-nothing semantic validation applies to the configurations that were loaded.
+Files of the former format are the exception: they stop startup, as described in the
+[shared failure policy](../definition-loading.md#failure-policy).
 
 Loaded-world existence, world bounds of sampled positions and availability of a
 spawnable Bukkit entity type are runtime adapter checks. A semantically valid

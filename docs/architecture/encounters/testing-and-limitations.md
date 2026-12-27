@@ -10,7 +10,7 @@ a running Minecraft server.
 
 | Test area                                    | Coverage                                                                                            |
 |----------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| `EncounterParserTest`                        | Kebab-case fields, raw values, malformed shapes/scalars and duplicate keys                          |
+| `EncounterParserTest`                        | Kebab-case fields, raw values, malformed shapes/scalars, duplicate keys and the former format        |
 | `EncounterLoaderTest`                        | Resource filtering, loading, empty documents, parse-error skip policy and I/O propagation           |
 | `EncounterValidatorTest`                     | Required fields, duplicate IDs, spawn data, wave/enemy structure and semantic targets               |
 | `EncounterMapperTest`, `EncounterDomainTest` | Typed mapping, omitted delay behavior, invariants and defensive copies                              |

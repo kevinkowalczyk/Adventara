@@ -25,9 +25,8 @@ outcomes and continues with later entries after a reported failure. Durable
 
 A quest `Reward` is sealed: `BuiltInReward` carries a `RewardType` (`MONEY`,
 `SKILL_XP_*`), `ItemReward` the normalized id of a `RewardItem` from `rewards.yml`.
-`QuestMapper` decides by name: built-in names win, everything else is an item id.
-Ids are case-insensitive (`RewardItem.normalizeId`), so older quest files with
-`BREAD` keep working.
+`QuestMapper` creates them from the `rewards` block: `items` become `ItemReward`s, `money`
+and `skill-xp` become `BuiltInReward`s. Item ids are case-insensitive (`RewardItem.normalizeId`).
 
 | Layer | Types | Role |
 |---|---|---|
