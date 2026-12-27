@@ -2,7 +2,9 @@ package io.github.kevinkowalczyk.adventara.quest.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
@@ -150,6 +152,30 @@ class LocationVisitServiceTest {
             // Assert
             assertThat(isolated.hasOpenObjectives(player)).isFalse();
             verifyNoInteractions(spyRecorder);
+        }
+
+        @Test
+        void recordsProgressOnlyForPositionsInsideAnOpenArea() {
+            // Arrange
+            UUID player = UUID.randomUUID();
+            QuestProgressService recorder = mock(QuestProgressService.class);
+            LocationVisitService isolated = new LocationVisitService(
+                    catalog, statusService, progressService, recorder, positions);
+            logs.store(QuestLog.restore(
+                    new PlayerQuestStatuses(player, Map.of(SCOUT_ID, QuestStatus.ACTIVE)),
+                    PlayerQuestProgress.empty(player), List.of()));
+            currentPosition.set(Optional.of(new WorldPosition("world", 0, 0)));
+            isolated.onPlayerLoaded(player);
+            WorldPosition onBoundary = new WorldPosition("world", 110, -50);
+
+            // Act
+            isolated.recordArrival(player, new WorldPosition("world", 110.01, -50));
+            isolated.recordArrival(player, new WorldPosition("world_nether", 100, -50));
+            isolated.recordArrival(player, onBoundary);
+
+            // Assert
+            verify(recorder).onLocationVisit(player, onBoundary);
+            verifyNoMoreInteractions(recorder);
         }
     }
 

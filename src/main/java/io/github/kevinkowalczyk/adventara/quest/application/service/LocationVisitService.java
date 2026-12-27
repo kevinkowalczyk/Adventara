@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 /**
  * Maintains an immutable startup index of quests with {@code VISIT_LOCATION} objectives and a
  * per-player set of those currently open, so ordinary player movement needs only a map lookup.
+ * Progress is recorded only for positions inside an area of one of the player's open quests.
  */
 @Service
 public class LocationVisitService implements LocationVisitTracker {
@@ -58,10 +59,9 @@ public class LocationVisitService implements LocationVisitTracker {
     public void recordArrival(UUID player, WorldPosition position) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(position, "position");
-        if (!openQuestsByPlayer.containsKey(player)) {
-            return;
+        if (isInsideOpenArea(player, position)) {
+            progressRecorder.onLocationVisit(player, position);
         }
-        progressRecorder.onLocationVisit(player, position);
     }
 
     @Override
@@ -138,7 +138,19 @@ public class LocationVisitService implements LocationVisitTracker {
             return;
         }
         playerPositions.currentPosition(player)
-                .ifPresent(position -> progressRecorder.onLocationVisit(player, position));
+                .ifPresent(position -> recordArrival(player, position));
+    }
+
+    /** Spares the recorder, which visits every active quest, from movement outside the player's open areas. */
+    private boolean isInsideOpenArea(UUID player, WorldPosition position) {
+        for (QuestId questId : openQuestsByPlayer.getOrDefault(player, Set.of())) {
+            for (VisitLocationObjective objective : visitObjectivesByQuest.get(questId)) {
+                if (objective.matches(position)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean hasUnfinishedVisitObjective(UUID player, QuestId questId) {

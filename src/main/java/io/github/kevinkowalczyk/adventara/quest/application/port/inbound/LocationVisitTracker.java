@@ -14,7 +14,7 @@ public interface LocationVisitTracker {
     /** @return whether the player currently has at least one open {@code VISIT_LOCATION} objective */
     boolean hasOpenObjectives(UUID player);
 
-    /** Evaluates an arrival position when the player has an open {@code VISIT_LOCATION} objective. */
+    /** Records an arrival when the position lies in an area of the player's open visit quests. */
     void recordArrival(UUID player, WorldPosition position);
 
     /** Loads open {@code VISIT_LOCATION} quests for a newly loaded player and checks their current position. */

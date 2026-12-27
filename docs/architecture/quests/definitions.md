@@ -70,8 +70,9 @@ against `RewardItemTypeCatalog`; discovery validates the supported `StructureTyp
 Only validated values become `BlockKey`, `EnemyKey`, `BlockTagKey` or `ItemKey`
 objects. `ObjectiveFactory` resolves an `area` id through the shared `AreaCatalog`
 into a `QuestArea`. `VISIT_LOCATION` requires `area` and uses `LocationVisitService` to keep an
-in-memory index of players with open visit objectives so movement checks stay O(1) without scanning
-the catalogue. `QuestLocationProgressListener` forwards block-changing movement, teleports,
+in-memory index of players with open visit objectives, so movement of other players costs one map
+lookup. For the rest, only positions inside an area of their open visit quests reach the progress
+recorder. `QuestLocationProgressListener` forwards block-changing movement, teleports,
 world changes and respawns, while `LocationVisitEventListener` handles login, logout,
 quest activation, status transitions and progress updates using `PlayerPositionSource`.
 
