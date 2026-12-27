@@ -34,4 +34,6 @@ So verwendest du es:
 Die Datei ist optional. Die mitgelieferte Fassung wird angelegt, wenn die Datei fehlt
 oder keinen Text enthält und `default-content.enabled` aktiv ist. Beim Start meldet
 Adventara alle Fehler auf einmal, etwa `areas.north_road.radius`. Verweist eine Quest
-oder ein Encounter auf eine unbekannte ID, startet das Plugin nicht.
+oder ein Encounter auf eine unbekannte ID, startet das Plugin nicht. Ist eine
+konfigurierte Welt nach dem Serverstart nicht geladen, gibt Adventara eine Warnung in
+der Konsole aus und startet trotzdem.
