@@ -51,7 +51,7 @@ class DialogueRegistryTest {
             loader,
             new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                     new DialogueConditionsRule(), new DialogueEncountersRule())),
-            new DialogueMapper(),
+            new DialogueMapper(questService),
             RESOURCE_NAMES,
             questService,
             encounterRegistry

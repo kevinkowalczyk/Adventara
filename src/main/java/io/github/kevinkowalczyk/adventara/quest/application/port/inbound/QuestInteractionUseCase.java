@@ -26,8 +26,8 @@ public interface QuestInteractionUseCase {
     void interactAtNpc(UUID player, QuestId questId, NpcId npcId);
 
     /**
-     * Starts a quest offered by a dialogue choice. Locked quests are unlocked without checking
-     * their requirements; dialogue conditions are expected to guard the choice.
+     * Starts a quest offered by a dialogue choice. A locked quest is unlocked and accepted at once if its
+     * required quests and skills are met. The conversation counts as talking to the NPC of the quest.
      *
      * @return {@link AcceptanceResult#ACCEPTED} when the quest is active afterwards, otherwise why not
      */

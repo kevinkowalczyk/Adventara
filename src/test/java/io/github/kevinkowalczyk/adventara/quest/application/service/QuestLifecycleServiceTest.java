@@ -255,8 +255,9 @@ class QuestLifecycleServiceTest {
     class AcceptFromDialogue {
 
         @Test
-        void unlocksAndActivatesLockedQuestWithoutCheckingRequirements() {
+        void unlocksAndActivatesALockedQuestWhoseRequiredQuestIsCompleted() {
             // Arrange
+            given(QUEST, QuestStatus.COMPLETED);
             given(FOLLOW_UP, QuestStatus.LOCKED);
 
             // Act
@@ -268,6 +269,49 @@ class QuestLifecycleServiceTest {
             assertThat(tracked(player, FOLLOW_UP)).isTrue();
             assertThat(events.events()).extracting(Object::getClass).containsSubsequence(
                     QuestUnlockedEvent.class, QuestActivatedEvent.class);
+        }
+
+        @Test
+        void refusesALockedQuestWhoseRequiredQuestIsNotCompleted() {
+            // Arrange
+            given(QUEST, QuestStatus.READY);
+            given(FOLLOW_UP, QuestStatus.LOCKED);
+
+            // Act
+            AcceptanceResult result = lifecycle.acceptFromDialogue(player, FOLLOW_UP);
+
+            // Assert
+            assertThat(result).isEqualTo(AcceptanceResult.REQUIREMENTS_NOT_MET);
+            assertThat(statuses.get(player, FOLLOW_UP)).contains(QuestStatus.LOCKED);
+            assertThat(events.events()).isEmpty();
+        }
+
+        @ParameterizedTest
+        @CsvSource({"2, REQUIREMENTS_NOT_MET, LOCKED", "3, ACCEPTED, ACTIVE"})
+        void checksTheRequiredSkillLevel(int level, AcceptanceResult expected, QuestStatus status) {
+            // Arrange
+            given(SKILLED_QUEST, QuestStatus.LOCKED);
+            skills = List.of(new SkillSnapshot(level, 0, SkillType.COMBAT));
+
+            // Act
+            AcceptanceResult result = lifecycle.acceptFromDialogue(player, SKILLED_QUEST);
+
+            // Assert
+            assertThat(result).isEqualTo(expected);
+            assertThat(statuses.get(player, SKILLED_QUEST)).contains(status);
+        }
+
+        @Test
+        void countsTheConversationAsTalkingToTheNpc() {
+            // Arrange
+            given(NPC_QUEST, QuestStatus.LOCKED);
+
+            // Act
+            AcceptanceResult result = lifecycle.acceptFromDialogue(player, NPC_QUEST);
+
+            // Assert
+            assertThat(result).isEqualTo(AcceptanceResult.ACCEPTED);
+            assertThat(statuses.get(player, NPC_QUEST)).contains(QuestStatus.ACTIVE);
         }
 
         @Test

@@ -10,8 +10,6 @@ nodes:
         quest: "storm_the_raider_camp"
         condition:
           quests:
-            - id: "creatures_at_the_treeline"
-              status: "COMPLETED"
             - id: "storm_the_raider_camp"
               statuses: ["LOCKED", "UNLOCKED"]
       - text: "We're ready. Hold the line with me."

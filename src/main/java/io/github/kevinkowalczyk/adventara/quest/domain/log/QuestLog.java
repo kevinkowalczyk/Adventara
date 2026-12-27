@@ -152,8 +152,8 @@ public final class QuestLog {
     }
 
     /**
-     * Outcome of accepting a quest through dialogue. Dialogue acceptance may skip the requirement
-     * check of a locked quest, so locked and unlocked quests are both accepted.
+     * Outcome of accepting a quest through dialogue. Locked and unlocked quests are both accepted;
+     * the caller checks the requirements of a locked quest, which the log does not know.
      */
     public synchronized AcceptanceResult acceptance(QuestId questId) {
         return statusOf(questId).map(status -> switch (status) {

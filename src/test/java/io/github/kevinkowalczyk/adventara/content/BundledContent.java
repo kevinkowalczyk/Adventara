@@ -71,8 +71,9 @@ public final class BundledContent {
                 throw new IllegalArgumentException("Duplicate quest " + quest.id());
             }
         });
+        DialogueMapper dialogueMapper = new DialogueMapper(questCatalog());
         dialogueConfigs.forEach(config -> {
-            Dialogue dialogue = new DialogueMapper().apply(config);
+            Dialogue dialogue = dialogueMapper.apply(config);
             if (dialogues.putIfAbsent(dialogue.id(), dialogue) != null) {
                 throw new IllegalArgumentException("Duplicate dialogue " + dialogue.id());
             }

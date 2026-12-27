@@ -1,5 +1,8 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.TalkToNpcRequirement;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.requirement.Requirement;
+import java.util.List;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.CampaignQuestPlayability;
@@ -91,13 +94,30 @@ public class QuestLifecycleService implements QuestInteractionUseCase, QuestUnlo
                 .map(log -> log.acceptance(questId))
                 .orElse(AcceptanceResult.QUEST_NOT_FOUND);
 
-        if (result == AcceptanceResult.ACCEPTED) {
-            // Dialogue may accept a locked quest without its requirements; unlock does nothing otherwise.
-            unlock(player, questId);
-            activate(player, questId);
+        if (result != AcceptanceResult.ACCEPTED) {
+            return result;
         }
-
+        if (statusOf(player, questId).filter(QuestStatus.LOCKED::equals).isPresent()) {
+            Optional<Quest> quest = catalog.getQuest(questId);
+            // A status may outlive its definition after a reload; such quests stay locked.
+            if (quest.isEmpty()) {
+                return AcceptanceResult.QUEST_NOT_FOUND;
+            }
+            if (!requirementsMetInDialogue(player, quest.get())) {
+                return AcceptanceResult.REQUIREMENTS_NOT_MET;
+            }
+            unlock(player, questId);
+        }
+        activate(player, questId);
         return result;
+    }
+
+    /** The conversation replaces the talk with the NPC of the quest; required quests and skills still count. */
+    private boolean requirementsMetInDialogue(UUID player, Quest quest) {
+        List<Requirement> requirements = quest.requirements().stream()
+                .filter(requirement -> !(requirement instanceof TalkToNpcRequirement))
+                .toList();
+        return requirementEvaluator.areMet(requirements, requirementContexts.forPlayer(player));
     }
 
     @Override
