@@ -75,10 +75,10 @@ their open visit quests reach the progress recorder. `QuestLocationProgressListe
 block-changing movement, teleports, world changes and respawns, while
 `LocationVisitEventListener` handles login, logout, quest activation, status transitions and
 progress updates using `PlayerPositionSource`. `TALK_TO_NPC` requires a configured `npc`
-(validated by `DeliveryNpcRule`). `NpcListener` captures active, unfinished `TALK_TO_NPC` targets
-before dispatching the NPC interaction and records them through `QuestProgressRecorder` only after
-a dialogue session is actually active or the fallback quest menu is opened, so accepting a quest
-can never credit it.
+(validated by `DeliveryNpcRule`). `NpcListener` reports the talk to `QuestProgressRecorder` within the
+click itself: right after `DialogueConversationUseCase.start` returned `STARTED`, or before it opens
+the fallback quest menu. A quest offered in that interaction can only be accepted by later input, so
+it is not active yet and is never credited. A `BLOCKED` start counts nothing.
 
 `QuestMapper` translates the rest of the file into the domain model:
 

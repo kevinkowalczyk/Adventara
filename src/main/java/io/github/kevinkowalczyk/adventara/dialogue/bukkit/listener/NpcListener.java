@@ -8,8 +8,6 @@ import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.Npc
 import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalogQuery;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
-import java.util.List;
 import java.util.UUID;
 import org.bukkit.Input;
 import org.bukkit.NamespacedKey;
@@ -70,21 +68,17 @@ public class NpcListener implements Listener {
                 return;
             }
 
-            // Capture before opening so a quest accepted in this interaction cannot satisfy itself.
-            List<NpcTalkTarget> talkTargets = progressRecorder.captureNpcTalkTargets(playerId, def.id());
             Input held = event.getPlayer().getCurrentInput();
             DialogueInput heldInput = new DialogueInput(
                     held.isForward(), held.isBackward(), held.isJump(), held.isSneak());
-            if (conversations.start(playerId, def.id(), heldInput)) {
-                if (dialogueSessions.isActive(playerId) && !talkTargets.isEmpty()) {
-                    progressRecorder.onNpcTalk(playerId, def.id(), talkTargets);
+            // Credit the talk within the click itself: a quest offered here can only be accepted later.
+            switch (conversations.start(playerId, def.id(), heldInput)) {
+                case STARTED -> progressRecorder.onNpcTalk(playerId, def.id());
+                case BLOCKED -> { }
+                case NO_DIALOGUE -> {
+                    progressRecorder.onNpcTalk(playerId, def.id());
+                    menus.open(playerId, def.id(), npcCatalog.displayNameOf(def.id()));
                 }
-                return;
-            }
-
-            menus.open(playerId, def.id(), npcCatalog.displayNameOf(def.id()));
-            if (!talkTargets.isEmpty()) {
-                progressRecorder.onNpcTalk(playerId, def.id(), talkTargets);
             }
         });
     }

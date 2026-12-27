@@ -4,8 +4,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueStartResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueConversationUseCase;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound.DialogueSessionQuery;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.NpcQuestMenuPort;
@@ -13,10 +15,6 @@ import io.github.kevinkowalczyk.adventara.npc.application.port.inbound.NpcCatalo
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressRecorder;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.bukkit.Input;
@@ -59,7 +57,6 @@ class NpcListenerTest {
         when(player.getUniqueId()).thenReturn(playerId);
         when(player.getCurrentInput()).thenReturn(input);
         when(event.getHand()).thenReturn(EquipmentSlot.HAND);
-        when(progressRecorder.captureNpcTalkTargets(any(), any())).thenReturn(List.of());
     }
 
     private void givenNpc(String displayName) {
@@ -74,7 +71,7 @@ class NpcListenerTest {
     void clickDoesNotOpenTheMenuWhenADialogueStarted() {
         // Arrange
         givenNpc("Miner");
-        when(conversations.start(any(), any(), any())).thenReturn(true);
+        when(conversations.start(any(), any(), any())).thenReturn(DialogueStartResult.STARTED);
 
         // Act
         listener.onNpcClick(event);
@@ -87,7 +84,7 @@ class NpcListenerTest {
     void clickOpensTheMenuWithTheDisplayNameWhenNoDialogueApplies() {
         // Arrange
         givenNpc("Miner");
-        when(conversations.start(any(), any(), any())).thenReturn(false);
+        when(conversations.start(any(), any(), any())).thenReturn(DialogueStartResult.NO_DIALOGUE);
 
         // Act
         listener.onNpcClick(event);
@@ -97,72 +94,43 @@ class NpcListenerTest {
     }
 
     @Test
-    void capturesBeforeStartingDialogueAndRecordsOnlyWhenDialogueOpened() {
+    void creditsTheTalkWithinTheClickOnceTheDialogueStarted() {
         // Arrange
         givenNpc("Miner");
-        NpcId miner = NpcId.of("miner");
-        List<NpcTalkTarget> captured = List.of(new NpcTalkTarget(QuestId.of("warn"), ObjectiveKey.of("warn_bram")));
-        when(progressRecorder.captureNpcTalkTargets(playerId, miner)).thenReturn(captured);
-        when(sessions.isActive(playerId)).thenReturn(false, true);
-        when(conversations.start(any(), any(), any())).thenReturn(true);
+        when(conversations.start(any(), any(), any())).thenReturn(DialogueStartResult.STARTED);
 
         // Act
         listener.onNpcClick(event);
 
         // Assert
-        InOrder order = Mockito.inOrder(progressRecorder, conversations);
-        order.verify(progressRecorder).captureNpcTalkTargets(playerId, miner);
-        order.verify(conversations).start(any(), any(), any());
-        order.verify(progressRecorder).onNpcTalk(playerId, miner, captured);
+        verify(progressRecorder).onNpcTalk(playerId, NpcId.of("miner"));
     }
 
     @Test
-    void doesNotRecordWhenDialogueStartWasRefusedOrUnavailable() {
+    void creditsTheTalkBeforeOpeningTheQuestMenu() {
         // Arrange
         givenNpc("Miner");
-        NpcId miner = NpcId.of("miner");
-        List<NpcTalkTarget> captured = List.of(new NpcTalkTarget(QuestId.of("warn"), ObjectiveKey.of("warn_bram")));
-        when(progressRecorder.captureNpcTalkTargets(playerId, miner)).thenReturn(captured);
-        when(sessions.isActive(playerId)).thenReturn(false, false);
-        when(conversations.start(any(), any(), any())).thenReturn(true);
-
-        // Act
-        listener.onNpcClick(event);
-
-        // Assert
-        verify(progressRecorder, never()).onNpcTalk(any(), any(), any());
-    }
-
-    @Test
-    void capturesBeforeOpeningFallbackQuestMenuAndRecordsCapturedTargets() {
-        // Arrange
-        givenNpc("Miner");
-        NpcId miner = NpcId.of("miner");
-        List<NpcTalkTarget> captured = List.of(new NpcTalkTarget(QuestId.of("warn"), ObjectiveKey.of("warn_bram")));
-        when(progressRecorder.captureNpcTalkTargets(playerId, miner)).thenReturn(captured);
-        when(conversations.start(any(), any(), any())).thenReturn(false);
+        when(conversations.start(any(), any(), any())).thenReturn(DialogueStartResult.NO_DIALOGUE);
 
         // Act
         listener.onNpcClick(event);
 
         // Assert
         InOrder order = Mockito.inOrder(progressRecorder, menus);
-        order.verify(progressRecorder).captureNpcTalkTargets(playerId, miner);
-        order.verify(menus).open(playerId, miner, "Miner");
-        order.verify(progressRecorder).onNpcTalk(playerId, miner, captured);
+        order.verify(progressRecorder).onNpcTalk(playerId, NpcId.of("miner"));
+        order.verify(menus).open(playerId, NpcId.of("miner"), "Miner");
     }
 
     @Test
-    void skipsRecordingWhenNoTalkTargetsWereActiveBeforeInteraction() {
+    void neitherCreditsTheTalkNorOpensTheMenuWhenTheDialogueWasBlocked() {
         // Arrange
         givenNpc("Miner");
-        when(sessions.isActive(playerId)).thenReturn(false, true);
-        when(conversations.start(any(), any(), any())).thenReturn(true);
+        when(conversations.start(any(), any(), any())).thenReturn(DialogueStartResult.BLOCKED);
 
         // Act
         listener.onNpcClick(event);
 
         // Assert
-        verify(progressRecorder, never()).onNpcTalk(any(), any(), any());
+        verifyNoInteractions(progressRecorder, menus);
     }
 }

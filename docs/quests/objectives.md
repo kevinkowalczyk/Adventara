@@ -271,8 +271,8 @@ wie bei Abgabezielen auf den nächsten noch offenen NPC.
 
 **Unterschied zu `start` und Voraussetzungen (`requires`):** `start: { type: NPC }`
 (intern `TalkToNpcRequirement`) steuert, *wo und wie* eine Quest freigeschaltet und
-angenommen wird. `TALK_TO_NPC` ist dagegen ein *Ziel nach der Annahme*. Die aktiven
-Ziele werden vor dem Öffnen des Dialogs oder Quest-Menüs erfasst; deshalb kann das
+angenommen wird. `TALK_TO_NPC` ist dagegen ein *Ziel nach der Annahme*. Es zählen
+nur Quests, die schon beim Anklicken des NPCs aktiv sind; deshalb kann das
 Gespräch, in dem eine Quest angenommen wird, dieselbe Quest niemals sofort erfüllen.
 
 ## Gegenstände bei einem NPC abgeben

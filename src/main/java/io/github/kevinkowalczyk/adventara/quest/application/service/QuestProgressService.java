@@ -14,10 +14,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
@@ -114,37 +111,9 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     }
 
     @Override
-    public List<NpcTalkTarget> captureNpcTalkTargets(UUID player, NpcId npcId) {
-        Objects.requireNonNull(player, "player");
+    public void onNpcTalk(UUID player, NpcId npcId) {
         Objects.requireNonNull(npcId, "npcId");
-        return questLogs.find(player)
-                .map(questLog -> findOpenTalkTargets(questLog, npcId))
-                .orElseGet(List::of);
-    }
-
-    @Override
-    public void onNpcTalk(UUID player, NpcId npcId, Collection<NpcTalkTarget> capturedTargets) {
-        Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(npcId, "npcId");
-        Objects.requireNonNull(capturedTargets, "capturedTargets");
-        if (capturedTargets.isEmpty()) {
-            return;
-        }
-        recordOnActiveQuests(player, (log, quests) -> log.recordNpcTalk(npcId, capturedTargets, quests));
-    }
-
-    private List<NpcTalkTarget> findOpenTalkTargets(QuestLog questLog, NpcId npcId) {
-        List<NpcTalkTarget> targets = new ArrayList<>();
-        for (Quest quest : activeDefinitions(questLog)) {
-            for (Objective objective : quest.objectives()) {
-                if (objective instanceof TalkToNpcObjective talk
-                        && talk.npcId().equals(npcId)
-                        && questLog.amountOf(quest.id(), talk.key()) < talk.getAmount()) {
-                    targets.add(new NpcTalkTarget(quest.id(), talk.key()));
-                }
-            }
-        }
-        return List.copyOf(targets);
+        recordOnActiveQuests(player, (log, quests) -> log.recordNpcTalk(npcId, quests));
     }
 
     /** Hands the definitions of the log's active quests to one recording call, then commits it. */

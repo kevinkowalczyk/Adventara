@@ -2,7 +2,6 @@ package io.github.kevinkowalczyk.adventara.quest.application.port.inbound;
 
 import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
@@ -10,8 +9,6 @@ import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
-import java.util.Collection;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -53,25 +50,13 @@ public interface QuestProgressRecorder {
     void onLocationVisit(UUID player, WorldPosition position);
 
     /**
-     * Captures the currently active, unfinished {@code TALK_TO_NPC} objectives targeting the given NPC
-     * before a dialogue or fallback quest menu opens.
+     * Counts one conversation for {@code TALK_TO_NPC} objectives of quests that are active right now.
+     * Callers must report it when the conversation opens, before the player can accept a quest in it.
      *
-     * @param player player interacting with the NPC
-     * @param npcId NPC being interacted with
-     * @return immutable snapshot of eligible targets at capture time
+     * @param player player who talks to the NPC
+     * @param npcId NPC the player talks to
      */
-    List<NpcTalkTarget> captureNpcTalkTargets(UUID player, NpcId npcId);
-
-    /**
-     * Records a completed opening of an NPC dialogue or fallback quest menu against the objectives
-     * captured before dispatch. Quests accepted during that interaction are absent from
-     * {@code capturedTargets} and therefore cannot be credited by it.
-     *
-     * @param player player who opened the dialogue or fallback quest menu
-     * @param npcId NPC interacted with
-     * @param capturedTargets snapshot obtained via {@link #captureNpcTalkTargets(UUID, NpcId)}
-     */
-    void onNpcTalk(UUID player, NpcId npcId, Collection<NpcTalkTarget> capturedTargets);
+    void onNpcTalk(UUID player, NpcId npcId);
 
     /**
      * Adds handed-in items to one objective, capped at its required amount.

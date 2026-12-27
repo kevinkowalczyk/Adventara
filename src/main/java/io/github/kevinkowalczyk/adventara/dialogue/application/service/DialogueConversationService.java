@@ -6,6 +6,7 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestInteractionUseCase;
 import io.github.kevinkowalczyk.adventara.shared.application.port.outbound.DomainEventPublisher;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueView;
+import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueStartResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.model.LockResult;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueConditionSource;
 import io.github.kevinkowalczyk.adventara.dialogue.application.port.outbound.DialogueDefinitionSource;
@@ -68,24 +69,24 @@ public class DialogueConversationService
     }
 
     @Override
-    public boolean start(UUID player, NpcId npcId, DialogueInput heldInput) {
+    public DialogueStartResult start(UUID player, NpcId npcId, DialogueInput heldInput) {
         List<Dialogue> candidates = definitions.findByNpcId(npcId);
         if (candidates.isEmpty()) {
-            return false;
+            return DialogueStartResult.NO_DIALOGUE;
         }
         var context = conditions.snapshot(player);
         Dialogue dialogue = selector.select(context, candidates).orElse(null);
         if (dialogue == null) {
-            return false;
+            return DialogueStartResult.NO_DIALOGUE;
         }
         endCurrent(player);
         LockResult lock = movementLock.lock(player);
         if (lock == LockResult.PLAYER_UNAVAILABLE) {
-            return true;
+            return DialogueStartResult.BLOCKED;
         }
         if (lock == LockResult.REFUSED) {
             presenter.cannotStart(player);
-            return true;
+            return DialogueStartResult.BLOCKED;
         }
         DialogueNode visibleStart = selector.visibleNode(context, dialogue.nodes().get(dialogue.start()));
         String speakerName = npcs.displayNameOf(npcId);
@@ -93,7 +94,7 @@ public class DialogueConversationService
                 UUID.randomUUID(), npcId, speakerName, dialogue, visibleStart, heldInput);
         sessions.put(player, session);
         show(player, session);
-        return true;
+        return DialogueStartResult.STARTED;
     }
 
     @Override

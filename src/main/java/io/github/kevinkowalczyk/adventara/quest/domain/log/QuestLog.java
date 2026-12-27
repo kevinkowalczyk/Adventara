@@ -17,7 +17,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.MilestonePolicy;
@@ -380,29 +379,13 @@ public final class QuestLog {
     }
 
     /**
-     * Counts one conversation with an NPC for the {@code TALK_TO_NPC} objectives captured before the
-     * interaction opened. Quests that are not active and objectives absent from {@code captured} are ignored.
+     * Counts one conversation with an NPC for every given quest that is active in this log.
      *
      * @return {@code true} when progress, a milestone or a status changed
      */
-    public synchronized boolean recordNpcTalk(
-            NpcId npcId, Collection<NpcTalkTarget> captured, Collection<Quest> quests
-    ) {
+    public synchronized boolean recordNpcTalk(NpcId npcId, Collection<Quest> quests) {
         Objects.requireNonNull(npcId, "npcId");
-        Objects.requireNonNull(captured, "captured");
-        if (captured.isEmpty()) {
-            return false;
-        }
-        Map<QuestId, Set<ObjectiveKey>> allowedByQuest = new HashMap<>();
-        for (NpcTalkTarget target : captured) {
-            Objects.requireNonNull(target, "target");
-            allowedByQuest.computeIfAbsent(target.questId(), ignored -> new HashSet<>())
-                    .add(target.objectiveKey());
-        }
-        return advanceActive(quests, (quest, tracker) -> {
-            Set<ObjectiveKey> allowedKeys = allowedByQuest.get(quest.id());
-            return allowedKeys != null && tracker.registerNpcTalk(npcId, allowedKeys, quest.objectives());
-        });
+        return advanceActive(quests, (quest, tracker) -> tracker.registerNpcTalk(npcId, quest.objectives()));
     }
 
     /**

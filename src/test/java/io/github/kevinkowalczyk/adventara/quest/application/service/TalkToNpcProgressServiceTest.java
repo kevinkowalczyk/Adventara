@@ -21,7 +21,6 @@ import io.github.kevinkowalczyk.adventara.quest.domain.log.QuestLog;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.QuestId;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.NpcTalkTarget;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.TalkToNpcObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.model.PlayerQuestProgress;
@@ -79,6 +78,7 @@ class TalkToNpcProgressServiceTest {
 
     private Quest councilQuest;
     private DialogueConversationService conversations;
+    private JavaPlugin plugin;
     private NpcListener listener;
 
     @BeforeEach
@@ -105,7 +105,7 @@ class TalkToNpcProgressServiceTest {
 
         conversations = new DialogueConversationService(
                 interactions, dialogueDefinitions, npcs, conditions, presenter, lock, menus, publisher);
-        JavaPlugin plugin = mock(JavaPlugin.class);
+        plugin = mock(JavaPlugin.class);
         Mockito.doReturn("adventara").when(plugin).namespace();
         listener = new NpcListener(plugin, menus, npcs, conversations, conversations, progressService);
     }
@@ -186,10 +186,10 @@ class TalkToNpcProgressServiceTest {
     }
 
     @Nested
-    class CaptureGuard {
+    class Recording {
 
         @Test
-        void ignoresTargetsNotCapturedBeforeOpening() {
+        void creditsOnlyTheNpcTalkedToAndOnlyOnce() {
             // Arrange
             UUID player = UUID.randomUUID();
             QuestLog log = QuestLog.restore(
@@ -197,11 +197,113 @@ class TalkToNpcProgressServiceTest {
                     PlayerQuestProgress.empty(player), List.of());
             logs.store(log);
 
-            // Act: empty capture or mismatched objective key
-            progressService.onNpcTalk(player, BRAM, List.of());
-            progressService.onNpcTalk(player, BRAM, List.of(new NpcTalkTarget(COUNCIL_ID, WARN_ROWAN)));
+            // Act
+            progressService.onNpcTalk(player, BRAM);
+            progressService.onNpcTalk(player, BRAM);
 
             // Assert
+            assertThat(log.amountOf(COUNCIL_ID, WARN_BRAM)).isEqualTo(1);
+            assertThat(log.amountOf(COUNCIL_ID, WARN_ROWAN)).isZero();
+        }
+    }
+
+    /** The interaction in which a quest is accepted must never satisfy that quest. */
+    @Nested
+    class AcceptedDuringTheSameInteraction {
+
+        private final UUID player = UUID.randomUUID();
+        private QuestLog log;
+
+        @BeforeEach
+        void unlockQuest() {
+            log = QuestLog.restore(
+                    new PlayerQuestStatuses(player, Map.of(COUNCIL_ID, QuestStatus.UNLOCKED)),
+                    PlayerQuestProgress.empty(player), List.of());
+            logs.store(log);
+        }
+
+        @Test
+        void jumpHeldDuringTheClickNeitherAcceptsNorCreditsTheQuest() {
+            // Arrange: the very first node offers the quest
+            givenDialogueOfferingTheQuestImmediately();
+            PlayerInteractEntityEvent click = clickEvent(player, "miner");
+            when(click.getPlayer().getCurrentInput().isJump()).thenReturn(true);
+
+            // Act: jump stays pressed after the click
+            listener.onNpcClick(click);
+            conversations.handleInput(player, JUMP);
+
+            // Assert
+            assertThat(log.statusOf(COUNCIL_ID)).contains(QuestStatus.UNLOCKED);
+
+            // Act: only a new press accepts
+            conversations.handleInput(player, NONE);
+            conversations.handleInput(player, JUMP);
+
+            // Assert
+            assertAcceptedWithoutProgress();
+        }
+
+        @Test
+        void questMenuThatAcceptsWhileOpeningDoesNotCreditTheQuest() {
+            // Arrange: the real menu opens a tick later; this one accepts before open() returns
+            NpcListener acceptingListener = new NpcListener(plugin,
+                    (playerId, npcId, npcName) -> acceptQuest(), npcs, conversations, conversations, progressService);
+
+            // Act
+            acceptingListener.onNpcClick(clickEvent(player, "miner"));
+
+            // Assert
+            assertAcceptedWithoutProgress();
+
+            // Act: the next interaction is a conversation after acceptance
+            listener.onNpcClick(clickEvent(player, "miner"));
+
+            // Assert
+            assertThat(log.amountOf(COUNCIL_ID, WARN_BRAM)).isEqualTo(1);
+        }
+
+        @Test
+        void questActivatedByTheProgressOfTheSameConversationIsNotCredited() {
+            // Arrange: finishing the first quest activates the second one, which wants the same NPC
+            QuestId greetId = QuestId.of("greet_bram");
+            Quest greetQuest = Quest.builder()
+                    .id(greetId)
+                    .name("Greet Bram")
+                    .objectives(List.of(new TalkToNpcObjective(ObjectiveKey.of("greet"), "Greet Bram", BRAM)))
+                    .build();
+            when(catalog.getQuest(greetId)).thenReturn(Optional.of(greetQuest));
+            log = QuestLog.restore(
+                    new PlayerQuestStatuses(player, Map.of(
+                            greetId, QuestStatus.ACTIVE, COUNCIL_ID, QuestStatus.UNLOCKED)),
+                    PlayerQuestProgress.empty(player), List.of());
+            logs.store(log);
+            QuestProgressService chainingService = new QuestProgressService(
+                    logs, catalog, event -> log.activate(councilQuest));
+            NpcListener chainingListener = new NpcListener(
+                    plugin, menus, npcs, conversations, conversations, chainingService);
+
+            // Act
+            chainingListener.onNpcClick(clickEvent(player, "miner"));
+
+            // Assert
+            assertThat(log.statusOf(greetId)).contains(QuestStatus.READY);
+            assertAcceptedWithoutProgress();
+        }
+
+        private void givenDialogueOfferingTheQuestImmediately() {
+            dialogueDefinitions.put(BRAM, new Dialogue(DialogueId.of("bram_offer"), "start", Map.of(
+                    "start", new DialogueNode("Need help?", List.of(
+                            new DialogueChoice("Accept", null, COUNCIL_ID, DialogueAction.ACCEPT_QUEST))))));
+        }
+
+        private void acceptQuest() {
+            assertThat(log.activate(councilQuest)).isTrue();
+            log.pullEvents();
+        }
+
+        private void assertAcceptedWithoutProgress() {
+            assertThat(log.statusOf(COUNCIL_ID)).contains(QuestStatus.ACTIVE);
             assertThat(log.amountOf(COUNCIL_ID, WARN_BRAM)).isZero();
             assertThat(log.amountOf(COUNCIL_ID, WARN_ROWAN)).isZero();
         }

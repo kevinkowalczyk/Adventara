@@ -4,7 +4,7 @@
 
 ## NPC click boundary
 
-`NpcListener` reads the NPC ID from the clicked entity's persistent data container. For a configured NPC and a main-hand interaction, it first asks `DialogueConversationUseCase` to start a conversation, passing the keys held at the click (`Player.getCurrentInput()`). If no dialogue is available, it opens the existing NPC quest menu. An active session blocks another NPC interaction from starting a second conversation.
+`NpcListener` reads the NPC ID from the clicked entity's persistent data container. For a configured NPC and a main-hand interaction, it first asks `DialogueConversationUseCase` to start a conversation, passing the keys held at the click (`Player.getCurrentInput()`). The result is `STARTED`, `BLOCKED` (nothing opened) or `NO_DIALOGUE`, in which case it opens the existing NPC quest menu. For `STARTED` and `NO_DIALOGUE` it reports the talk to `QuestProgressRecorder` within the click, before the player can accept a quest in the interaction. An active session blocks another NPC interaction from starting a second conversation.
 
 ## Per-player session
 

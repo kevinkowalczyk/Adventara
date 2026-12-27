@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Predicate;
 
 @RequiredArgsConstructor
@@ -125,15 +124,11 @@ public class QuestProgress {
         return changed;
     }
 
-    /** Advances each captured talk objective for the interacted NPC exactly once. */
-    public synchronized boolean registerNpcTalk(
-            NpcId npcId, Set<ObjectiveKey> allowedKeys, List<Objective> objectives
-    ) {
+    /** Advances each objective asking for a conversation with the NPC. */
+    public synchronized boolean registerNpcTalk(NpcId npcId, List<Objective> objectives) {
         Objects.requireNonNull(npcId, "npcId");
-        Objects.requireNonNull(allowedKeys, "allowedKeys");
         return advanceMatching(objectives, objective -> objective instanceof TalkToNpcObjective talk
-                && talk.npcId().equals(npcId)
-                && allowedKeys.contains(talk.key()));
+                && talk.npcId().equals(npcId));
     }
 
     /** Visits each objective once and caps matching progress at the required amount. */

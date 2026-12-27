@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.dialogue.application.port.inbound;
 
+import io.github.kevinkowalczyk.adventara.dialogue.application.model.DialogueStartResult;
 import io.github.kevinkowalczyk.adventara.dialogue.domain.session.DialogueInput;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import java.util.UUID;
@@ -12,11 +13,10 @@ public interface DialogueConversationUseCase {
      * @param player player who talks to the NPC
      * @param npcId NPC to talk to
      * @param heldInput keys held right now; they trigger nothing until released and pressed again
-     * @return false when the NPC has no available dialogue, so the caller can open the quest menu;
-     *         true when the interaction was handled, including when the player is unavailable or
-     *         cannot be locked
+     * @return whether the conversation started, was blocked or no dialogue is available. Starting only
+     *         shows the first node: choices, such as accepting a quest, need a later {@link #handleInput}
      */
-    boolean start(UUID player, NpcId npcId, DialogueInput heldInput);
+    DialogueStartResult start(UUID player, NpcId npcId, DialogueInput heldInput);
 
     /**
      * Applies newly pressed keys to the running conversation; ignored without a locked session.
