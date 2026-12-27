@@ -353,6 +353,17 @@ public final class QuestLog {
     }
 
     /**
+     * Counts one arrival at a position for every given quest that is active in this log.
+     *
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean recordLocationVisit(WorldPosition position, Collection<Quest> quests) {
+        Objects.requireNonNull(position, "position");
+        return advanceActive(quests, (quest, tracker) ->
+                tracker.registerLocationVisit(position, quest.objectives()));
+    }
+
+    /**
      * Counts crafted items for every given quest that is active in this log, capped at each matching
      * objective's required amount. Non-positive amounts are ignored.
      *

@@ -50,6 +50,9 @@ public class ObjectiveSourceRule implements QuestValidationRule {
                         problems.constant(path + ".target", StructureType.class, target);
                     }
                 }
+                case VISIT_LOCATION -> {
+                    // The referenced area is validated by AreaReferenceRule.
+                }
                 case CRAFT_ITEM -> checkItem(path + ".item", objective.getItem(), problems);
                 case DELIVERY -> {
                     // The item of a delivery is no gameplay source.

@@ -39,6 +39,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
@@ -239,6 +240,8 @@ class CampaignGuidanceQueryServiceTest {
                             new EntityKillObjective(ObjectiveKey.of("spiders"), "Hunt spiders",
                                     new EnemyKey("minecraft:spider"), 4,
                                     Optional.of(new QuestArea("forest", 12.5, -9, 20))),
+                            new VisitLocationObjective(ObjectiveKey.of("tower"), "Scout tower",
+                                    new QuestArea("world", 120, -340, 15, Optional.of("Old Watchtower"))),
                             new BlockObjective(ObjectiveKey.of("logs"), "Gather logs", BlockKey.minecraft("oak_log"), 8)))
                     .build());
             fixture.quests.definitions.put(QuestId.of("offer"), quest("offer", "Offer", Availability.DEFAULT));
@@ -257,7 +260,9 @@ class CampaignGuidanceQueryServiceTest {
             assertThat(hunt.objectives().getFirst().area())
                     .contains(new GuidanceLocation("forest", 12.5, 0, -9));
             assertThat(hunt.objectives().getFirst().current()).isEqualTo(2);
-            assertThat(hunt.objectives().get(1).area()).isEmpty();
+            assertThat(hunt.objectives().get(1).area())
+                    .contains(new GuidanceLocation("world", 120, 0, -340));
+            assertThat(hunt.objectives().get(2).area()).isEmpty();
             assertThat(result.steps().get(1).contact().orElseThrow().location())
                     .contains(new GuidanceLocation("village", 42, 65, -31));
         }

@@ -81,7 +81,7 @@ Eine Schritt-für-Schritt-Anleitung steht unter
 | Ziele der Quest                                     | abgeleitete Kategorie |
 |-----------------------------------------------------|-----------------------|
 | nur `ENTITY_KILL` und/oder `COMPLETE_ENCOUNTER`     | `FIGHTING`            |
-| nur `DISCOVER_STRUCTURE`                            | `EXPLORATION`         |
+| nur `DISCOVER_STRUCTURE` und/oder `VISIT_LOCATION`  | `EXPLORATION`         |
 | nur `BLOCK_BREAK`, `CRAFT_ITEM` und/oder `DELIVERY` | `FARMING`             |
 
 Passen die Ziele zu verschiedenen Kategorien, etwa Abbauen und Kämpfen, musst du

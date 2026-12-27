@@ -27,8 +27,16 @@ import io.github.kevinkowalczyk.adventara.campaign.application.model.NpcQuestOff
 import io.github.kevinkowalczyk.adventara.campaign.application.port.inbound.NpcQuestOfferQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Availability;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
-import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestProgressQuery;
 import io.github.kevinkowalczyk.adventara.quest.application.port.inbound.QuestCatalogQuery;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
@@ -330,11 +338,20 @@ public class CampaignGuidanceQueryService implements CampaignGuidanceQuery {
 
     /** Copies an area's horizontal center into a guidance location; QuestArea has no Y value. */
     private Optional<GuidanceLocation> objectiveArea(Objective objective) {
-        if (!(objective instanceof EntityKillObjective killObjective)) {
-            return Optional.empty();
-        }
-        return killObjective.area().map(area -> new GuidanceLocation(
-                area.worldName(), area.centerX(), 0, area.centerZ()));
+        return switch (objective) {
+            case EntityKillObjective kill -> kill.area().map(CampaignGuidanceQueryService::areaLocation);
+            case VisitLocationObjective visit -> Optional.of(areaLocation(visit.area()));
+            case BlockObjective ignored -> Optional.empty();
+            case BlockTagObjective ignored -> Optional.empty();
+            case EncounterObjective ignored -> Optional.empty();
+            case StructureObjective ignored -> Optional.empty();
+            case DeliveryObjective ignored -> Optional.empty();
+            case CraftItemObjective ignored -> Optional.empty();
+        };
+    }
+
+    private static GuidanceLocation areaLocation(QuestArea area) {
+        return new GuidanceLocation(area.worldName(), area.centerX(), 0, area.centerZ());
     }
 
     /** Copies the selected quest fields into an immutable guidance step. */

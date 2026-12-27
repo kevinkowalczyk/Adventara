@@ -602,7 +602,8 @@ class ConcreteObjectiveDefinitionTest {
             var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives.stone.area' is only supported for ENTITY_KILL");
+            assertThat(errors).containsExactly(
+                    "'objectives.stone.area' is only supported for ENTITY_KILL and VISIT_LOCATION");
         }
 
         @Test
@@ -620,7 +621,7 @@ class ConcreteObjectiveDefinitionTest {
             var errors = validate(areaRule, config);
 
             // Assert
-            assertThat(errors).containsExactly("'objectives.pickaxes.area' is only supported for ENTITY_KILL");
+            assertThat(errors).containsExactly("'objectives.pickaxes.area' is only supported for ENTITY_KILL and VISIT_LOCATION");
         }
     }
 

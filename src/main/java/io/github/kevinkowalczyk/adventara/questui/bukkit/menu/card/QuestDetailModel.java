@@ -22,6 +22,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKil
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import io.github.kevinkowalczyk.adventara.quest.rewards.domain.RewardItem;
 import java.math.BigDecimal;
@@ -38,6 +39,7 @@ public final class QuestDetailModel {
     static final String CRAFT_FALLBACK_ICON = "minecraft:crafting_table";
     static final String STRUCTURE_ICON = "minecraft:filled_map";
     static final String ENCOUNTER_ICON = "minecraft:iron_sword";
+    static final String VISIT_ICON = "minecraft:compass";
     static final String KILL_FALLBACK_ICON = "minecraft:iron_sword";
     static final String BLOCK_FALLBACK_ICON = "minecraft:grass_block";
     static final String XP_ICON = "minecraft:experience_bottle";
@@ -140,6 +142,11 @@ public final class QuestDetailModel {
                 icon = ENCOUNTER_ICON;
                 fallback = ENCOUNTER_ICON;
                 details.add("Encounter: " + QuestMenuTexts.keyLabel(encounter.encounterId().value()));
+            }
+            case VisitLocationObjective visit -> {
+                icon = VISIT_ICON;
+                fallback = VISIT_ICON;
+                details.addAll(areaLines(visit.area()));
             }
             case CraftItemObjective craft -> {
                 icon = craft.item().namespacedKey();

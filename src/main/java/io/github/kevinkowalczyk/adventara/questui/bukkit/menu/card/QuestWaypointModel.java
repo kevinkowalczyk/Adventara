@@ -5,9 +5,16 @@ import io.github.kevinkowalczyk.adventara.campaign.application.model.GuidanceLoc
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcDefinition;
 import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.CraftItemObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.status.enums.QuestStatus;
 import java.util.Map;
 import java.util.Optional;
@@ -31,23 +38,33 @@ public final class QuestWaypointModel {
             if (progress.getOrDefault(objective.getKey(), 0) >= objective.getAmount()) {
                 continue;
             }
-            if (objective instanceof EntityKillObjective kill && kill.area().isPresent()) {
-                var area = kill.area().orElseThrow();
-                return Optional.of(new Waypoint(
-                        new GuidanceLocation(area.worldName(), area.centerX(), 0, area.centerZ()),
-                        area.displayName().orElse(objective.getTitle())));
-            }
-            if (objective instanceof DeliveryObjective delivery) {
-                Optional<NpcDefinition> npc = npcs.apply(delivery.npcId());
-                if (npc.isPresent()) {
-                    NpcDefinition contact = npc.orElseThrow();
-                    String label = contact.displayName() == null || contact.displayName().isBlank()
-                            ? contact.id().value() : contact.displayName();
-                    return Optional.of(new Waypoint(new GuidanceLocation(contact.world(),
-                            contact.x(), contact.y(), contact.z()), label));
-                }
+            Optional<Waypoint> waypoint = switch (objective) {
+                case EntityKillObjective kill -> kill.area()
+                        .map(area -> areaWaypoint(area, objective.getTitle()));
+                case VisitLocationObjective visit -> Optional.of(areaWaypoint(visit.area(), visit.getTitle()));
+                case DeliveryObjective delivery -> npcs.apply(delivery.npcId()).map(QuestWaypointModel::npcWaypoint);
+                case BlockObjective ignored -> Optional.empty();
+                case BlockTagObjective ignored -> Optional.empty();
+                case EncounterObjective ignored -> Optional.empty();
+                case CraftItemObjective ignored -> Optional.empty();
+                case StructureObjective ignored -> Optional.empty();
+            };
+            if (waypoint.isPresent()) {
+                return waypoint;
             }
         }
         return Optional.empty();
+    }
+
+    private static Waypoint areaWaypoint(QuestArea area, String fallbackLabel) {
+        return new Waypoint(
+                new GuidanceLocation(area.worldName(), area.centerX(), 0, area.centerZ()),
+                area.displayName().orElse(fallbackLabel));
+    }
+
+    private static Waypoint npcWaypoint(NpcDefinition contact) {
+        String label = contact.displayName() == null || contact.displayName().isBlank()
+                ? contact.id().value() : contact.displayName();
+        return new Waypoint(new GuidanceLocation(contact.world(), contact.x(), contact.y(), contact.z()), label);
     }
 }

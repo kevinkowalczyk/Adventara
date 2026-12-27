@@ -43,6 +43,12 @@ public interface QuestProgressRecorder {
     void onEncounterCompleted(UUID player, EncounterId encounterId);
 
     /**
+     * @param player player who arrived at the position
+     * @param position reached world and horizontal coordinates
+     */
+    void onLocationVisit(UUID player, WorldPosition position);
+
+    /**
      * Adds handed-in items to one objective, capped at its required amount.
      *
      * @param amount positive increment; non-positive amounts are ignored

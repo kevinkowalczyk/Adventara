@@ -10,6 +10,7 @@ Mit dem Pflichtfeld `type` legst du fest, welche Aktion zählt:
 | `ENTITY_KILL` | einen bestimmten Minecraft-Gegnertyp besiegen |
 | `COMPLETE_ENCOUNTER` | einen konfigurierten Encounter erfolgreich abschließen |
 | `DISCOVER_STRUCTURE` | eine unterstützte Struktur entdecken |
+| `VISIT_LOCATION` | ein benanntes Gebiet aus `areas.yml` erreichen |
 | `DELIVERY` | Gegenstände bei einem NPC abgeben |
 | `CRAFT_ITEM` | Gegenstände selbst herstellen |
 
@@ -144,8 +145,8 @@ zusätzlich `Location: Oakwood Village`. Ohne Namen werden Welt, Mittelpunkt und
 Radius angezeigt. Ohne `area` zählt der Gegnertyp überall, und das Journal enthält
 keinen zusätzlichen Ortshinweis.
 
-`area` ist ausschließlich bei `ENTITY_KILL` erlaubt und nennt immer eine ID; ein Gebiet
-direkt in der Quest gibt es nicht.
+`area` ist bei `ENTITY_KILL` und `VISIT_LOCATION` erlaubt und nennt immer eine ID;
+ein Gebiet direkt in der Quest gibt es nicht.
 
 ## Einen Encounter erfolgreich abschließen
 
@@ -187,6 +188,52 @@ objectives:
 Derzeit unterstützt Adventara `VILLAGE` und `ANCIENT_CITY`. Diese Strukturtypen
 werden in Großbuchstaben geschrieben. Eine konkrete Struktur zählt pro Spieler
 nur bei ihrer ersten Entdeckung; ein erneuter Besuch erhöht den Zähler nicht.
+
+## Einen bestimmten Ort erreichen
+
+Mit `VISIT_LOCATION` lässt sich ein selbst gebauter Ort ohne Vanilla-Struktur als
+Ziel nutzen. Lege das Gebiet zuerst in [`areas.yml`](./areas.md) an:
+
+```yaml
+areas:
+  old_watchtower:
+    name: Old Watchtower
+    world: world
+    center:
+      x: 120
+      z: -340
+    radius: 20
+```
+
+Danach verweist die Quest auf diese ID:
+
+```yaml
+id: scout_the_watchtower
+name: Scout the Old Watchtower
+description: Reach the ruined watchtower above the road.
+
+objectives:
+  reach_the_watchtower:
+    title: Scout the Old Watchtower
+    type: VISIT_LOCATION
+    area: old_watchtower
+
+rewards:
+  money: 15
+```
+
+`area` ist hier Pflicht; `target`, `tag`, `npc` und `item` sind nicht erlaubt.
+`amount` ist ohne Angabe `1` und darf nur `1` sein.
+
+Das Ziel zählt einmalig bei Ankunft im horizontalen Kreis (einschließlich Rand,
+Höhe wird ignoriert). Eine andere Welt zählt nie. Neben normaler Bewegung werden
+auch Teleports, Portale, Weltwechsel, Respawn, eine Aktivierung innerhalb des
+Gebiets sowie der Login bei bereits aktiver Quest geprüft. Ein erneutes Betreten
+zählt nicht erneut.
+
+Im Journal zeigt das Ziel das Gebiet an (mit `Location: Old Watchtower`, wenn
+ein `name` gesetzt ist) und bietet über die Wegführung eine Route zum Mittelpunkt.
+Auch die Kampagnenübersicht führt zu diesem Ort.
 
 ## Gegenstände bei einem NPC abgeben
 
@@ -273,7 +320,7 @@ die dritte Spitzhacke setzt die Quest auf `READY`.
 
 ## Mehrere Ziele und gültige Konfigurationen
 
-Alle sechs Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
+Alle sieben Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
 wird erst fertig, wenn alle ihre erforderliche Anzahl erreicht haben.
 Jeder Key darf innerhalb der Quest nur einmal vorkommen. Ohne Gebiet darf dieselbe
 Kombination aus Aktion und Ziel, Tag, Encounter beziehungsweise hergestelltem

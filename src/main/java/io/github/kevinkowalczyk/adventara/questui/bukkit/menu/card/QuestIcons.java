@@ -9,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryO
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.StructureObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.VisitLocationObjective;
 
 /** Chooses a quest card's icon from its first objective, falling back to its type. */
 final class QuestIcons {
@@ -28,6 +29,7 @@ final class QuestIcons {
             case EntityKillObjective kill -> kill.target().namespacedKey() + "_spawn_egg";
             case DeliveryObjective delivery -> "minecraft:" + delivery.item();
             case EncounterObjective ignored -> QuestDetailModel.ENCOUNTER_ICON;
+            case VisitLocationObjective ignored -> QuestDetailModel.VISIT_ICON;
             case CraftItemObjective craft -> craft.item().namespacedKey();
         };
     }
