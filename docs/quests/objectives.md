@@ -241,6 +241,10 @@ Ergebnisfeld der Werkbank oder des eigenen Crafting-Felds:
 - Vorschauen (`PrepareItemCraftEvent`), abgebrochene Events, volle Hände am
   Cursor, belegte Zielslots und automatische Crafter-Blöcke zählen nicht.
   Inventaränderungen werden nicht zusätzlich gezählt.
+- Hat ein konfiguriertes Item nach dem Serverstart kein Crafting-Rezept
+  (Rezepte aus Öfen, Schmelzöfen, Räucheröfen, Lagerfeuern, Steinsägen oder
+  Schmiedetischen lösen kein Crafting-Event aus), gibt Adventara eine Warnung
+  in der Konsole aus und startet trotzdem.
 
 ### Beispiel: Werkzeugauftrag für Bram
 

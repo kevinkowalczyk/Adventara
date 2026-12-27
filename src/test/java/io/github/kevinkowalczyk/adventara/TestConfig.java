@@ -29,6 +29,7 @@ import io.github.kevinkowalczyk.adventara.notification.application.port.outbound
 import io.github.kevinkowalczyk.adventara.notification.application.port.inbound.NotificationCoordinator;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.GameplaySourceCatalog;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.QuestDefinitionSynchronizer;
+import io.github.kevinkowalczyk.adventara.quest.application.port.outbound.CraftableItemCatalog;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.model.RewardDeliveryResult;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.EconomyRewardPort;
 import io.github.kevinkowalczyk.adventara.quest.rewards.application.port.outbound.InventoryRewardPort;
@@ -145,6 +146,11 @@ public class TestConfig {
     @Bean
     public RewardItemTypeCatalog rewardItemTypeCatalog() {
         return TestRewardItemTypeCatalog.vanilla();
+    }
+
+    @Bean
+    public CraftableItemCatalog craftableItemCatalog() {
+        return item -> true;
     }
 
     @Bean
