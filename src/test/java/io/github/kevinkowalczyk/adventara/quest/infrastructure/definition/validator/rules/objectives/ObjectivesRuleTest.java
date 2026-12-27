@@ -164,6 +164,91 @@ class ObjectivesRuleTest {
     }
 
     @Nested
+    class CompleteEncounter {
+
+        @Test
+        void withEncounterAndDefaultAmountIsValid() {
+            // Arrange
+            testObjective.setType(ObjectiveType.COMPLETE_ENCOUNTER);
+            testObjective.setTarget(null);
+            testObjective.setEncounter("morwens_end");
+            testObjective.setAmount(null);
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).isEmpty();
+        }
+
+        @Test
+        void withoutEncounterOrWithBlankEncounterReportsEncounter() {
+            // Arrange
+            testObjective.setType(ObjectiveType.COMPLETE_ENCOUNTER);
+            testObjective.setTarget(null);
+            testObjective.setEncounter("   ");
+            testObjective.setAmount(1);
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly("'objectives.key.encounter' must not be blank");
+        }
+
+        @Test
+        void rejectsAmountGreaterThanOne() {
+            // Arrange
+            testObjective.setType(ObjectiveType.COMPLETE_ENCOUNTER);
+            testObjective.setTarget(null);
+            testObjective.setEncounter("morwens_end");
+            testObjective.setAmount(2);
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly("'objectives.key.amount' must be 1 for COMPLETE_ENCOUNTER");
+        }
+
+        @Test
+        void rejectsTargetTagNpcAndItem() {
+            // Arrange
+            testObjective.setType(ObjectiveType.COMPLETE_ENCOUNTER);
+            testObjective.setTarget("minecraft:zombie");
+            testObjective.setTag("minecraft:logs");
+            testObjective.setNpc("watchman");
+            testObjective.setItem("oak_log");
+            testObjective.setEncounter("morwens_end");
+            testObjective.setAmount(1);
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactlyInAnyOrder(
+                    "'objectives.key.target' must not be set for COMPLETE_ENCOUNTER",
+                    "'objectives.key.tag' must not be set for COMPLETE_ENCOUNTER",
+                    "'objectives.key.npc' must not be set for COMPLETE_ENCOUNTER",
+                    "'objectives.key.item' must not be set for COMPLETE_ENCOUNTER");
+        }
+
+        @Test
+        void rejectsEncounterOnOtherObjectiveTypes() {
+            // Arrange
+            testObjective.setType(ObjectiveType.ENTITY_KILL);
+            testObjective.setTarget("minecraft:zombie");
+            testObjective.setEncounter("morwens_end");
+
+            // Act
+            List<String> errors = validate();
+
+            // Assert
+            assertThat(errors).containsExactly("'objectives.key.encounter' must not be set for ENTITY_KILL");
+        }
+    }
+
+    @Nested
     class ObjectiveFields {
 
         @Test

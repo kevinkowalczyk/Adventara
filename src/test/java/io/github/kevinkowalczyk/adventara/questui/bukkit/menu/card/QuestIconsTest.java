@@ -2,12 +2,14 @@ package io.github.kevinkowalczyk.adventara.questui.bukkit.menu.card;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.enums.QuestType;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.Quest;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
@@ -59,6 +61,19 @@ class QuestIconsTest {
             // Assert
             assertThat(iconKey).isEqualTo("minecraft:zombie_spawn_egg");
             assertThat(fallbackKey).isEqualTo("minecraft:iron_sword");
+        }
+
+        @Test
+        void representsEncounterCompletionWithASword() {
+            // Arrange
+            Quest quest = questWithObjectives(new EncounterObjective(
+                    ObjectiveKey.of("win"), "Win the Battle", EncounterId.of("morwens_end")));
+
+            // Act
+            String iconKey = QuestIcons.iconKey(quest);
+
+            // Assert
+            assertThat(iconKey).isEqualTo("minecraft:iron_sword");
         }
 
         @Test

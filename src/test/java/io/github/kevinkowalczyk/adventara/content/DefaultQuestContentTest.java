@@ -33,7 +33,9 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.QuestValidator;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.EncounterObjectiveRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
@@ -64,6 +66,9 @@ class DefaultQuestContentTest {
                     new ObjectivesRule(), new AreaReferenceRule(),
                     new ObjectiveSourceRule(TestGameplaySourceCatalog.vanilla()),
                     new ObjectivesUniqueTargetRule(), new DeliveryNpcRule(),
+                    new EncounterObjectiveRule(() -> content.encounters.stream()
+                            .map(encounter -> EncounterId.of(encounter.getId()))
+                            .collect(Collectors.toUnmodifiableSet())),
                     new CategoryRule(), new StartRule(), new RequiresRule(),
                     new RewardsRule()));
             var encounters = new EncounterValidator(List.of(new EncounterFieldsRule(),

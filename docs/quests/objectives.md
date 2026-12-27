@@ -8,6 +8,7 @@ Mit dem Pflichtfeld `type` legst du fest, welche Aktion zählt:
 | --- | --- |
 | `BLOCK_BREAK` | einen bestimmten Block oder Blöcke einer Tag-Gruppe abbauen |
 | `ENTITY_KILL` | einen bestimmten Minecraft-Gegnertyp besiegen |
+| `COMPLETE_ENCOUNTER` | einen konfigurierten Encounter erfolgreich abschließen |
 | `DISCOVER_STRUCTURE` | eine unterstützte Struktur entdecken |
 | `DELIVERY` | Gegenstände bei einem NPC abgeben |
 
@@ -145,6 +146,32 @@ keinen zusätzlichen Ortshinweis.
 `area` ist ausschließlich bei `ENTITY_KILL` erlaubt und nennt immer eine ID; ein Gebiet
 direkt in der Quest gibt es nicht.
 
+## Einen Encounter erfolgreich abschließen
+
+```yaml
+id: ruins_victory
+name: Victory at the Ruins
+description: Win the battle at the ruins.
+
+objectives:
+  win_the_fight:
+    title: Win the Battle at the Ruins
+    type: COMPLETE_ENCOUNTER
+    encounter: morwens_end
+
+rewards:
+  money: 50
+```
+
+`encounter` verweist auf eine Encounter-ID aus dem Ordner `encounters/`.
+`amount` darf nur `1` sein und kann weggelassen werden. Felder wie `target`, `tag`,
+`npc`, `item` oder `area` sind bei diesem Typ nicht erlaubt.
+
+Entscheidend ist ein Kampf, der während der aktiven Quest mit dem Ergebnis
+`COMPLETED` endet. Ein früherer Sieg, ein fehlgeschlagener Versuch oder ein
+anderer Encounter geben keinen Fortschritt. Ein erneuter Sieg nach einem früheren
+Abschluss desselben Encounters zählt jedoch für die aktive Quest.
+
 ## Strukturen entdecken
 
 ```yaml
@@ -184,10 +211,11 @@ werden nicht abgezogen. Siehe auch die [Delivery-Anleitung](../guides/delivery-q
 
 ## Mehrere Ziele und gültige Konfigurationen
 
-Alle vier Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
+Alle fünf Objective-Typen lassen sich in einer Quest kombinieren. Die Quest
 wird erst fertig, wenn alle ihre erforderliche Anzahl erreicht haben.
 Jeder Key darf innerhalb der Quest nur einmal vorkommen. Ohne Gebiet darf dieselbe
-Kombination aus Aktion und Ziel beziehungsweise Tag nicht doppelt vorkommen.
+Kombination aus Aktion und Ziel beziehungsweise Tag sowie derselbe Encounter nicht
+doppelt vorkommen.
 
 Mehrere Kill-Ziele mit eigenen Gebieten sind erlaubt. Liegt ein Gegner in zwei
 passenden Gebieten, zählt seine Tötung für beide Ziele jeweils einmal. Ein

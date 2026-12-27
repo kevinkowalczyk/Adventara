@@ -30,22 +30,43 @@ public class ObjectivesUniqueTargetRule implements QuestValidationRule {
                     .filter(ObjectivesUniqueTargetRule::isUnrestricted)
                     .filter(other -> identity.equals(identity(other)))
                     .count();
-            boolean hasTarget = objective.getTarget() != null;
-            problems.check(occurrences == 1, path + (hasTarget ? ".target" : ".tag"),
-                    "is used by more than one objective: " + (hasTarget ? objective.getTarget() : objective.getTag()));
+            String field = fieldOf(objective);
+            String value = valueOf(objective);
+            problems.check(occurrences == 1, path + "." + field,
+                    "is used by more than one objective: " + value);
         });
     }
 
     private static boolean isUnrestricted(ObjectiveConfig objective) {
-        return objective.getType() != ObjectiveType.DELIVERY && objective.getArea() == null
-                && (objective.getTarget() != null || objective.getTag() != null);
+        if (objective.getType() == ObjectiveType.DELIVERY || objective.getArea() != null) {
+            return false;
+        }
+        if (objective.getType() == ObjectiveType.COMPLETE_ENCOUNTER) {
+            return objective.getEncounter() != null;
+        }
+        return objective.getTarget() != null || objective.getTag() != null;
+    }
+
+    private static String fieldOf(ObjectiveConfig objective) {
+        if (objective.getType() == ObjectiveType.COMPLETE_ENCOUNTER) {
+            return "encounter";
+        }
+        return objective.getTarget() != null ? "target" : "tag";
+    }
+
+    private static String valueOf(ObjectiveConfig objective) {
+        if (objective.getType() == ObjectiveType.COMPLETE_ENCOUNTER) {
+            return objective.getEncounter();
+        }
+        return objective.getTarget() != null ? objective.getTarget() : objective.getTag();
     }
 
     /** Separates actions and distinguishes exact keys from tag membership. */
     private static TargetIdentity identity(ObjectiveConfig objective) {
-        return new TargetIdentity(objective.getType(), objective.getTarget(), objective.getTag());
+        return new TargetIdentity(
+                objective.getType(), objective.getTarget(), objective.getTag(), objective.getEncounter());
     }
 
-    private record TargetIdentity(ObjectiveType type, String target, String tag) {
+    private record TargetIdentity(ObjectiveType type, String target, String tag, String encounter) {
     }
 }

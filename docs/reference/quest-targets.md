@@ -9,6 +9,7 @@ der ausdrücklich angegebene `type` des einzelnen Objectives.
 | `BLOCK_BREAK` | `target` mit einem Blockschlüssel | `minecraft:stone` |
 | `BLOCK_BREAK` | alternativ `tag` mit einem Block-Tag | `minecraft:logs` |
 | `ENTITY_KILL` | `target` mit einem lebenden Entity-Typ | `minecraft:zombie` |
+| `COMPLETE_ENCOUNTER` | `encounter` mit einer Encounter-ID | `morwens_end` |
 | `DISCOVER_STRUCTURE` | `target` mit einem unterstützten Strukturtyp | `VILLAGE` |
 | `DELIVERY` | `npc` und `item` | `miner` und `oak_log` |
 

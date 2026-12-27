@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.parser;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
@@ -8,6 +9,7 @@ import io.github.kevinkowalczyk.adventara.npc.domain.model.NpcId;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.Objective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
@@ -38,6 +40,8 @@ public class ObjectiveFactory {
                     StructureType.valueOf(config.getTarget()), config.getAmount());
             case DELIVERY -> new DeliveryObjective(ObjectiveKey.of(key), config.getTitle(),
                     NpcId.of(config.getNpc()), NamespacedKeys.unqualified(config.getItem()), config.getAmount());
+            case COMPLETE_ENCOUNTER -> new EncounterObjective(ObjectiveKey.of(key), config.getTitle(),
+                    EncounterId.of(config.getEncounter()), config.getAmount());
         };
     }
 

@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import io.github.kevinkowalczyk.adventara.bukkit.gui.guidance.SidebarPresence;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.ItemKey;
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockKey;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockTagKey;
@@ -27,6 +28,7 @@ import io.github.kevinkowalczyk.adventara.quest.domain.model.Reward;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.BlockTagObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.DeliveryObjective;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.QuestArea;
@@ -192,6 +194,8 @@ class QuestDetailModelTest {
             var coalOre = QuestDetailModel.objective(view, new BlockTagObjective(ObjectiveKey.of("c"), "Mine", new BlockTagKey("minecraft:coal_ores"), 12));
             var structure = QuestDetailModel.objective(view, new StructureObjective(ObjectiveKey.of("s"), "Find", StructureType.values()[0], 1));
             var delivery = QuestDetailModel.objective(view, new DeliveryObjective(ObjectiveKey.of("d"), "Bring logs", NpcId.of("farmer"), "oak_log", 12));
+            var encounter = QuestDetailModel.objective(view,
+                    new EncounterObjective(ObjectiveKey.of("e"), "Win the battle", EncounterId.of("morwens_end")));
 
             // Assert
             assertThat(block)
@@ -207,6 +211,10 @@ class QuestDetailModelTest {
             assertThat(delivery)
                     .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::details)
                     .containsExactly("minecraft:chest", List.of("Deliver: 12 Oak Log", "To: Farmer Elin"));
+            assertThat(encounter)
+                    .extracting(ObjectiveEntry::iconKey, ObjectiveEntry::fallbackIconKey, ObjectiveEntry::details)
+                    .containsExactly("minecraft:iron_sword", "minecraft:iron_sword",
+                            List.of("Encounter: Morwens End"));
         }
 
         @Test

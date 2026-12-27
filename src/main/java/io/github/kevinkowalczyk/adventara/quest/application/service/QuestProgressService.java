@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.application.service;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
@@ -84,6 +85,12 @@ public class QuestProgressService implements QuestProgressQuery, QuestProgressRe
     public void onStructureDiscovery(UUID player, StructureType structure) {
         Objects.requireNonNull(structure, "structure");
         recordOnActiveQuests(player, (log, quests) -> log.recordStructureDiscovery(structure, quests));
+    }
+
+    @Override
+    public void onEncounterCompleted(UUID player, EncounterId encounterId) {
+        Objects.requireNonNull(encounterId, "encounterId");
+        recordOnActiveQuests(player, (log, quests) -> log.recordEncounterCompletion(encounterId, quests));
     }
 
     /** Hands the definitions of the log's active quests to one recording call, then commits it. */

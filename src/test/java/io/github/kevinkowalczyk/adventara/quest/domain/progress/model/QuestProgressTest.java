@@ -2,8 +2,10 @@ package io.github.kevinkowalczyk.adventara.quest.domain.progress.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
 import io.github.kevinkowalczyk.adventara.shared.domain.model.WorldPosition;
+import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EncounterObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.EntityKillObjective;
 import io.github.kevinkowalczyk.adventara.quest.domain.model.objective.ObjectiveKey;
 import io.github.kevinkowalczyk.adventara.quest.domain.progress.milestone.QuestProgressMileStone;
@@ -35,6 +37,30 @@ class QuestProgressTest {
             // Assert
             assertThat(changed).isTrue();
             assertThat(progress.getProgress(ObjectiveKey.of("kill"))).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    class RegisterEncounterCompletion {
+
+        private final EncounterObjective win =
+                new EncounterObjective(ObjectiveKey.of("win"), "Win", EncounterId.of("morwens_end"));
+
+        @Test
+        void advancesMatchingObjectiveOnceAndIgnoresUnrelatedEncounters() {
+            // Arrange
+            var progress = new QuestProgress(new HashMap<>(Map.of(ObjectiveKey.of("win"), 0)), new HashMap<>());
+
+            // Act
+            boolean unrelated = progress.registerEncounterCompletion(EncounterId.of("other"), List.of(win));
+            boolean matched = progress.registerEncounterCompletion(EncounterId.of("morwens_end"), List.of(win));
+            boolean repeated = progress.registerEncounterCompletion(EncounterId.of("morwens_end"), List.of(win));
+
+            // Assert
+            assertThat(unrelated).isFalse();
+            assertThat(matched).isTrue();
+            assertThat(repeated).isFalse();
+            assertThat(progress.getProgress(ObjectiveKey.of("win"))).isEqualTo(1);
         }
     }
 

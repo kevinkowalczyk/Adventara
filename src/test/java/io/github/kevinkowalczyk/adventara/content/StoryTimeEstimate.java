@@ -41,6 +41,7 @@ final class StoryTimeEstimate {
         return switch (objective.getType()) {
             case BLOCK_BREAK -> 4;
             case ENTITY_KILL -> 6;
+            case COMPLETE_ENCOUNTER -> 6;
             case DELIVERY -> 3;
             case DISCOVER_STRUCTURE -> 15;
         };

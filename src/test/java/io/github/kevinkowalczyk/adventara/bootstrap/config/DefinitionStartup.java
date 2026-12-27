@@ -60,6 +60,7 @@ import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.valida
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.SimpleFieldsRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.name.UniqueNameRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.DeliveryNpcRule;
+import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.EncounterObjectiveRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectiveSourceRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesRule;
 import io.github.kevinkowalczyk.adventara.quest.infrastructure.definition.validator.rules.objective.ObjectivesUniqueTargetRule;
@@ -113,10 +114,15 @@ record DefinitionStartup(
                 new RewardDefinitionValidator(TestRewardItemTypeCatalog.vanilla()), new RewardItemMapper()));
         var areas = new AreaCatalog(
                 new AreaLoaderYamlImpl(new AreaParser(), app.areaFile(dataFolder, defaults)), new AreaValidator());
+        var encounters = new EncounterRegistry(new EncounterLoaderYamlImpl(new EncounterParserYamlImpl(), dataFolder),
+                new EncounterValidator(List.of(new EncounterFieldsRule(), new EncounterSpawnRule(),
+                        new EncounterWavesRule(sources))),
+                new EncounterMapper(areas), areas, app.encounterResourceNames(dataFolder, defaults));
+        var encounterCatalog = new EncounterCatalogQueryService(encounters);
         var questRules = List.of(new SimpleFieldsRule(), new UniqueNameRule(), new ObjectivesRule(),
                 new AreaReferenceRule(), new ObjectiveSourceRule(sources), new ObjectivesUniqueTargetRule(),
-                new DeliveryNpcRule(), new CategoryRule(), new StartRule(), new RequiresRule(),
-                new RewardsRule());
+                new DeliveryNpcRule(), new EncounterObjectiveRule(encounterCatalog), new CategoryRule(),
+                new StartRule(), new RequiresRule(), new RewardsRule());
         var loadedQuests = new QuestRegistryImpl(npcs, new YamlQuestLoaderImpl(new YamlQuestParserImpl(), dataFolder),
                 new QuestValidator(questRules), app.questResourceNames(dataFolder, defaults),
                 new QuestMapper(new ObjectiveFactory(areas)),
@@ -125,17 +131,13 @@ record DefinitionStartup(
         var campaigns = new YamlCampaignRepositoryImpl(
                 new YamlCampaignLoaderImpl(new YamlCampaignParserImpl(), dataFolder), new CampaignValidator(),
                 new CampaignMapper(), questCatalog, app.campaignResourceNames(dataFolder, defaults));
-        var encounters = new EncounterRegistry(new EncounterLoaderYamlImpl(new EncounterParserYamlImpl(), dataFolder),
-                new EncounterValidator(List.of(new EncounterFieldsRule(), new EncounterSpawnRule(),
-                        new EncounterWavesRule(sources))),
-                new EncounterMapper(areas), areas, app.encounterResourceNames(dataFolder, defaults));
         List<Dialogue> dialogues = new ArrayList<>();
         var dialogueRegistry = new DialogueRegistry(
                 new DialogueLoaderYamlImpl(new DialogueParserYamlImpl(), dataFolder),
                 new DialogueValidator(List.of(new DialogueIdentityRule(), new DialogueNodesRule(),
                         new DialogueConditionsRule(), new DialogueEncountersRule())),
                 new DialogueMapper(questCatalog), app.dialogueResourceNames(dataFolder, defaults), questCatalog,
-                new EncounterCatalogQueryService(encounters)) {
+                encounterCatalog) {
             @Override
             public List<Dialogue> loadValidatedDialogues() {
                 dialogues.addAll(super.loadValidatedDialogues());

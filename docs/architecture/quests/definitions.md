@@ -14,7 +14,8 @@ QuestConfig / StartConfig / RequiresConfig / ObjectiveConfig / RewardsConfig
    ▼
 QuestMapper ── availability, category and requirements
    └── ObjectiveFactory ──► BlockObjective / BlockTagObjective /
-                            EntityKillObjective / StructureObjective / DeliveryObjective
+                            EntityKillObjective / EncounterObjective /
+                            StructureObjective / DeliveryObjective
    ▼
 Quest domain objects
 ```
@@ -58,13 +59,16 @@ valid domain quest.
 ## Factories and runtime types
 
 `ObjectiveFactory` maps explicit `BLOCK_BREAK`, `ENTITY_KILL`,
-`DISCOVER_STRUCTURE` and `DELIVERY` actions to their typed records. A block action
-requires exactly one of raw `target` or `tag`; other action types reject tags.
-There is no default action or legacy progress model. `ObjectiveSourceRule` checks
-canonical keys and registered block tags through the application-owned
-`GameplaySourceCatalog`; discovery validates the supported `StructureType`.
-Only validated values become `BlockKey`, `EnemyKey` or `BlockTagKey` objects.
-`ObjectiveFactory` resolves an `area` id through the shared `AreaCatalog` into a `QuestArea`.
+`COMPLETE_ENCOUNTER`, `DISCOVER_STRUCTURE` and `DELIVERY` actions to their typed
+records. A block action requires exactly one of raw `target` or `tag`; other
+action types reject tags. `EncounterObjectiveRule` validates `encounter`
+references through `EncounterCatalogQuery`, and `ObjectivesRule` restricts
+`COMPLETE_ENCOUNTER` to `amount: 1`. There is no default action or legacy progress
+model. `ObjectiveSourceRule` checks canonical keys and registered block tags
+through the application-owned `GameplaySourceCatalog`; discovery validates the
+supported `StructureType`. Only validated values become `BlockKey`, `EnemyKey` or
+`BlockTagKey` objects. `ObjectiveFactory` resolves an `area` id through the
+shared `AreaCatalog` into a `QuestArea`.
 
 `QuestMapper` translates the rest of the file into the domain model:
 

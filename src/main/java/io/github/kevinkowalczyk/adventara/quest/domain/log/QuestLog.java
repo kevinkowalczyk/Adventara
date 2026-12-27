@@ -1,5 +1,6 @@
 package io.github.kevinkowalczyk.adventara.quest.domain.log;
 
+import io.github.kevinkowalczyk.adventara.encounters.domain.model.EncounterId;
 import io.github.kevinkowalczyk.adventara.exploration.domain.model.StructureType;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.BlockSource;
 import io.github.kevinkowalczyk.adventara.gameplay.domain.model.EnemyKey;
@@ -337,6 +338,17 @@ public final class QuestLog {
         Objects.requireNonNull(structure, "structure");
         return advanceActive(quests, (quest, tracker) ->
                 tracker.registerStructureDiscovery(structure, quest.objectives()));
+    }
+
+    /**
+     * Counts one completed encounter for every given quest that is active in this log.
+     *
+     * @return {@code true} when progress, a milestone or a status changed
+     */
+    public synchronized boolean recordEncounterCompletion(EncounterId encounterId, Collection<Quest> quests) {
+        Objects.requireNonNull(encounterId, "encounterId");
+        return advanceActive(quests, (quest, tracker) ->
+                tracker.registerEncounterCompletion(encounterId, quest.objectives()));
     }
 
     /**
